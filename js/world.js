@@ -624,6 +624,32 @@ export function createWorld(THREE, renderer) {
   const backPanel = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.95, 0.34), M.woodDark);
   backPanel.position.set(0, 1.42, HALL.backZ + 0.02);
   hall.add(backPanel);
+  // 벽면 기둥선 · 가로 단청 띠 — 빈 벽이 허전하지 않게
+  {
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x8a3524, roughness: 0.72 });
+    const bandMat = M.dancheong.clone();
+    bandMat.map = texDancheong.clone();
+    bandMat.map.wrapS = bandMat.map.wrapT = THREE.RepeatWrapping;
+    bandMat.map.repeat.set(10, 1);
+    bandMat.map.needsUpdate = true;
+    for (const sx of [-1, 1]) {
+      for (let z = -16.6; z <= -5.6; z += 2.2) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.6, 0.34), postMat);
+        post.position.set(sx * 7.0, 3.1, z);
+        hall.add(post);
+      }
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 12.6), bandMat);
+      band.position.set(sx * 6.98, 5.6, HALL.cz);
+      hall.add(band);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 12.6), M.woodDark);
+      rail.position.set(sx * 6.97, 4.3, HALL.cz);
+      hall.add(rail);
+    }
+    const bandB = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.42, 0.1), bandMat);
+    bandB.position.set(0, 5.6, HALL.backZ + 0.2);
+    hall.add(bandB);
+  }
+
   // 앞쪽 좌우 창호
   [-1, 1].forEach((sx) => {
     const lattice = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 2.2), new THREE.MeshStandardMaterial({ color: 0xa33627, roughness: 0.75 }));
@@ -855,7 +881,7 @@ export function createWorld(THREE, renderer) {
   const GOLD_L = new THREE.MeshStandardMaterial({ color: 0xf7d487, metalness: 0.9, roughness: 0.2, emissive: 0x4c3209, emissiveIntensity: 0.2, envMapIntensity: 1.3 });
   const GOLD_D = new THREE.MeshStandardMaterial({ color: 0xb9833a, metalness: 0.86, roughness: 0.36, emissive: 0x2a1a04, emissiveIntensity: 0.14 });
   const ROBE = new THREE.MeshStandardMaterial({ color: 0xd6a04c, metalness: 0.72, roughness: 0.42, emissive: 0x2a1a05, emissiveIntensity: 0.12 });
-  const FACE_DARK = new THREE.MeshStandardMaterial({ color: 0x6a4516, roughness: 0.45, metalness: 0.35 });
+  const FACE_DARK = new THREE.MeshStandardMaterial({ color: 0x3d2408, roughness: 0.5, metalness: 0.3 });
 
   // 결가부좌 — 무릎 · 발
   const lap = put(buddha, new THREE.SphereGeometry(1, 32, 22), ROBE, 0, 0.5, 0.08);
