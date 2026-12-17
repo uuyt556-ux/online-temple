@@ -1,41 +1,68 @@
 /* ============================================================
-   온라인 사찰 — 3D 동자승 아바타 (관절 애니메이션)
-   걷기 · 합장 · 삼배(큰절) · 염주/행동 이펙트 링
+   용궁사 — 3D SD 아바타 (남자 · 여자 / 관절 애니메이션)
+   걷기 · 합장 · 삼배(오체투지 큰절) · 방석 자세 · 이펙트 링
    ============================================================ */
 
-export function createMonk(THREE) {
-  const root = new THREE.Group();
-  root.name = 'monk';
+/* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
+export const LOOKS = {
+  male: {
+    robe: 0x8b939a, robeDark: 0x767e85, robeLight: 0x9aa2a8,
+    sash: 0xd9a24a, sashDark: 0xb07f2c, belt: 0x8a5a20,
+    hair: 0x35302d, shoe: 0x3d3f45, accent: 0xffd36b
+  },
+  female: {
+    robe: 0xc2d6ca, robeDark: 0xa9c0b3, robeLight: 0xd6e6dc,
+    sash: 0xecb3ad, sashDark: 0xc98b86, belt: 0xd9a24a,
+    hair: 0x2f2723, shoe: 0x4a4640, accent: 0xffd9a0
+  }
+};
 
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+
+/**
+ * SD 체형 인물을 만든다. (플레이어 · 도반 공용)
+ * @param {object} THREE three 모듈
+ * @param {{gender?:'male'|'female', detail?:'full'|'low'}} opts
+ */
+export function createFigure(THREE, opts = {}) {
+  const gender = opts.gender === 'female' ? 'female' : 'male';
+  const low = opts.detail === 'low';
+  const C = LOOKS[gender];
+
+  const root = new THREE.Group();
+  root.name = 'figure-' + gender;
   const rig = new THREE.Group();
   root.add(rig);
 
   const mat = {
-    robe: new THREE.MeshStandardMaterial({ color: 0x8b939a, roughness: 0.85 }),
-    robeDark: new THREE.MeshStandardMaterial({ color: 0x767e85, roughness: 0.9 }),
-    sash: new THREE.MeshStandardMaterial({ color: 0x8a5a2f, roughness: 0.8 }),
-    belt: new THREE.MeshStandardMaterial({ color: 0x5a3a1f, roughness: 0.8 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0xf6cda6, roughness: 0.75 }),
-    cheek: new THREE.MeshStandardMaterial({ color: 0xff9d96, roughness: 0.8, transparent: true, opacity: 0.7 }),
-    hair: new THREE.MeshStandardMaterial({ color: 0x35302d, roughness: 0.9 }),
-    eye: new THREE.MeshStandardMaterial({ color: 0x1e1a18, roughness: 0.4 }),
-    mouth: new THREE.MeshStandardMaterial({ color: 0x8a3a30, roughness: 0.7 }),
-    shoe: new THREE.MeshStandardMaterial({ color: 0x3d3f45, roughness: 0.85 }),
-    gold: new THREE.MeshStandardMaterial({ color: 0xffd36b, roughness: 0.35, metalness: 0.5, emissive: 0x6a4408, emissiveIntensity: 0.4 }),
+    robe: new THREE.MeshStandardMaterial({ color: C.robe, roughness: 0.85 }),
+    robeDark: new THREE.MeshStandardMaterial({ color: C.robeDark, roughness: 0.9 }),
+    robeLight: new THREE.MeshStandardMaterial({ color: C.robeLight, roughness: 0.88 }),
+    sash: new THREE.MeshStandardMaterial({ color: C.sash, roughness: 0.7, emissive: C.sashDark, emissiveIntensity: 0.16 }),
+    belt: new THREE.MeshStandardMaterial({ color: C.belt, roughness: 0.75 }),
+    skin: new THREE.MeshStandardMaterial({ color: 0xf7cfa8, roughness: 0.72 }),
+    cheek: new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0xff9f9f : 0xffa79c, roughness: 0.8, transparent: true, opacity: gender === 'female' ? 0.8 : 0.62 }),
+    hair: new THREE.MeshStandardMaterial({ color: C.hair, roughness: 0.85 }),
+    eye: new THREE.MeshStandardMaterial({ color: 0x211c19, roughness: 0.35 }),
+    mouth: new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0xc4565f : 0x8a3a30, roughness: 0.7 }),
+    shoe: new THREE.MeshStandardMaterial({ color: C.shoe, roughness: 0.85 }),
+    gold: new THREE.MeshStandardMaterial({ color: C.accent, roughness: 0.32, metalness: 0.55, emissive: 0x6a4408, emissiveIntensity: 0.35 }),
     beads: new THREE.MeshStandardMaterial({ color: 0x6b3f1d, roughness: 0.6 })
   };
 
   function add(parent, geo, m, x = 0, y = 0, z = 0) {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
+    mesh.castShadow = !low;
     parent.add(mesh);
     return mesh;
   }
 
   /* ── 다리 ── */
-  const legGeo = new THREE.CapsuleGeometry(0.098, 0.22, 5, 12);
-  const footGeo = new THREE.SphereGeometry(0.1, 12, 10);
+  const legGeo = new THREE.CapsuleGeometry(0.098, 0.22, 5, low ? 8 : 12);
+  const footGeo = new THREE.SphereGeometry(0.1, low ? 8 : 12, low ? 6 : 10);
   function makeLeg(sx) {
     const g = new THREE.Group();
     g.position.set(sx * 0.135, 0.46, 0);
@@ -53,37 +80,47 @@ export function createMonk(THREE) {
   body.position.set(0, 0.46, 0);
   rig.add(body);
 
-  const torsoGeo = new THREE.CylinderGeometry(0.2, 0.275, 0.5, 20);
+  const narrow = gender === 'female' ? 0.93 : 1;
+  const torsoGeo = new THREE.CylinderGeometry(0.2 * narrow, 0.275 * narrow, 0.5, low ? 12 : 20);
   add(body, torsoGeo, mat.robe, 0, 0.27, 0);
-  const shoulderGeo = new THREE.SphereGeometry(0.29, 18, 12);
+  const shoulderGeo = new THREE.SphereGeometry(0.29 * (gender === 'female' ? 0.95 : 1), low ? 12 : 18, low ? 8 : 12);
   const shoulders = add(body, shoulderGeo, mat.robe, 0, 0.47, 0);
   shoulders.scale.set(1.02, 0.62, 0.86);
-  const hipCap = add(body, new THREE.SphereGeometry(0.26, 16, 10), mat.robeDark, 0, 0.03, 0);
+  const hipCap = add(body, new THREE.SphereGeometry(0.26, low ? 10 : 16, low ? 8 : 10), mat.robeDark, 0, 0.03, 0);
   hipCap.scale.set(1, 0.55, 0.95);
+
+  if (gender === 'female') {
+    // 단아한 법복 치마 자락
+    const skirt = add(body, new THREE.CylinderGeometry(0.26, 0.34, 0.3, low ? 12 : 18), mat.robe, 0, -0.06, 0);
+    skirt.scale.set(1, 1, 0.94);
+    const hem = add(body, new THREE.TorusGeometry(0.335, 0.022, 6, low ? 16 : 24), mat.robeDark, 0, -0.2, 0);
+    hem.rotation.x = Math.PI / 2;
+  }
 
   // 가사(승복 띠) — 가슴 대각선 띠
   const sash = add(body, new THREE.BoxGeometry(0.52, 0.085, 0.05), mat.sash, 0, 0.34, 0.195);
   sash.rotation.z = 0.78;
   const sashShoulder = add(body, new THREE.BoxGeometry(0.075, 0.36, 0.4), mat.sash, 0.205, 0.46, 0);
   sashShoulder.rotation.z = -0.28;
+  const sashBack = add(body, new THREE.BoxGeometry(0.07, 0.5, 0.36), mat.sash, 0.2, 0.2, -0.02);
+  sashBack.rotation.z = -0.12;
   // 허리띠
-  const belt = add(body, new THREE.TorusGeometry(0.235, 0.026, 8, 22), mat.belt, 0, 0.07, 0);
+  const belt = add(body, new THREE.TorusGeometry(0.235 * narrow, 0.026, 8, low ? 16 : 22), mat.belt, 0, 0.07, 0);
   belt.rotation.x = Math.PI / 2;
   belt.scale.set(1, 0.95, 1);
   // 염주 목걸이
-  const neckBeads = add(body, new THREE.TorusGeometry(0.17, 0.024, 6, 20, Math.PI * 1.05), mat.beads, 0, 0.44, 0.075);
+  const neckBeads = add(body, new THREE.TorusGeometry(0.17, 0.024, 6, low ? 14 : 20, Math.PI * 1.05), mat.beads, 0, 0.44, 0.075);
   neckBeads.rotation.set(Math.PI / 2 - 0.55, 0, Math.PI * 0.975);
-  add(body, new THREE.SphereGeometry(0.038, 10, 8), mat.gold, 0, 0.3, 0.235);
+  add(body, new THREE.SphereGeometry(0.038, low ? 8 : 10, low ? 6 : 8), mat.gold, 0, 0.3, 0.235);
 
   /* ── 팔 ── */
-  const armGeo = new THREE.CapsuleGeometry(0.083, 0.22, 5, 12);
-  const handGeo = new THREE.SphereGeometry(0.078, 12, 10);
+  const armGeo = new THREE.CapsuleGeometry(0.083, 0.22, 5, low ? 8 : 12);
+  const handGeo = new THREE.SphereGeometry(0.078, low ? 8 : 12, low ? 6 : 10);
   function makeArm(sx) {
     const g = new THREE.Group();
     g.position.set(sx * 0.285, 0.475, 0);
     add(g, armGeo, mat.robe, 0, -0.19, 0);
-    // 소매 끝 단
-    const cuff = add(g, new THREE.TorusGeometry(0.082, 0.018, 6, 14), mat.robeDark, 0, -0.335, 0);
+    const cuff = add(g, new THREE.TorusGeometry(0.082, 0.018, 6, low ? 10 : 14), mat.robeDark, 0, -0.335, 0);
     cuff.rotation.x = Math.PI / 2;
     add(g, handGeo, mat.skin, 0, -0.415, 0);
     g.rotation.z = sx * 0.13;
@@ -98,29 +135,56 @@ export function createMonk(THREE) {
   head.position.set(0, 0.58, 0);
   body.add(head);
 
-  const neck = add(head, new THREE.CylinderGeometry(0.095, 0.11, 0.12, 12), mat.skin, 0, 0.0, 0);
-
-  const headBall = add(head, new THREE.SphereGeometry(0.26, 26, 20), mat.skin, 0, 0.22, 0);
+  add(head, new THREE.CylinderGeometry(0.095, 0.11, 0.12, low ? 8 : 12), mat.skin, 0, 0.0, 0);
+  const headBall = add(head, new THREE.SphereGeometry(0.26, low ? 16 : 26, low ? 12 : 20), mat.skin, 0, 0.22, 0);
   headBall.scale.set(1, 1.02, 0.96);
 
-  // 깎은 동자 머리카락 윗부분
-  const hairGeo = new THREE.SphereGeometry(0.268, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
-  const hairCap = add(head, hairGeo, mat.hair, 0, 0.22, -0.005);
-  hairCap.rotation.x = 0.42;
+  if (gender === 'male') {
+    // 동자승 — 짧게 깎은 머리
+    const hairGeo = new THREE.SphereGeometry(0.268, low ? 16 : 26, low ? 10 : 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
+    const hairCap = add(head, hairGeo, mat.hair, 0, 0.22, -0.005);
+    hairCap.rotation.x = 0.42;
+  } else {
+    // 단정한 쪽진 머리 — 앞머리 · 쪽머리 · 비녀
+    const hairCap = add(head, new THREE.SphereGeometry(0.272, low ? 16 : 26, low ? 12 : 18, 0, Math.PI * 2, 0, Math.PI * 0.66), mat.hair, 0, 0.215, -0.008);
+    hairCap.rotation.x = 0.16;
+    const fringe = add(head, new THREE.SphereGeometry(0.2, low ? 12 : 18, low ? 8 : 12), mat.hair, 0, 0.36, 0.08);
+    fringe.scale.set(1.12, 0.52, 0.9);
+    const fringeL = add(head, new THREE.SphereGeometry(0.11, low ? 8 : 12, low ? 6 : 10), mat.hair, 0.2, 0.28, 0.14);
+    fringeL.scale.set(0.6, 0.75, 0.6);
+    const fringeR = add(head, new THREE.SphereGeometry(0.11, low ? 8 : 12, low ? 6 : 10), mat.hair, -0.2, 0.28, 0.14);
+    fringeR.scale.set(0.6, 0.75, 0.6);
+    // 쪽머리 (뒤통수)
+    const bun = add(head, new THREE.SphereGeometry(0.115, low ? 10 : 16, low ? 8 : 12), mat.hair, 0, 0.2, -0.26);
+    bun.scale.set(1.12, 1, 0.86);
+    // 비녀
+    const pin = add(head, new THREE.CylinderGeometry(0.011, 0.011, 0.28, 6), mat.gold, 0, 0.215, -0.27);
+    pin.rotation.z = Math.PI / 2;
+    pin.rotation.y = 0.18;
+    const pinTip = add(head, new THREE.SphereGeometry(0.026, 8, 6), mat.gold, 0.15, 0.215, -0.265);
+    // 귀밑머리
+    [1, -1].forEach((sx) => {
+      const lock = add(head, new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), mat.hair, sx * 0.235, 0.11, 0.06);
+      lock.rotation.z = sx * 0.16;
+    });
+  }
 
   // 귀
-  const earGeo = new THREE.SphereGeometry(0.062, 12, 10);
+  const earGeo = new THREE.SphereGeometry(0.062, low ? 8 : 12, low ? 6 : 10);
   const earL = add(head, earGeo, mat.skin, 0.252, 0.2, 0); earL.scale.set(0.55, 1, 0.8);
   const earR = add(head, earGeo, mat.skin, -0.252, 0.2, 0); earR.scale.set(0.55, 1, 0.8);
 
   // 눈
-  const eyeGeo = new THREE.SphereGeometry(0.032, 12, 10);
-  const eyeL = add(head, eyeGeo, mat.eye, 0.095, 0.235, 0.232); eyeL.scale.set(1, 1.25, 0.5);
-  const eyeR = add(head, eyeGeo, mat.eye, -0.095, 0.235, 0.232); eyeR.scale.set(1, 1.25, 0.5);
-  const glintGeo = new THREE.SphereGeometry(0.011, 8, 6);
-  const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  add(head, glintGeo, glintMat, 0.103, 0.25, 0.246);
-  add(head, glintGeo, glintMat, -0.087, 0.25, 0.246);
+  const eyeR0 = gender === 'female' ? 0.035 : 0.032;
+  const eyeGeo = new THREE.SphereGeometry(eyeR0, low ? 8 : 12, low ? 6 : 10);
+  const eyeL = add(head, eyeGeo, mat.eye, 0.095, 0.235, 0.232); eyeL.scale.set(1, gender === 'female' ? 1.4 : 1.25, 0.5);
+  const eyeRr = add(head, eyeGeo, mat.eye, -0.095, 0.235, 0.232); eyeRr.scale.set(1, gender === 'female' ? 1.4 : 1.25, 0.5);
+  if (!low) {
+    const glintGeo = new THREE.SphereGeometry(0.011, 8, 6);
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    add(head, glintGeo, glintMat, 0.103, 0.25, 0.246);
+    add(head, glintGeo, glintMat, -0.087, 0.25, 0.246);
+  }
 
   // 눈썹
   const browGeo = new THREE.BoxGeometry(0.065, 0.014, 0.02);
@@ -128,15 +192,15 @@ export function createMonk(THREE) {
   const browR = add(head, browGeo, mat.hair, -0.095, 0.3, 0.226); browR.rotation.z = 0.18;
 
   // 볼
-  const cheekGeo = new THREE.SphereGeometry(0.05, 10, 8);
+  const cheekGeo = new THREE.SphereGeometry(0.05, low ? 8 : 10, 6);
   const cheekL = add(head, cheekGeo, mat.cheek, 0.15, 0.15, 0.212); cheekL.scale.set(1, 0.62, 0.3);
-  const cheekR = add(head, cheekGeo, mat.cheek, -0.15, 0.15, 0.212); cheekR.scale.set(1, 0.62, 0.3);
+  const cheekR2 = add(head, cheekGeo, mat.cheek, -0.15, 0.15, 0.212); cheekR2.scale.set(1, 0.62, 0.3);
 
   // 미소
-  const smile = add(head, new THREE.TorusGeometry(0.045, 0.012, 6, 14, Math.PI), mat.mouth, 0, 0.145, 0.236);
+  const smile = add(head, new THREE.TorusGeometry(gender === 'female' ? 0.036 : 0.045, 0.012, 6, low ? 10 : 14, Math.PI), mat.mouth, 0, 0.145, 0.236);
   smile.rotation.z = Math.PI;
-  // 이마 백호(금빛 점)
-  add(head, new THREE.SphereGeometry(0.018, 8, 6), mat.gold, 0, 0.3, 0.24);
+  // 이마 점 (백호)
+  add(head, new THREE.SphereGeometry(0.015, 8, 6), mat.gold, 0, 0.3, 0.24);
 
   /* ── 바닥 이펙트 링 ── */
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -145,15 +209,26 @@ export function createMonk(THREE) {
   ring.position.y = 0.03;
   root.add(ring);
 
-  /* ── 상태 ── */
+  root.traverse((o) => { if (o.isMesh && !low) o.castShadow = true; });
+
+  return { group: root, rig, body, head, armL, armR, legL, legR, ring, ringMat, mat, gender, low };
+}
+
+/**
+ * 플레이어 아바타 — 걷기 · 합장 · 큰절(오체투지 삼배) 애니메이션
+ */
+export function createMonk(THREE, opts = {}) {
+  const fig = createFigure(THREE, { gender: opts.gender || 'male', detail: 'full' });
+  const { group: root, rig, body, head, armL, armR, legL, legR, ring, ringMat } = fig;
+
   const act = { type: null, t: 0, dur: 0, fired: 0, cb: null, done: null };
   let phase = 0;
   let walkAmt = 0;
   let ringT = 99;
   let ringKind = 'soft';
 
-  const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
-  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const BOW_SEG = 3.1;              // 한 배에 3.1초
+  const BOW_DUR = BOW_SEG * 3;      // 삼배 = 9.3초
 
   function canAct() { return !act.type; }
 
@@ -166,33 +241,86 @@ export function createMonk(THREE) {
 
   function playBow(onStep, onDone) {
     if (act.type) return false;
-    act.type = 'bow'; act.t = 0; act.dur = 4.7; act.fired = 0; act.cb = onStep || null; act.done = onDone || null;
+    act.type = 'bow'; act.t = 0; act.dur = BOW_DUR; act.fired = 0; act.cb = onStep || null; act.done = onDone || null;
     ringT = 0; ringKind = 'bow';
     return true;
   }
 
-  function cancel() { act.type = null; }
-
-  function basePose() {
-    armL.rotation.set(0.13, 0, 0.13);
-    armR.rotation.set(0.13, 0, -0.13);
-    legL.rotation.set(0, 0, 0);
-    legR.rotation.set(0, 0, 0);
-    body.position.set(0, 0.46, 0);
-    body.rotation.set(0, 0, 0);
-    head.rotation.set(0, 0, 0);
-    rig.position.set(0, 0, 0);
+  function cancel() {
+    if (!act.type) return null;
+    const was = act.type;
+    act.type = null;
+    return was;
   }
 
-  /**
-   * @param {number} dt
-   * @param {number} time
-   * @param {number} speed  현재 이동 속도 (m/s)
-   * @returns {{step:number|null, done:string|null}}
-   */
+  /* 한 배의 자세 값 (0~1) */
+  function bowPose(u) {
+    // 0.00–0.50 합장하며 무릎 꿇기
+    // 0.50–0.85 방석 위에 앉기
+    // 0.85–1.70 상체를 깊이 숙여 이마·손바닥이 방석에 (오체투지)
+    // 1.70–2.50 0.8초 머무름
+    // 2.50–2.85 다시 일어나 합장
+    // 2.85–3.10 잠시 합장으로 서 있기
+    const p = { kneel: 0, fold: 0, hapj: 0, extend: 0, head: 0 };
+    if (u < 0.5) {
+      const a = easeInOut(u / 0.5);
+      p.kneel = 0.82 * a; p.hapj = a;
+    } else if (u < 0.85) {
+      const a = easeInOut((u - 0.5) / 0.35);
+      p.kneel = 0.82 + 0.18 * a; p.hapj = 1;
+    } else if (u < 1.7) {
+      const a = easeInOut((u - 0.85) / 0.85);
+      p.kneel = 1; p.hapj = 1 - a; p.fold = a; p.extend = a;
+    } else if (u < 2.5) {
+      p.kneel = 1; p.fold = 1; p.extend = 1; p.head = 1;
+      // 아주 미세한 숨쉬기
+      const b = Math.sin((u - 1.7) * 3.4);
+      p.fold = 1 - 0.006 * (0.5 + 0.5 * b);
+    } else if (u < 2.85) {
+      const a = easeInOut((u - 2.5) / 0.35);
+      p.kneel = 1; p.fold = 1 - a; p.extend = 1 - a; p.hapj = a;
+    } else {
+      const a = easeInOut((u - 2.85) / 0.25);
+      p.kneel = 1; p.hapj = 1 - 0.9 * a; p.head = 0;
+    }
+    return p;
+  }
+
+  function applyPose(p, sw, walk) {
+    // 다리
+    legL.rotation.x = sw + 1.5 * p.kneel;
+    legR.rotation.x = -sw + 1.5 * p.kneel;
+    legL.rotation.z = 0.2 * p.kneel;
+    legR.rotation.z = -0.2 * p.kneel;
+    // 몸통
+    rig.position.y = -0.3 * p.kneel;
+    body.position.y = 0.46 - 0.05 * p.kneel;
+    body.rotation.x = 1.75 * p.fold + 0.05 * p.kneel;
+    body.rotation.z = 0;
+    // 머리 — 합장할 때 살짝 숙이고, 엎드릴 때 이마가 방석에 닿도록
+    head.rotation.x = 0.32 * p.hapj + 0.2 * p.fold + 0.06 * p.kneel;
+    head.rotation.y = Math.sin(elapsedTime * 0.55) * 0.08 * (1 - walk) * (1 - p.fold) * (1 - p.kneel);
+    // 팔 — 합장 → 앞으로 뻗어 바닥 짚기
+    const armX = clamp01(p.hapj) === 0 && p.extend === 0
+      ? 0.13
+      : lerp(lerp(0.13, -1.28, p.hapj), -2.05, p.extend);
+    const armZ = lerp(lerp(0.13, -0.5, p.hapj), -0.34, p.extend);
+    armL.rotation.x = armX + (p.kneel > 0.05 && p.fold === 0 && p.extend === 0 ? 0 : -sw * 0.85 * (1 - p.kneel));
+    armR.rotation.x = armX + (p.kneel > 0.05 && p.fold === 0 && p.extend === 0 ? 0 : sw * 0.85 * (1 - p.kneel));
+    armL.rotation.z = armZ;
+    armR.rotation.z = -armZ;
+    // 뻗은 두 손바닥을 살짝 벌려 방석에 나란히
+    if (p.extend > 0.6) {
+      armL.rotation.z = lerp(armL.rotation.z, 0.1, (p.extend - 0.6) / 0.4);
+      armR.rotation.z = -armL.rotation.z;
+    }
+  }
+
+  let elapsedTime = 0;
+
   function update(dt, time, speed) {
+    elapsedTime = time;
     const out = { step: null, done: null };
-    basePose();
 
     // 걷기
     const moving = speed > 0.2;
@@ -200,19 +328,18 @@ export function createMonk(THREE) {
     phase += dt * (moving ? speed * 3.4 : 0);
     const sw = Math.sin(phase) * 0.72 * walkAmt;
 
-    legL.rotation.x = sw;
-    legR.rotation.x = -sw;
-    armL.rotation.x = 0.13 - sw * 0.85;
-    armR.rotation.x = 0.13 + sw * 0.85;
-    body.rotation.x = 0.055 * walkAmt;
-    body.rotation.z = Math.sin(phase) * 0.035 * walkAmt;
-    rig.position.y = Math.abs(Math.sin(phase)) * 0.045 * walkAmt + Math.sin(time * 1.9) * 0.008;
-    head.rotation.y = Math.sin(time * 0.55) * 0.1 * (1 - walkAmt);
-    head.rotation.x = Math.sin(time * 1.1) * 0.025;
+    // 기본 자세로 리셋
+    legL.rotation.set(sw, 0, 0);
+    legR.rotation.set(-sw, 0, 0);
+    armL.rotation.set(0.13 - sw * 0.85, 0, 0.13);
+    armR.rotation.set(0.13 + sw * 0.85, 0, -0.13);
+    body.position.set(0, 0.46, 0);
+    body.rotation.set(0.055 * walkAmt, 0, Math.sin(phase) * 0.035 * walkAmt);
+    head.rotation.set(Math.sin(time * 1.1) * 0.025, Math.sin(time * 0.55) * 0.1 * (1 - walkAmt), 0);
+    rig.position.set(0, Math.abs(Math.sin(phase)) * 0.045 * walkAmt + Math.sin(time * 1.9) * 0.008, 0);
     armL.rotation.z = 0.13 + Math.sin(time * 1.6) * 0.015;
     armR.rotation.z = -0.13 - Math.sin(time * 1.6 + 0.6) * 0.015;
 
-    // 행동
     if (act.type) {
       act.t += dt;
       if (act.type === 'hapjang') {
@@ -225,7 +352,6 @@ export function createMonk(THREE) {
           act.fired = 1;
           if (act.cb) act.cb();
         }
-        // 두 손 모아 합장
         armL.rotation.x = 0.13 - 1.42 * f;
         armR.rotation.x = 0.13 - 1.42 * f;
         armL.rotation.z = 0.13 - 0.62 * f;
@@ -235,31 +361,16 @@ export function createMonk(THREE) {
         rig.position.y = -0.015 * f;
         if (t >= act.dur) { act.type = null; out.done = 'hapjang'; }
       } else if (act.type === 'bow') {
-        const seg = 1.56;
-        const k = Math.min(2, Math.floor(act.t / seg));
-        const local = act.t - k * seg;
-        let f = 0;
-        if (local < 0.55) f = easeInOut(local / 0.55);
-        else if (local < 1.0) f = 1;
-        else if (local < 1.42) f = 1 - easeInOut((local - 1.0) / 0.42);
-        // 각 배의 목탁 타이밍
-        if (act.fired <= k && local >= 0.6) {
+        const k = Math.min(2, Math.floor(act.t / BOW_SEG));
+        const u = act.t - k * BOW_SEG;
+        const p = bowPose(u);
+        applyPose(p, sw, walkAmt);
+        // 한 배를 다 올린 순간(이마가 방석에 닿을 때) 목탁 · 공덕
+        if (act.fired <= k && u >= 1.62) {
           act.fired = k + 1;
           out.step = k + 1;
           if (act.cb) act.cb(k + 1);
         }
-        legL.rotation.x = sw + 1.25 * f;
-        legR.rotation.x = -sw + 1.25 * f;
-        legL.rotation.z = 0.22 * f;
-        legR.rotation.z = -0.22 * f;
-        rig.position.y = -0.2 * f;
-        body.position.y = 0.46 - 0.17 * f;
-        body.rotation.x = 1.28 * f;
-        armL.rotation.x = 0.13 - 2.05 * f;
-        armR.rotation.x = 0.13 - 2.05 * f;
-        armL.rotation.z = 0.13 - 0.42 * f;
-        armR.rotation.z = -0.13 + 0.42 * f;
-        head.rotation.x = 0.42 * f;
         if (act.t >= act.dur) {
           act.type = null;
           out.done = 'bow';
@@ -269,12 +380,12 @@ export function createMonk(THREE) {
     }
 
     // 이펙트 링
-    if (ringT < 1.6) {
+    if (ringT < 1.8) {
       ringT += dt;
-      const p = ringT / (ringKind === 'bow' ? 1.5 : 1.0);
+      const p = ringT / (ringKind === 'bow' ? 1.6 : 1.0);
       const pr = clamp01(p);
       ring.scale.setScalar(0.6 + pr * 1.4);
-      ringMat.opacity = Math.max(0, (1 - pr)) * 0.75;
+      ringMat.opacity = Math.max(0, 1 - pr) * 0.7;
     } else {
       ringMat.opacity = 0;
     }
@@ -282,13 +393,42 @@ export function createMonk(THREE) {
     return out;
   }
 
-  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-
   return {
     group: root,
     ring,
+    figure: fig,
     update, playHapjang, playBow, cancel, canAct,
     get busy() { return !!act.type; },
-    get action() { return act.type; }
+    get action() { return act.type; },
+    get progress() { return act.type === 'bow' ? act.t / act.dur : 0; }
   };
+}
+
+/**
+ * 도반(참배객) — 가벼운 SD 캐릭터. 자세는 게임 루프가 직접 제어한다.
+ */
+export function createDevotee(THREE, opts = {}) {
+  const fig = createFigure(THREE, { gender: opts.gender || 'male', detail: 'low' });
+  const { rig, armL, armR, legL, legR, body, head } = fig;
+
+  /** @param {object} p {kneel, fold, hapj, extend, walkPhase, walkAmt, time} */
+  function pose(p) {
+    const kneel = p.kneel || 0;
+    const fold = p.fold || 0;
+    const hapj = p.hapj || 0;
+    const extend = p.extend || 0;
+    const sw = Math.sin(p.walkPhase || 0) * 0.66 * (p.walkAmt || 0);
+    legL.rotation.set(sw + 1.5 * kneel, 0, 0.2 * kneel);
+    legR.rotation.set(-sw + 1.5 * kneel, 0, -0.2 * kneel);
+    rig.position.y = -0.3 * kneel + Math.abs(Math.sin(p.walkPhase || 0)) * 0.04 * (p.walkAmt || 0);
+    body.position.y = 0.46 - 0.05 * kneel;
+    body.rotation.set(1.75 * fold + 0.05 * kneel + 0.04 * (p.walkAmt || 0), 0, 0);
+    head.rotation.set(0.3 * hapj + 0.2 * fold + 0.06 * kneel + Math.sin((p.time || 0) * 1.1) * 0.02, 0, 0);
+    const armX = lerp(lerp(0.13, -1.28, hapj), -2.05, extend);
+    const armZ = lerp(lerp(0.13, -0.5, hapj), -0.34, extend);
+    armL.rotation.set(armX - sw * 0.8, 0, armZ);
+    armR.rotation.set(armX + sw * 0.8, 0, -armZ);
+  }
+
+  return { group: fig.group, pose, figure: fig };
 }

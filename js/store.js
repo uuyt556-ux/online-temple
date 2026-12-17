@@ -20,7 +20,7 @@ export function fmtDateKo(d = new Date()) {
 
 export function defaultState() {
   return {
-    v: 1,
+    v: 2,
     merit: 0,
     goal: 21,
     day: dayKey(),
@@ -30,10 +30,13 @@ export function defaultState() {
     mala: { progress: 0, rounds: 0, best: 0, badges: 0 },
     lanterns: [],
     candles: [],
+    donations: [],
     badges: [],
     sound: true,
     quote: { day: '', idx: 0 },
-    goldInterest: false
+    goldInterest: false,
+    profile: { gender: 'male', nickname: '느긋한 구름', chosen: false },
+    chant: { track: 'banya', volume: 0.55 }
   };
 }
 
@@ -46,11 +49,17 @@ function loadState() {
     const merged = Object.assign(base, saved);
     merged.mala = Object.assign(base.mala, saved.mala || {});
     merged.quote = Object.assign(base.quote, saved.quote || {});
+    merged.profile = Object.assign(base.profile, saved.profile || {});
+    merged.chant = Object.assign(base.chant, saved.chant || {});
+    if (!merged.profile.nickname) merged.profile.nickname = base.profile.nickname;
+    if (merged.profile.gender !== 'female') merged.profile.gender = 'male';
     if (!Array.isArray(merged.lanterns)) merged.lanterns = [];
     if (!Array.isArray(merged.candles)) merged.candles = [];
+    if (!Array.isArray(merged.donations)) merged.donations = [];
     if (!Array.isArray(merged.badges)) merged.badges = [];
     merged.lanterns = merged.lanterns.filter((l) => l && l.id && l.name);
     merged.candles = merged.candles.filter((c) => c && c.id && c.name);
+    merged.donations = merged.donations.filter((d) => d && d.id && d.amount > 0);
     return merged;
   } catch (e) {
     return base;

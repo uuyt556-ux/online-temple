@@ -6,13 +6,15 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
-  BADGE_LABEL, WEIGHT_MESSAGES
+  BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
+  NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
 } from './data.js';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
 } from './store.js';
 import { Sfx } from './audio.js';
 import { createMonk } from './avatar.js';
+import { createDevotees } from './devotees.js';
 import { createWorld, MAP, canStand, groundHeightAt } from './world.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -29,7 +31,7 @@ const ERRS = [];
 window.addEventListener('error', (e) => { ERRS.push(String(e.message || e.error || e)); });
 window.addEventListener('unhandledrejection', (e) => { ERRS.push(String(e.reason || e)); });
 
-let renderer = null, scene = null, camera = null, world = null, monk = null;
+let renderer = null, scene = null, camera = null, world = null, monk = null, devotees = null;
 let MENU_OPEN = false;
 const player = { x: MAP.spawn.x, z: MAP.spawn.z, y: 0, rot: Math.PI, speed: 0 };
 const cam = { yaw: 0.28, pitch: 0.3, dist: 10.4, curDist: 10.4, target: new THREE.Vector3(0, 1.45, MAP.spawn.z) };
@@ -38,6 +40,8 @@ const raycaster = new THREE.Raycaster();
 const pointerV = new THREE.Vector2();
 const projV = new THREE.Vector3();
 let elapsed = 0;
+let bowSeat = null;          // 큰절 중인 방석 슬롯 id
+let devoteeToastAt = 22;     // 도반 인사 토스트 타이머
 
 /* 스포트라이트 부스트 */
 let boost = 0;
@@ -52,6 +56,18 @@ const __temple = {
   get player() { return { x: player.x, y: player.y, z: player.z, rot: player.rot, speed: player.speed }; },
   get cam() { return { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; },
   state, isModalOpen,
+  get devotees() { return devotees; },
+  get cushions() { return world && world.cushions ? world.cushions.list : null; },
+  get profile() { return { ...state.profile }; },
+  get chant() { return Sfx.chantStatus(); },
+  get bow() { return { busy: !!(monk && monk.busy), action: monk ? monk.action : null, seat: bowSeat }; },
+  setGender: (g) => setProfile({ gender: g }),
+  setNickname: (n) => setProfile({ nickname: n }),
+  setChant: (t) => setChant(t, { restart: false }),
+  openDonate: () => openDonateModal(),
+  openSettings: () => openSettings(),
+  setDonationAmount: (n) => { donateValue = Number(n) || 1000; paintDonate(); },
+  donate: () => placeDonation(),
   counts: () => (world ? world.counts() : null),
   teleport: (x, z) => { if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
   setCam: (yaw, pitch, dist) => { if (yaw != null) cam.yaw = yaw; if (pitch != null) cam.pitch = pitch; if (dist != null) cam.dist = dist; },
@@ -103,7 +119,7 @@ function closeModal(id) {
   if (el) el.hidden = true;
 }
 function isModalOpen() {
-  return ['lanternModal', 'candleModal', 'payModal', 'malaModal', 'quoteModal'].some((id) => {
+  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'malaModal', 'quoteModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -122,7 +138,10 @@ function updateHud() {
   const b = $('#bowsToday'); if (b) b.textContent = num(state.bows);
   const lt = $('#lanternTotal'); if (lt) lt.textContent = state.lanterns.length;
   const ct = $('#candleTotal'); if (ct) ct.textContent = state.candles.length;
+  const dt = $('#donateCountBadge'); if (dt) dt.textContent = state.donations.length;
   paintSoundBtn();
+  paintProfile();
+  paintChant();
 }
 function paintSoundBtn() {
   const btn = $('#btnSound');
@@ -130,6 +149,67 @@ function paintSoundBtn() {
   btn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
   btn.setAttribute('aria-label', state.sound ? '소리 끄기' : '소리 켜기');
   const ic = $('#soundIcon'); if (ic) ic.textContent = state.sound ? '🔊' : '🔇';
+}
+
+/* ───────────── 프로필 · 염불 HUD ───────────── */
+function paintProfile() {
+  const g = state.profile.gender === 'female' ? 'female' : 'male';
+  const nick = state.profile.nickname || '느긋한 구름';
+  const pn = $('#profileName'); if (pn) pn.textContent = nick;
+  const pa = $('#profileAvatar'); if (pa) pa.textContent = g === 'female' ? '👩' : '🧑';
+  const bn = $('#bubbleName'); if (bn) bn.textContent = nick;
+  document.querySelectorAll('#introGender .gender-opt, #setGender .gender-opt').forEach((b) => {
+    const on = b.dataset.gender === g;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  const inick = $('#introNick'); if (inick && document.activeElement !== inick) inick.value = nick;
+  const snick = $('#setNick'); if (snick && document.activeElement !== snick) snick.value = nick;
+}
+
+function paintChant() {
+  const t = CHANT_TRACKS[state.chant.track] || CHANT_TRACKS.banya;
+  const nameEl = $('#chantName'); if (nameEl) nameEl.textContent = t.label;
+  const ico = $('#chantIco'); if (ico) ico.textContent = state.chant.track === 'off' ? '🔇' : '🎵';
+  const pill = $('#btnChant'); if (pill) pill.dataset.track = state.chant.track;
+  document.querySelectorAll('#chantPicker .chant-opt').forEach((b) => {
+    const on = b.dataset.track === state.chant.track;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  const vol = $('#chantVolume');
+  if (vol) vol.value = String(Math.round((state.chant.volume || 0.55) * 100));
+  const vl = $('#chantVolumeLabel');
+  if (vl) vl.textContent = String(Math.round((state.chant.volume || 0.55) * 100));
+}
+
+function setProfile(partial, opts = {}) {
+  if (partial.gender) state.profile.gender = partial.gender === 'female' ? 'female' : 'male';
+  if (typeof partial.nickname === 'string') {
+    const n = partial.nickname.trim().slice(0, 10);
+    state.profile.nickname = n || '느긋한 구름';
+  }
+  save();
+  paintProfile();
+  if (opts.rebuild !== false) rebuildMonk();
+}
+
+function rebuildMonk() {
+  if (!scene || !monk) return;
+  const pos = monk.group.position.clone();
+  const rot = monk.group.rotation.y;
+  scene.remove(monk.group);
+  monk = createMonk(THREE, { gender: state.profile.gender });
+  monk.group.position.copy(pos);
+  monk.group.rotation.y = rot;
+  scene.add(monk.group);
+}
+
+function setChant(track, opts = {}) {
+  state.chant.track = CHANT_ORDER.includes(track) ? track : 'banya';
+  save();
+  Sfx.setChantTrack(state.chant.track, { restart: opts.restart !== false });
+  paintChant();
 }
 
 /* ───────────── 동자승 행동 ───────────── */
@@ -150,9 +230,61 @@ function doHapjang() {
   if (ok) resetInput();
 }
 
+function setBowButton(active) {
+  const btn = $('#btnBow');
+  if (!btn) return;
+  btn.classList.toggle('is-stop', !!active);
+  const label = btn.querySelector('.act-label');
+  const ico = btn.querySelector('.act-ico');
+  if (label) label.textContent = active ? '멈추기' : '절하기';
+  if (ico) ico.textContent = active ? '✋' : '🙇';
+}
+
+function nearestCushion(maxDist = 3.8) {
+  if (!world || !world.cushions) return null;
+  return world.cushions.nearest(player.x, player.z, { maxDist, freeOnly: true });
+}
+
+function releaseBowSeat() {
+  if (bowSeat && world && world.cushions) world.cushions.release(bowSeat);
+  bowSeat = null;
+}
+
+function stopBow() {
+  if (!monk || !monk.busy) return false;
+  monk.cancel();
+  setBowButton(false);
+  releaseBowSeat();
+  Sfx.woodblock(0.18);
+  toast('큰절을 멈추었습니다 — 언제든 다시 올릴 수 있어요');
+  return true;
+}
+
 function doBow() {
-  if (MENU_OPEN || !monk || monk.busy || isModalOpen()) return;
+  if (MENU_OPEN || !monk || isModalOpen()) return;
+  if (monk.busy) { stopBow(); return; }
   Sfx.wake();
+
+  // 대응전 안이면 가장 가까운 빈 방석에 자리를 잡고 불상 쪽(-Z)을 바라본다
+  let onCushion = false;
+  if (player.z < -4.6 && world && world.cushions) {
+    const seat = nearestCushion(4.0) || world.cushions.at(player.x, player.z, 0.62);
+    if (seat) {
+      if (seat.occupied && seat.occupied.kind !== 'player') {
+        // 이미 다른 도반이 앉은 자리면 그 자리만 피해 선다
+      } else {
+        world.cushions.occupy(seat.id, { kind: 'player', id: 'me' });
+        bowSeat = seat.id;
+        player.x = seat.x;
+        player.z = seat.z;
+        player.y = groundHeightAt(seat.x, seat.z);
+        onCushion = true;
+      }
+    }
+    player.rot = Math.PI;
+    monk.group.rotation.y = Math.PI;
+  }
+
   const before = state.bows;
   const ok = monk.playBow((k) => {
     state.bows += 1;
@@ -165,14 +297,19 @@ function doBow() {
     Sfx.bowStep(k);
     vibrate(30);
     showFloater(k + '배', { dy: 2.0 });
-    if (k === 1) toast('삼배를 올리는 중 — 1배 · 2배 · 3배', 1500);
+    if (k === 1) toast(onCushion ? '방석에 이마와 두 손을 대고 큰절을 올립니다 · 1배' : '삼배를 올리는 중 — 1배 · 2배 · 3배', 1700);
   }, () => {
+    setBowButton(false);
+    releaseBowSeat();
     let msg = pick(BOW_MSGS);
     if (before < state.goal && state.bows >= state.goal) msg = `오늘의 목표 ${num(state.goal)}배를 채우셨습니다 🙏`;
     else if (state.bows % 21 === 0) msg = `${num(state.bows)}배 · 마음이 한결 가벼워집니다`;
     toast(msg, 2400);
   });
-  if (ok) resetInput();
+  if (ok) {
+    resetInput();
+    setBowButton(true);
+  }
 }
 
 /* ───────────── 연등 · 촛불 상세 말풍선 ───────────── */
@@ -398,14 +535,32 @@ function openCandleModal() {
 /* ───────────── 결제 확인 · 공양 올리기 ───────────── */
 function openPay(kind) {
   pendingKind = kind;
+  const resetPrice = () => {
+    const price = document.querySelector('.pay-price');
+    if (price) price.textContent = '3,000원';
+    const sum = document.querySelector('.pay-sum b');
+    if (sum) sum.textContent = '3,000원';
+  };
   if (kind === 'lantern') {
+    resetPrice();
     const t = LANTERN_TYPES[currentType];
     $('#payTitle').textContent = '소원 연등 달기';
     $('#payTypeLabel').textContent = t.label;
     $('#payTypeSub').textContent = '1등 · 이름과 소원 축원표 포함 · 법당 천장 점등';
     $('#payThumb').innerHTML = `<i class="mini-lamp" style="${lampStyle(currentType)}"></i>`;
     $('#payTest').textContent = '테스트로 달기';
+  } else if (kind === 'donate') {
+    $('#payTitle').textContent = '불전 올리기';
+    $('#payTypeLabel').textContent = '불전 · 시주';
+    $('#payTypeSub').textContent = `${num(donateValue)}원 · 대응전 불전함에 올림`;
+    $('#payThumb').textContent = '💰';
+    $('#payTest').textContent = '테스트로 올리기';
+    const price = document.querySelector('.pay-price');
+    if (price) price.textContent = num(donateValue) + '원';
+    const sum = document.querySelector('.pay-sum b');
+    if (sum) sum.textContent = num(donateValue) + '원';
   } else {
+    resetPrice();
     $('#payTitle').textContent = '수능기원 촛불 올리기';
     $('#payTypeLabel').textContent = '수능 · 합격 기원 촛불';
     $('#payTypeSub').textContent = '1개 · 이름과 기원 명패 포함 · 불상 앞 제단 점화';
@@ -468,6 +623,191 @@ function placeCandle() {
   toast(`${name} 님의 기원 촛불이 부처님 앞에 켜졌습니다 🕯️`, 2800);
   showFloater('🕯️ +100 공덕', { small: true, dy: 1.4 });
   setTimeout(() => showCandleDetail(item.id), 1000);
+}
+
+/* ───────────── 설정 시트 ───────────── */
+function openSettings() {
+  if (isModalOpen()) return;
+  paintProfile();
+  paintChant();
+  const dv = $('#devoteeCount');
+  if (dv && devotees) dv.textContent = devotees.list.length;
+  openModal('settingsModal');
+  Sfx.uiClick();
+}
+
+/* ───────────── 불전함 (시주) ───────────── */
+const DONATION_PRESETS = [1000, 5000, 10000, 30000, 50000, 100000, 500000, 1000000];
+const DONATION_MIN = 1000;
+const DONATION_MAX = 1000000;
+let donateValue = 1000;
+
+function donationMerit(amount) {
+  return Math.max(1, Math.round(amount / 100));
+}
+
+function renderAmountGrid() {
+  const wrap = $('#amountGrid');
+  if (!wrap) return;
+  wrap.innerHTML = DONATION_PRESETS.map((a) => `<button type="button" class="amount-opt${a === donateValue ? ' is-on' : ''}" data-amount="${a}">${num(a)}원</button>`).join('');
+  wrap.querySelectorAll('.amount-opt').forEach((b) => {
+    b.addEventListener('click', () => {
+      donateValue = Number(b.dataset.amount);
+      const inp = $('#donateAmount'); if (inp) inp.value = '';
+      paintDonate();
+      Sfx.uiClick();
+    });
+  });
+}
+
+function paintDonate() {
+  const bad = !Number.isFinite(donateValue) || donateValue < DONATION_MIN || donateValue > DONATION_MAX;
+  const total = $('#donateTotal');
+  if (total) {
+    total.textContent = bad ? '금액 확인' : num(donateValue) + '원';
+    total.classList.toggle('bad', bad);
+  }
+  const btn = $('#btnPayDonate');
+  if (btn) {
+    btn.textContent = bad ? '금액을 확인해 주세요' : `불전 올리기 · ${num(donateValue)}원`;
+    btn.disabled = bad;
+  }
+  const merit = $('#donateMerit');
+  if (merit) {
+    merit.textContent = bad
+      ? `${num(DONATION_MIN)}원부터 ${num(DONATION_MAX)}원까지 올리실 수 있습니다`
+      : `공덕 +${num(donationMerit(donateValue))} · 테스트 버전에서는 실제 결제가 없습니다`;
+  }
+  document.querySelectorAll('.amount-opt').forEach((b) => {
+    b.classList.toggle('is-on', Number(b.dataset.amount) === donateValue);
+  });
+  const c = $('#donateCount');
+  const w = $('#donateWish');
+  if (c) c.textContent = w ? w.value.length : 0;
+}
+
+function renderDonateList() {
+  const wrap = $('#donateList');
+  if (!wrap) return;
+  const items = state.donations.slice().reverse().slice(0, 12);
+  const cnt = $('#donateCountBadge');
+  if (cnt) cnt.textContent = state.donations.length;
+  if (!items.length) {
+    wrap.innerHTML = `<p class="empty-note">아직 올린 불전이 없습니다.<br>정성을 담아 첫 불전을 올려 보세요.</p>`;
+    return;
+  }
+  wrap.innerHTML = items.map((d) => `
+    <div class="offering-item">
+      <span class="offering-thumb">💰</span>
+      <span class="offering-body">
+        <span class="offering-top"><span class="offering-type">불전</span><span class="offering-date">${fmtDate(d.ts)}</span></span>
+        <span class="offering-name">${esc(d.name)} · ${num(d.amount)}원</span>
+        <span class="offering-wish">${esc(d.wish || '정성을 올렸습니다')}</span>
+      </span>
+    </div>`).join('');
+}
+
+function openDonateModal() {
+  if (isModalOpen()) return;
+  hideWishPop();
+  donateValue = 1000;
+  const nameEl = $('#donateName');
+  if (nameEl) nameEl.value = state.profile.nickname;
+  const amt = $('#donateAmount'); if (amt) amt.value = '';
+  const wish = $('#donateWish'); if (wish) wish.value = '';
+  renderAmountGrid();
+  renderDonateList();
+  paintDonate();
+  openModal('donateModal');
+  Sfx.uiClick();
+}
+
+function requestDonate() {
+  const inp = $('#donateAmount');
+  const raw = inp ? inp.value.replace(/[^0-9]/g, '') : '';
+  if (raw) donateValue = Number(raw);
+  if (!Number.isFinite(donateValue) || donateValue < DONATION_MIN) {
+    toast(`불전은 ${num(DONATION_MIN)}원 이상 올리실 수 있어요`);
+    return;
+  }
+  if (donateValue > DONATION_MAX) {
+    toast(`한 번에 ${num(DONATION_MAX)}원까지 올리실 수 있어요`);
+    return;
+  }
+  openPay('donate');
+}
+
+function placeDonation() {
+  const nameEl = $('#donateName'), wishEl = $('#donateWish');
+  const name = ((nameEl && nameEl.value) || '').trim() || state.profile.nickname;
+  const wish = ((wishEl && wishEl.value) || '').trim();
+  const item = {
+    id: 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    amount: donateValue, name, wish, ts: Date.now()
+  };
+  state.donations.push(item);
+  addMerit(donationMerit(donateValue));
+  award('donate');
+  save();
+  if (world && world.donation) world.donation.burst();
+  boost = 1;
+  if (wishEl) wishEl.value = '';
+  closeModal('donateModal');
+  renderDonateList();
+  updateHud();
+  paintDonate();
+  Sfx.bowl(0.16, 523.25);
+  Sfx.chime(0.13);
+  Sfx.woodblock(0.24);
+  vibrate([15, 30, 15, 30, 20]);
+  toast(`${name} 님의 불전 ${num(donateValue)}원을 부처님께 올렸습니다 💰`, 3000);
+  showFloater(`💰 +${num(donationMerit(donateValue))} 공덕`, { small: true, dy: 1.5 });
+}
+
+/* ───────────── 이름표 (나 · 도반) ───────────── */
+let labelEls = [];
+function buildNameLabels() {
+  const wrap = $('#nameLabels');
+  if (!wrap || !devotees) return;
+  wrap.innerHTML = '';
+  labelEls = devotees.list.map((p) => {
+    const el = document.createElement('div');
+    el.className = 'name-other';
+    el.textContent = p.name;
+    wrap.appendChild(el);
+    return el;
+  });
+}
+
+let labelTick = 0;
+function updateNameLabels() {
+  if (!camera) return;
+  labelTick++;
+  const pb = $('#playerBubble');
+  if (pb) {
+    const show = introDone && !isModalOpen();
+    pb.hidden = !show;
+    if (show) {
+      projV.set(player.x, player.y + 1.62, player.z).project(camera);
+      if (projV.z < 1) {
+        pb.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+        pb.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+      }
+    }
+  }
+  if (labelTick % 2 || !devotees) return;
+  const closeMenu = isModalOpen();
+  devotees.list.forEach((p, i) => {
+    const el = labelEls[i];
+    if (!el) return;
+    const gp = p.group.position;
+    const d = Math.hypot(gp.x - player.x, gp.z - player.z);
+    projV.set(gp.x, gp.y + 1.45, gp.z).project(camera);
+    if (projV.z > 1) { el.classList.remove('is-on'); return; }
+    el.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+    el.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+    el.classList.toggle('is-on', !closeMenu && d < 13);
+  });
 }
 
 /* ───────────── 108 염주 ───────────── */
@@ -660,18 +1000,48 @@ function finishIntro(skipped) {
   if (v === 'mala') setTimeout(openMala, 450);
   else if (v === 'wish') setTimeout(openLanternModal, 450);
   else if (v === 'quote') setTimeout(() => { renderQuote(dailyQuoteIndex(), false); openModal('quoteModal'); }, 450);
+  else if (v === 'donate') setTimeout(openDonateModal, 450);
   if (skipped) Sfx.wake();
+  paintProfile();
+  paintChant();
 }
 
 let skipRequested = false;
+
+function enterTemple(opts = {}) {
+  Sfx.wake();
+  setEnabledSound();
+  if (opts.gender) state.profile.gender = opts.gender === 'female' ? 'female' : 'male';
+  if (typeof opts.nickname === 'string') {
+    const n = opts.nickname.trim().slice(0, 10);
+    state.profile.nickname = n || '느긋한 구름';
+  }
+  state.profile.chosen = true;
+  save();
+  paintProfile();
+  if (world) rebuildMonk();
+
+  // 사용자 제스처 안에서 염블 시작 (브라우저 자동재생 정책 대응)
+  Sfx.setChantVolume(state.chant.volume);
+  Sfx.setChantTrack(state.chant.track, { restart: false });
+  Sfx.startChant();
+
+  if (!world) {
+    skipRequested = true;
+    setIntro(92, '바로 입장합니다...');
+  } else {
+    finishIntro(true);
+  }
+}
+
 function bindIntro() {
-  const skip = $('#introSkip');
-  if (skip) skip.addEventListener('click', () => {
-    Sfx.wake();
-    setEnabledSound();
-    if (!world) { skipRequested = true; setIntro(92, '바로 입장합니다...'); }
-    else finishIntro(true);
+  const enter = $('#introEnter');
+  if (enter) enter.addEventListener('click', () => {
+    const nickEl = $('#introNick');
+    enterTemple({ nickname: nickEl ? nickEl.value : '' });
   });
+  const skip = $('#introSkip');
+  if (skip) skip.addEventListener('click', () => enterTemple());
 }
 
 function registerSW() {
@@ -685,6 +1055,8 @@ async function boot() {
   registerSW();
   ensureToday();
   bindIntro();
+  const eb = $('#introEnter');
+  if (eb) eb.disabled = true;
   setIntro(12, '산사의 아침 공기를 준비하는 중');
   introStarted = performance.now();
 
@@ -747,13 +1119,20 @@ async function boot() {
     rec.group.scale.setScalar(1);
   });
 
-  setIntro(84, '동자승을 깨우는 중');
+  setIntro(84, '캐릭터와 도반을 법당에 모시는 중');
   await nextFrame();
 
-  monk = createMonk(THREE);
+  monk = createMonk(THREE, { gender: state.profile.gender });
   scene.add(monk.group);
   monk.group.position.set(player.x, 0, player.z);
   monk.group.rotation.y = player.rot;
+
+  // 함께 수행하는 도반 (AI 참배객) 10명
+  devotees = createDevotees(THREE, world, { names: DEVOTEE_NAMES, count: 10 });
+  scene.add(devotees.root);
+  buildNameLabels();
+  const dvCount = $('#devoteeCount');
+  if (dvCount) dvCount.textContent = devotees.list.length;
 
   camera = new THREE.PerspectiveCamera(baseFov(), window.innerWidth / window.innerHeight, 0.1, 420);
 
@@ -773,14 +1152,15 @@ async function boot() {
   resize();
   updateCamera(0.016, true);
 
-  setIntro(100, '법당의 문이 열렸습니다');
+  setIntro(100, '캐릭터를 고르고 법당으로 들어가세요');
+  const enterBtn = $('#introEnter');
+  if (enterBtn) enterBtn.disabled = false;
   requestAnimationFrame(frame);
 
-  // 최소 인트로 연출 시간 후 입장
-  const wait = skipRequested ? 0 : Math.max(0, 1350 - (performance.now() - introStarted));
-  setTimeout(() => {
-    if (!introDone) finishIntro(false);
-  }, wait);
+  // 인트로에서 바로 입장을 누른 경우에만 자동으로 문을 연다
+  if (skipRequested) {
+    setTimeout(() => { if (!introDone) finishIntro(true); }, 80);
+  }
 
 }
 
@@ -793,7 +1173,7 @@ const _tmpTarget = new THREE.Vector3();
 function updateCamera(dt, snap) {
   if (!camera) return;
   const inside = player.z < -4.55;
-  const maxDist = inside ? 5.6 : 11.5;
+  const maxDist = inside ? 8.4 : 11.5;
   const minDist = inside ? 2.2 : 3.2;
   if (cam.dist < minDist) cam.dist = minDist;
   if (cam.dist > 11.5) cam.dist = 11.5;
@@ -809,13 +1189,13 @@ function updateCamera(dt, snap) {
   let cz = cam.target.z + Math.cos(cam.yaw) * cp * cam.curDist;
 
   if (inside) {
-    cx = clamp(cx, -6.05, 6.05);
-    cz = clamp(cz, -13.7, 40);
-    cy = clamp(cy, 1.45, 4.55);
+    cx = clamp(cx, -6.3, 6.3);
+    cz = clamp(cz, -17.3, 40);
+    cy = clamp(cy, 1.45, 6.6);
   } else {
     const g = groundHeightAt(cx, cz);
     if (cy < g + 0.55) cy = g + 0.55;
-    if (cz < -4.55 && Math.abs(cx) < 7.2) cy = Math.min(cy, 4.55);
+    if (cz < -4.55 && Math.abs(cx) < 7.2) cy = Math.min(cy, 6.6);
   }
   camera.position.set(cx, cy, cz);
   camera.lookAt(cam.target);
@@ -880,10 +1260,20 @@ function updatePrompt() {
   if (!introDone || isModalOpen() || MENU_OPEN) { el.hidden = true; promptAction = null; return; }
   let text = null;
   if (player.z < -4.6) {
-    if (player.z < -8.0) { text = '🕯️ 부처님 앞 제단 · 수능기원 촛불 올리기 (3,000원)'; promptAction = openCandleModal; }
-    else { text = '🏮 법당 천장 · 소원 연등 달기 (3,000원)'; promptAction = openLanternModal; }
+    const dp = world && world.donation ? world.donation.pos : null;
+    if (dp && Math.hypot(player.x - dp.x, player.z - dp.z) < 2.5) {
+      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
+      promptAction = openDonateModal;
+    } else if (player.z < -8.0) {
+      text = '\u{1F56F}\uFE0F 부처님 앞 제단 · 수능기원 촛불 올리기 (3,000원)';
+      promptAction = openCandleModal;
+    } else {
+      text = '\u{1F3EE} 법당 천장 · 소원 연등 달기 (3,000원)';
+      promptAction = openLanternModal;
+    }
   } else if (Math.hypot(player.x - MAP.bellPos.x, player.z - MAP.bellPos.z) < 4.0) {
-    text = '🔔 범종 울리기'; promptAction = ringBellByUser;
+    text = '\u{1F514} 범종 울리기';
+    promptAction = ringBellByUser;
   }
   if (text) {
     if (el.textContent !== text) el.textContent = text;
@@ -1017,6 +1407,7 @@ function onTap(clientX, clientY) {
   if (ud.kind === 'lantern') showLanternDetail(ud.id);
   else if (ud.kind === 'candle') showCandleDetail(ud.id);
   else if (ud.kind === 'bell') ringBellByUser();
+  else if (ud.kind === 'donation') openDonateModal();
 }
 
 function bindKeyboard() {
@@ -1121,7 +1512,88 @@ function bindUI() {
     closeModal('payModal');
     if (kind === 'lantern') placeLantern();
     else if (kind === 'candle') placeCandle();
+    else if (kind === 'donate') placeDonation();
   });
+
+  // 프로필 · 설정 · 염블 · 불전함
+  on('#btnProfile', () => { Sfx.wake(); openSettings(); });
+  on('#btnOpenDonate', () => { setTimeout(openDonateModal, 220); });
+  on('#btnDonate', () => { Sfx.wake(); openDonateModal(); });
+  on('#btnChant', () => {
+    const i = CHANT_ORDER.indexOf(state.chant.track);
+    const next = CHANT_ORDER[(i + 1) % CHANT_ORDER.length];
+    Sfx.wake();
+    setChant(next, { restart: true });
+    toast(next === 'off' ? '염블을 끄고 바람·물소리만 들려드립니다' : `염블 트랙 · ${CHANT_TRACKS[next].label}`, 2000);
+  });
+
+  // 불전함 시트
+  const amtInput = $('#donateAmount');
+  if (amtInput) {
+    amtInput.addEventListener('input', () => {
+      const raw = amtInput.value.replace(/[^0-9]/g, '');
+      if (raw !== amtInput.value) amtInput.value = raw;
+      if (raw) donateValue = Number(raw);
+      paintDonate();
+    });
+  }
+  const dw = $('#donateWish');
+  if (dw) dw.addEventListener('input', paintDonate);
+  on('#btnPayDonate', requestDonate);
+
+  // 설정 — 성별 · 닉네임 · 염블 음량
+  document.querySelectorAll('#setGender .gender-opt').forEach((b) => {
+    b.addEventListener('click', () => {
+      setProfile({ gender: b.dataset.gender });
+      Sfx.uiClick();
+      toast(`캐릭터를 ${GENDER_LABEL[b.dataset.gender] || ''}로 바꾸었습니다`);
+    });
+  });
+  document.querySelectorAll('#introGender .gender-opt').forEach((b) => {
+    b.addEventListener('click', () => {
+      setProfile({ gender: b.dataset.gender }, { rebuild: false });
+      Sfx.uiClick();
+    });
+  });
+  on('#btnNickDice', () => {
+    let n = pick(NICKNAME_PRESETS);
+    if (n === state.profile.nickname) n = pick(NICKNAME_PRESETS);
+    const t = $('#introNick');
+    if (t) t.value = n;
+    Sfx.woodblock(0.14);
+  });
+  on('#setNickDice', () => {
+    let n = pick(NICKNAME_PRESETS);
+    if (n === state.profile.nickname) n = pick(NICKNAME_PRESETS);
+    const t = $('#setNick');
+    if (t) t.value = n;
+    setProfile({ nickname: n });
+    Sfx.woodblock(0.14);
+  });
+  const snick = $('#setNick');
+  if (snick) {
+    const commit = () => setProfile({ nickname: snick.value });
+    snick.addEventListener('change', commit);
+    snick.addEventListener('blur', commit);
+  }
+  document.querySelectorAll('#chantPicker .chant-opt').forEach((b) => {
+    b.addEventListener('click', () => {
+      Sfx.wake();
+      setChant(b.dataset.track, { restart: true });
+      Sfx.uiClick();
+    });
+  });
+  const vol = $('#chantVolume');
+  if (vol) {
+    vol.addEventListener('input', () => {
+      const v = Number(vol.value) / 100;
+      state.chant.volume = v;
+      Sfx.setChantVolume(v);
+      const lbl = $('#chantVolumeLabel');
+      if (lbl) lbl.textContent = vol.value;
+    });
+    vol.addEventListener('change', () => save());
+  }
 
   // 108 염주
   const stage = $('#malaStage');
@@ -1169,17 +1641,33 @@ function frame(nowMs) {
 
   updatePlayer(dt);
   if (monk) monk.update(dt, elapsed, player.speed);
+  if (devotees) devotees.update(elapsed, dt);
+  if (monk && !monk.busy) {
+    const bb = $('#btnBow');
+    if (bb && bb.classList.contains('is-stop')) { setBowButton(false); releaseBowSeat(); }
+  }
   if (world) {
     world.update(elapsed, dt);
-    // 스포트라이트 부스트 (새 연등/촛불 강조)
+    // 스포트라이트 부스트 (새 연등/촛불·불전 강조)
     if (boost > 0) {
       boost = Math.max(0, boost - dt * 0.42);
       const b = Math.sin(Math.min(1, boost) * Math.PI * 0.5);
-      world.lights.lanternLight.intensity = 7 + b * 26;
-      world.lights.hallLight.intensity = 14 + b * 16;
+      world.lights.lanternLight.intensity = 10 + b * 26;
+      world.lights.hallLight.intensity = 26 + b * 16;
     }
   }
   updateCamera(dt);
+  updateNameLabels();
+
+  // 도반의 합장 인사 토스트
+  if (introDone && devotees) {
+    devoteeToastAt -= dt;
+    if (devoteeToastAt <= 0) {
+      devoteeToastAt = 20 + Math.random() * 16;
+      const nm = devotees.pickGreeter();
+      if (nm) toast(pick(DEVOTEE_GREETINGS).replace('{name}', nm), 3000);
+    }
+  }
 
   promptTimer += dt;
   if (promptTimer > 0.12) { promptTimer = 0; updatePrompt(); }

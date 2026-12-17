@@ -339,11 +339,13 @@ export const Sfx = (() => {
 
   function setEnabled(on) {
     enabled = !!on;
-    if (!ctx) return;
-    resume();
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.25);
-    if (enabled) startAmbient(); else stopAmbient();
+    if (ctx) {
+      resume();
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.25);
+      if (enabled) startAmbient(); else stopAmbient();
+    }
+    chantApplyVolume();
   }
 
   function wake() {
@@ -352,12 +354,133 @@ export const Sfx = (() => {
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.4);
     if (enabled) startAmbient();
+    chantApplyVolume();
+  }
+
+  /* ── 실제 스님 염불 (MP3 · 반야심경 / 천수경) ── */
+  const chant = { track: 'banya', volume: 0.55, on: true, playing: false, ready: false };
+  let chantEl = null;
+  let chantFade = null;
+  const CHANT_SRC = {
+    banya: './assets/audio/banya.mp3',
+    cheonsu: './assets/audio/cheonsu.mp3'
+  };
+
+  function chantElement() {
+    if (chantEl) return chantEl;
+    try {
+      chantEl = new Audio();
+      chantEl.loop = true;
+      chantEl.preload = 'auto';
+      chantEl.playsInline = true;
+      chantEl.volume = 0;
+      chantEl.addEventListener('error', () => { chant.ready = false; });
+      chantEl.addEventListener('canplaythrough', () => { chant.ready = true; });
+    } catch (e) { chantEl = null; }
+    return chantEl;
+  }
+
+  function chantTarget() {
+    if (!enabled || !chant.on || chant.track === 'off') return 0;
+    return Math.max(0, Math.min(1, chant.volume)) * 0.85;
+  }
+
+  function chantApplyVolume(fade = true) {
+    const el = chantElement();
+    if (!el) return;
+    const target = chantTarget();
+    clearInterval(chantFade);
+    if (!fade) { el.volume = target; return; }
+    chantFade = setInterval(() => {
+      const v = el.volume;
+      const d = target - v;
+      if (Math.abs(d) < 0.012) {
+        el.volume = target;
+        clearInterval(chantFade);
+        if (target === 0 && !el.paused) el.pause();
+        return;
+      }
+      el.volume = Math.max(0, Math.min(1, v + d * 0.22));
+    }, 70);
+  }
+
+  // 상대경로 → 절대경로 (Service Worker · 하위 경로 배포에도 안전하게)
+  function absUrl(src) {
+    try { return new URL(src, location.href).href; } catch (e) { return src; }
+  }
+
+  function chantPlay() {
+    const el = chantElement();
+    if (!el || chantTrack() === 'off' || chantTarget() <= 0.001) return;
+    const p = el.play();
+    if (p && p.catch) p.catch(() => { /* 사용자 제스처 전에는 조용히 대기 */ });
+  }
+
+  function chantTrack() { return chant.track; }
+
+  function chantLoad(restart = false) {
+    const el = chantElement();
+    if (!el) return;
+    const src = CHANT_SRC[chant.track];
+    if (!src) return;
+    const want = absUrl(src);
+    if (el.src !== want) {
+      el.src = want;
+      el.load();
+    } else if (restart) {
+      try { el.currentTime = 0; } catch (e) { /* 무시 */ }
+    }
+    chantPlay();
+    chantApplyVolume();
+  }
+
+  function setChantTrack(key, opts = {}) {
+    chant.track = key === 'cheonsu' ? 'cheonsu' : (key === 'off' ? 'off' : 'banya');
+    chant.on = chant.track !== 'off';
+    const el = chantElement();
+    if (!el) return;
+    if (chant.track === 'off') { chantApplyVolume(); return; }
+    chantLoad(!!opts.restart);
+  }
+
+  function setChantVolume(v) {
+    chant.volume = Math.max(0, Math.min(1, Number(v) || 0));
+    chantApplyVolume();
+  }
+
+  function startChant() {
+    chant.on = chant.track !== 'off';
+    if (chant.track === 'off') { chantApplyVolume(); return; }
+    chantLoad(false);
+  }
+
+  function stopChant() {
+    const el = chantElement();
+    if (!el) return;
+    clearInterval(chantFade);
+    el.pause();
+    el.volume = 0;
+  }
+
+  function chantStatus() {
+    const el = chantElement();
+    return {
+      track: chant.track,
+      volume: chant.volume,
+      playing: !!(el && !el.paused),
+      currentTime: el ? Number(el.currentTime.toFixed(1)) : 0,
+      duration: el && isFinite(el.duration) ? Number(el.duration.toFixed(1)) : 0,
+      readyState: el ? el.readyState : 0,
+      src: el ? el.currentSrc || el.src : ''
+    };
   }
 
   return {
     woodblock, chime, bowl, bell, sparkle, bowStep, malaTick, flame,
     hapjang, lanternPlaced, candlePlaced, malaComplete, uiClick,
     setEnabled, wake,
+    setChantTrack, setChantVolume, startChant, stopChant, chantStatus,
+    chant,
     get ready() { return !!ctx; }
   };
 })();

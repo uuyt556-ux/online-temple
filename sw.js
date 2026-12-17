@@ -1,18 +1,20 @@
-/* 온라인 사찰 — 3D 게임형 (v2.0.0) 서비스 워커 · 캐시 v2.0.1 */
-const CACHE = 'online-temple-v2.0.1';
+/* 용궁사 — 소원이 이루어지는 절 (v3.0.0) 서비스 워커 · 캐시 online-temple-v3.0.0 */
+const CACHE = 'online-temple-v3.0.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.0.1',
+  './styles.css?v=3.0.0',
   './manifest.json',
-  './js/game.js?v=2.0.1',
+  './js/game.js?v=3.0.0',
   './js/world.js',
   './js/avatar.js',
+  './js/devotees.js',
   './js/audio.js',
   './js/data.js',
   './js/store.js',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
+  './assets/taenghwa.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -57,7 +59,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 스크립트·스타일은 네트워크 우선(업데이트 즉시 반영) + 캐시 폴백, 그 외 정적 파일은 캐시 우선 + 백그라운드 갱신
+  // 스크립트·스타일은 네트워크 우선(업데이트 즉시 반영) + 캐시 폴백
   const isCode = /\.(js|css|html|json)$/.test(url.pathname);
   if (isCode) {
     event.respondWith(
@@ -74,6 +76,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 그 외 정적 파일(염불 MP3 · 탱화 · 폰트)은 캐시 우선 + 백그라운드 갱신
   event.respondWith(
     caches.match(req).then((hit) => {
       const net = fetch(req).then((res) => {

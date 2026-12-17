@@ -78,7 +78,8 @@ export const BADGE_LABEL = {
   goal: '오늘 목표 달성',
   mala108: '108 염주 완주',
   lantern: '첫 연등',
-  candle: '첫 촛불'
+  candle: '첫 촛불',
+  donate: '첫 불전'
 };
 
 export const WEIGHT_MESSAGES = {
@@ -86,3 +87,32 @@ export const WEIGHT_MESSAGES = {
   defaultLantern: '은은히 빛나는 기본 연등입니다. 소원을 담은 연등을 직접 달아 보세요.',
   defaultCandle: '부처님 앞을 환히 밝히는 기본 등불입니다.'
 };
+
+/* ── 용궁사 — 사찰 이름 · 염불 트랙 · 성별/닉네임 ── */
+export const TEMPLE_NAME = '용궁사';
+export const TEMPLE_TAGLINE = '소원이 이루어지는 절';
+export const TEMPLE_FULL = `${TEMPLE_NAME} — ${TEMPLE_TAGLINE}`;
+
+export const CHANT_TRACKS = {
+  banya: { label: '반야심경', file: './assets/audio/banya.mp3', hint: '차분한 독송 · 약 1분 48초' },
+  cheonsu: { label: '천수경', file: './assets/audio/cheonsu.mp3', hint: '정구업진언·개경게·신묘장구대다라니 · 약 2분' },
+  off: { label: '끄기', file: null, hint: '염불 없이 바람·물소리만' }
+};
+export const CHANT_ORDER = ['banya', 'cheonsu', 'off'];
+
+export const NICKNAME_PRESETS = ['느긋한 구름', '푸른 솔잎', '고요한 물결', '연꽃마음', '맑은 하늘', '느린 발걸음'];
+
+export const GENDER_LABEL = { male: '남자', female: '여자' };
+
+/** 대웅전 안팎을 함께 수행하는 도반(참배객) 이름 */
+export const DEVOTEE_NAMES = [
+  '푸른 솔잎', '느린 발걸음', '연꽃마음', '고요한 물결', '맑은 하늘',
+  '은은한 향', '달빛소리', '새벽이슬', '한낮햇살', '조용한 바람', '산그늘', '연잎바람'
+];
+
+export const DEVOTEE_GREETINGS = [
+  '{name}님이 합장으로 인사했어요',
+  '{name}님이 삼배를 올리고 있어요',
+  '{name}님이 조용히 염불하고 있어요',
+  '{name}님이 방석에 앉아 마음을 가다듬어요'
+];

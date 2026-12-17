@@ -1,8 +1,8 @@
 {
   "id": "/online-temple/",
-  "name": "온라인 사찰 — 마음의 법당",
-  "short_name": "온라인 사찰",
-  "description": "3D 동자승이 되어 푸른 산사를 걸어 다니며 합장하고 삼배를 올리고, 108염주와 소원 연등·수능기원 촛불을 올리는 3D 게임형 명상 웹앱.",
+  "name": "용궁사 — 소원이 이루어지는 절",
+  "short_name": "용궁사",
+  "description": "용궁사는 온라인 가상 사찰입니다. 3D SD 캐릭터(남자·여자)로 대웅전에 들어가 스님의 염불(반야심경·천수경)을 들으며 36석 방석에 앉아 큰절(오체투지)을 올리고, 108염주·소원 연등·수능기원 촛불·불전함 시주를 체험하는 3D 게임형 명상 웹앱.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
@@ -29,6 +29,12 @@
       "name": "소원 연등 · 수능 촛불",
       "short_name": "공양",
       "url": "./?view=wish",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "불전함 시주",
+      "short_name": "불전",
+      "url": "./?view=donate",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

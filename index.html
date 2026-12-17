@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#1b4636">
-<meta name="description" content="온라인 사찰 — 3D 동자승이 되어 푸른 산사를 걸어 다니며 합장·절하기·108염주와 소원 연등(3,000원)·수능기원 촛불(3,000원)을 올리는 3D 게임형 웹앱.">
-<title>온라인 사찰 — 마음의 법당 (3D)</title>
+<meta name="description" content="용궁사 — 소원이 이루어지는 절. 온라인 가상 사찰에서 3D SD 캐릭터(남자·여자)로 대웅전에 들어가 스님의 염불(반야심경·천수경)을 들으며 방석에 앉아 큰절하고, 108염주와 소원 연등(3,000원)·수능기원 촛불(3,000원)을 올리는 3D 게임형 웹앱.">
+<title>용궁사 — 소원이 이루어지는 절 (3D)</title>
 
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="온라인 사찰">
+<meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=2.0.1">
+<link rel="stylesheet" href="./styles.css?v=3.0.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -26,13 +26,17 @@
     <canvas id="scene"></canvas>
   </div>
 
+  <!-- 캐릭터 머리 위 이름표 -->
+  <div id="nameLabels" class="name-labels" aria-hidden="true"></div>
+  <div id="playerBubble" class="name-bubble is-me" hidden><b>나</b><span id="bubbleName">느긋한 구름</span></div>
+
   <!-- ───────── 인트로 : 법당을 여는 중 ───────── -->
-  <div id="intro" class="intro" role="dialog" aria-label="법당을 여는 중">
+  <div id="intro" class="intro" role="dialog" aria-label="용궁사 입장">
     <div class="intro-sky" aria-hidden="true"></div>
     <div class="intro-hill" aria-hidden="true"></div>
     <div class="intro-inner">
       <div class="intro-lotus" aria-hidden="true">
-        <svg viewBox="0 0 100 100" width="84" height="84">
+        <svg viewBox="0 0 100 100" width="72" height="72">
           <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <path d="M50 18c-7 10-11 19-11 29 0 10 5 17 11 17s11-7 11-17c0-10-4-19-11-29z"/>
             <path d="M50 64c-11 0-21-4-28-13 2-10 10-18 19-21"/>
@@ -41,11 +45,41 @@
           </g>
         </svg>
       </div>
-      <p class="intro-eyebrow">온라인 사찰 · 마음의 법당</p>
-      <p class="intro-title">법당을 여는 중<span class="intro-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
-      <p class="intro-sub">푸른 산사를 거닐며 합장하고, 소원을 밝혀 보세요</p>
+      <p class="intro-eyebrow">온라인 가상 사찰</p>
+      <p class="intro-title">용궁사</p>
+      <p class="intro-sub">소원이 이루어지는 절</p>
       <div class="intro-bar"><span id="introBar"></span></div>
-      <p class="intro-status" id="introStatus">산사의 문을 두드리는 중</p>
+      <p class="intro-status" id="introStatus">법당의 문을 여는 중</p>
+
+      <div class="intro-profile" id="introProfile">
+        <p class="profile-label">내 캐릭터 고르기</p>
+        <div class="gender-picker" id="introGender" role="radiogroup" aria-label="성별">
+          <button type="button" class="gender-opt is-on" data-gender="male" role="radio" aria-checked="true">
+            <span class="gender-ico" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="20" r="11" fill="#f6cda6"/><path d="M13 20a11 11 0 0 1 22 0z" fill="#5b6470"/><rect x="10" y="30" width="28" height="14" rx="7" fill="#8b939a"/><path d="M24 30l9 12H15z" fill="#d9a24a"/></svg>
+            </span>
+            <span class="gender-name">남자</span>
+            <span class="gender-desc">회색 승복 · 황금 가사</span>
+          </button>
+          <button type="button" class="gender-opt" data-gender="female" role="radio" aria-checked="false">
+            <span class="gender-ico" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="20" r="11" fill="#f6cda6"/><path d="M13 21a11 11 0 0 1 22 0z" fill="#2f2723"/><circle cx="24" cy="10" r="4" fill="#2f2723"/><rect x="10" y="30" width="28" height="14" rx="7" fill="#c2d6ca"/><path d="M24 30l9 12H15z" fill="#ecb3ad"/></svg>
+            </span>
+            <span class="gender-name">여자</span>
+            <span class="gender-desc">연옥색 법복 · 연분홍 가사</span>
+          </button>
+        </div>
+
+        <label class="field-label" for="introNick">닉네임</label>
+        <div class="nick-row">
+          <input id="introNick" class="text-input" type="text" maxlength="10" placeholder="느긋한 구름" autocomplete="off" enterkeyhint="done">
+          <button type="button" id="btnNickDice" class="btn-dice" aria-label="닉네임 추천">🎲</button>
+        </div>
+
+        <button type="button" id="introEnter" class="intro-enter">법당 들어가기</button>
+        <p class="intro-audio-note">들어가면 스님의 염불 <b>반야심경</b>이 은은하게 흐릅니다</p>
+      </div>
+
       <button type="button" id="introSkip" class="intro-skip">건너뛰고 바로 입장</button>
       <p class="intro-error" id="introError" hidden></p>
     </div>
@@ -54,24 +88,34 @@
   <!-- ───────── 게임 HUD ───────── -->
   <div id="hud" class="hud">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-            <path d="M12 3.4c-2 2.7-3 5.1-3 7.4 0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5c0-2.3-1-4.7-3-7.4z"/>
-            <path d="M12 14.3c-3 0-5.7-1.3-7.4-3.5.7-2.5 2.7-4.5 5.3-5.3"/>
-            <path d="M12 14.3c3 0 5.7-1.3 7.4-3.5-.7-2.5-2.7-4.5-5.3-5.3"/>
-            <path d="M4.3 13.2c1.6 3.5 4.4 5.4 7.7 5.4s6.1-1.9 7.7-5.4"/>
-          </svg>
-        </span>
-        <span class="brand-text">온라인 사찰</span>
+      <div class="topbar-row">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M12 3.4c-2 2.7-3 5.1-3 7.4 0 2.1 1.3 3.5 3 3.5s3-1.4 3-3.5c0-2.3-1-4.7-3-7.4z"/>
+              <path d="M12 14.3c-3 0-5.7-1.3-7.4-3.5.7-2.5 2.7-4.5 5.3-5.3"/>
+              <path d="M12 14.3c3 0 5.7-1.3 7.4-3.5-.7-2.5-2.7-4.5-5.3-5.3"/>
+              <path d="M4.3 13.2c1.6 3.5 4.4 5.4 7.7 5.4s6.1-1.9 7.7-5.4"/>
+            </svg>
+          </span>
+          <span class="brand-text">용궁사</span>
+        </div>
+        <button type="button" id="btnProfile" class="profile-chip" aria-label="내 프로필과 설정">
+          <span id="profileAvatar" class="profile-avatar" aria-hidden="true">🧑</span>
+          <span class="profile-name" id="profileName">느긋한 구름</span>
+          <span class="profile-gear" aria-hidden="true">⚙</span>
+        </button>
+        <div class="top-btns">
+          <button type="button" id="btnQuote" class="icon-btn" aria-label="오늘의 법문">📜</button>
+          <button type="button" id="btnSound" class="icon-btn" aria-label="소리 끄기" aria-pressed="true"><span id="soundIcon">🔊</span></button>
+        </div>
       </div>
-      <div class="top-stats">
+      <div class="topbar-row topbar-row--sub">
         <span class="pill" title="누적 공덕">공덕 <b id="meritTotal">0</b></span>
         <span class="pill pill--bow" title="오늘의 절">오늘 <b id="bowsToday">0</b>배</span>
-      </div>
-      <div class="top-btns">
-        <button type="button" id="btnQuote" class="icon-btn" aria-label="오늘의 법문">📜</button>
-        <button type="button" id="btnSound" class="icon-btn" aria-label="소리 끄기" aria-pressed="true"><span id="soundIcon">🔊</span></button>
+        <button type="button" id="btnChant" class="pill pill--chant" aria-label="염불 트랙 바꾸기">
+          <span id="chantIco" aria-hidden="true">🎵</span><b id="chantName">반야심경</b>
+        </button>
       </div>
     </header>
 
@@ -85,7 +129,7 @@
     </div>
 
     <!-- 우측 하단 : 행동 버튼 -->
-    <div class="actions" role="group" aria-label="동자승 행동">
+    <div class="actions" role="group" aria-label="캐릭터 행동">
       <button type="button" id="btnHapjang" class="act-btn">
         <span class="act-ico" aria-hidden="true">🙏</span><span class="act-label">합장</span>
       </button>
@@ -100,6 +144,9 @@
       </button>
       <button type="button" id="btnCandle" class="act-btn act-btn--gold">
         <span class="act-ico" aria-hidden="true">🕯️</span><span class="act-label">수능촛불</span><span class="act-price">3,000원</span>
+      </button>
+      <button type="button" id="btnDonate" class="act-btn act-btn--donate">
+        <span class="act-ico" aria-hidden="true">💰</span><span class="act-label">불전 올리기</span>
       </button>
     </div>
 
@@ -116,6 +163,63 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ───────── 설정 · 프로필 시트 ───────── -->
+  <div id="settingsModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="settingsModal"></div>
+    <div class="sheet sheet--settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">내 프로필 · 설정</p>
+          <h2 id="settingsTitle">용궁사에서의 나</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="settingsModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="field-label">캐릭터 성별</p>
+        <div class="gender-picker gender-picker--sheet" id="setGender" role="radiogroup" aria-label="성별">
+          <button type="button" class="gender-opt" data-gender="male" role="radio" aria-checked="false">
+            <span class="gender-name">남자</span><span class="gender-desc">회색 승복 · 황금 가사</span>
+          </button>
+          <button type="button" class="gender-opt" data-gender="female" role="radio" aria-checked="false">
+            <span class="gender-name">여자</span><span class="gender-desc">연옥색 법복 · 연분홍 가사</span>
+          </button>
+        </div>
+
+        <label class="field-label" for="setNick">닉네임 <span class="label-hint">머리 위 말풍선에 표시됩니다</span></label>
+        <div class="nick-row">
+          <input id="setNick" class="text-input" type="text" maxlength="10" placeholder="느긋한 구름" autocomplete="off">
+          <button type="button" id="setNickDice" class="btn-dice" aria-label="닉네임 추천">🎲</button>
+        </div>
+
+        <p class="field-label field-label--mt">염불 소리</p>
+        <div class="chant-picker" id="chantPicker" role="radiogroup" aria-label="염불 트랙">
+          <button type="button" class="chant-opt" data-track="banya" role="radio" aria-checked="false">
+            <b>반야심경</b><small>스님 독송 · 약 1분 48초</small>
+          </button>
+          <button type="button" class="chant-opt" data-track="cheonsu" role="radio" aria-checked="false">
+            <b>천수경</b><small>개경게 · 신묘장구대다라니</small>
+          </button>
+          <button type="button" class="chant-opt" data-track="off" role="radio" aria-checked="false">
+            <b>끄기</b><small>바람 · 물소리만</small>
+          </button>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="chantVolume">염불 음량</label>
+          <span class="char-count"><b id="chantVolumeLabel">55</b>%</span>
+        </div>
+        <input id="chantVolume" class="range" type="range" min="0" max="100" step="5" value="55">
+
+        <div class="settings-note">
+          <p><b>대웅전 방석</b>은 36석입니다. 빈 방석 가까이에서 <b>절하기</b>를 누르면 그 자리에 앉아 큰절(오체투지) 삼배를 올립니다.</p>
+          <p>지금 함께 수행하는 도반은 <b id="devoteeCount">10</b>명 · 정식 출시 후 실시간 멀티플레이로 이어집니다.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-block" data-close="settingsModal" id="btnOpenDonate">💰 불전함 열기</button>
+        <button type="button" class="btn btn-gold btn-block" data-close="settingsModal">저장하고 닫기</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ───────── 소원 연등 작성 시트 ───────── -->
   <div id="lanternModal" class="modal" hidden>
@@ -200,6 +304,61 @@
           <h3>제단에 올린 촛불 <span class="count-badge" id="candleTotal">0</span></h3>
         </div>
         <div id="candleList" class="offering-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── 불전함 (시주) 시트 ───────── -->
+  <div id="donateModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="donateModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">불전 · 시주 1,000원 ~ 1,000,000원</p>
+          <h2 id="donateTitle">💰 불전함에 마음 올리기</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="donateModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="lamp-preview">
+          <div class="lamp-preview-art" aria-hidden="true"><span class="donate-emoji">🪙</span></div>
+          <div class="lamp-preview-text">
+            <span class="preview-label">대응전 불단 앞 · 원목 불전함</span>
+            <b>부처님께 올리는 불전</b>
+            <span>올리신 불전은 사찰 유지와 공양에 쓰입니다</span>
+          </div>
+        </div>
+
+        <p class="field-label">불전 금액</p>
+        <div class="amount-grid" id="amountGrid" role="group" aria-label="불전 금액 선택"></div>
+        <div class="amount-custom">
+          <input id="donateAmount" class="text-input" type="tel" inputmode="numeric" maxlength="9" placeholder="직접 입력 (1,000 이상)" autocomplete="off">
+          <span class="amount-unit">원</span>
+        </div>
+        <p class="amount-hint">1,000원부터 1,000,000원까지 올리실 수 있습니다.</p>
+
+        <label class="field-label" for="donateName">시주자 이름</label>
+        <input id="donateName" class="text-input" type="text" maxlength="12" autocomplete="off" enterkeyhint="next">
+
+        <div class="field-row">
+          <label class="field-label" for="donateWish">발원 (선택)</label>
+          <span class="char-count"><b id="donateCount">0</b> / 40</span>
+        </div>
+        <textarea id="donateWish" class="wish-text" maxlength="40" rows="2" placeholder="예) 가족 모두 건강하고 소원이 이루어지길"></textarea>
+
+        <div class="donate-total">
+          <span>올릴 불전</span>
+          <b id="donateTotal">1,000원</b>
+        </div>
+        <p class="merit-bit" id="donateMerit">공덕 +10 · 테스트 버전에서는 실제 결제가 없습니다</p>
+
+        <button type="button" id="btnPayDonate" class="btn btn-gold btn-block">불전 올리기 · 1,000원</button>
+        <p class="pay-note">테스트 기간에는 실제 결제 없이 체험할 수 있어요 · 정식 출시 후 Google Play 인앱결제로 연결됩니다</p>
+
+        <div class="my-list-head">
+          <h3>내가 올린 불전 <span class="count-badge" id="donateCountBadge">0</span></h3>
+        </div>
+        <div id="donateList" class="offering-list"></div>
       </div>
     </div>
   </div>
@@ -308,6 +467,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=2.0.1"></script>
+<script type="module" src="./js/game.js?v=3.0.0"></script>
 </body>
 </html>
