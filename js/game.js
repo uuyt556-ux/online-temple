@@ -196,6 +196,8 @@ function setProfile(partial, opts = {}) {
 
 function rebuildMonk() {
   if (!scene || !monk) return;
+  // 절하는 중에 성별을 바꾸면 자세·방석 점유를 먼저 정리한다
+  if (monk.busy) { monk.cancel(); setBowButton(false); releaseBowSeat(); }
   const pos = monk.group.position.clone();
   const rot = monk.group.rotation.y;
   scene.remove(monk.group);
