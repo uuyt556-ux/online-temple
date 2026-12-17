@@ -1,21 +1,18 @@
-/* 온라인 사찰 — 서비스 워커 (기본 오프라인 캐시) */
-const CACHE = 'online-temple-v1.0.0';
+/* 온라인 사찰 — 3D 게임형 (v2.0.0) 서비스 워커 */
+const CACHE = 'online-temple-v2.0.0';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './app.js',
   './manifest.json',
-  './assets/bg-hall.jpg',
-  './assets/bg-hall.webp',
+  './js/game.js',
+  './js/world.js',
+  './js/avatar.js',
+  './js/audio.js',
+  './js/data.js',
+  './js/store.js',
+  './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
-  './assets/bg-hall-soft.jpg',
-  './assets/monk-hapjang.webp',
-  './assets/monk-bow.webp',
-  './assets/lantern-white.webp',
-  './assets/lantern-pink.webp',
-  './assets/lantern-gold.webp',
-  './assets/lantern-blue.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -60,7 +57,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 정적 파일은 캐시 우선 + 백그라운드 갱신
+  // 스크립트·스타일은 네트워크 우선(업데이트 즉시 반영) + 캐시 폴백, 그 외 정적 파일은 캐시 우선 + 백그라운드 갱신
+  const isCode = /\.(js|css|html|json)$/.test(url.pathname);
+  if (isCode) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(req).then((hit) => {
       const net = fetch(req).then((res) => {

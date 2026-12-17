@@ -1,0 +1,101 @@
+/* ============================================================
+   온라인 사찰 — 상태 저장 (v1 스키마 그대로 이어받아 기존 데이터 유지)
+   localStorage key: onlineTemple.v1
+   ============================================================ */
+
+import { BADGE_LABEL } from './data.js';
+
+export const KEY = 'onlineTemple.v1';
+
+export function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function fmtDate(ts) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+}
+export function fmtDateKo(d = new Date()) {
+  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+export function defaultState() {
+  return {
+    v: 1,
+    merit: 0,
+    goal: 21,
+    day: dayKey(),
+    bows: 0,
+    bowsTotal: 0,
+    hapjang: 0,
+    mala: { progress: 0, rounds: 0, best: 0, badges: 0 },
+    lanterns: [],
+    candles: [],
+    badges: [],
+    sound: true,
+    quote: { day: '', idx: 0 },
+    goldInterest: false
+  };
+}
+
+function loadState() {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return base;
+    const saved = JSON.parse(raw);
+    const merged = Object.assign(base, saved);
+    merged.mala = Object.assign(base.mala, saved.mala || {});
+    merged.quote = Object.assign(base.quote, saved.quote || {});
+    if (!Array.isArray(merged.lanterns)) merged.lanterns = [];
+    if (!Array.isArray(merged.candles)) merged.candles = [];
+    if (!Array.isArray(merged.badges)) merged.badges = [];
+    merged.lanterns = merged.lanterns.filter((l) => l && l.id && l.name);
+    merged.candles = merged.candles.filter((c) => c && c.id && c.name);
+    return merged;
+  } catch (e) {
+    return base;
+  }
+}
+
+export const store = { state: loadState() };
+
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store.state)); } catch (e) { /* 저장 실패는 조용히 무시 */ }
+}
+
+export function ensureToday() {
+  const st = store.state;
+  const today = dayKey();
+  if (st.day !== today) {
+    st.day = today;
+    st.bows = 0;
+    st.hapjang = 0;
+    st.mala.progress = 0;
+    st.mala.rounds = 0;
+    save();
+  }
+}
+
+export function award(key) {
+  const st = store.state;
+  if (!BADGE_LABEL[key] || st.badges.includes(key)) return false;
+  st.badges.push(key);
+  return true;
+}
+
+export function addMerit(n) {
+  store.state.merit = Math.max(0, (store.state.merit || 0) + n);
+}
+
+export function dailyQuoteIndex() {
+  const st = store.state;
+  const today = dayKey();
+  if (st.quote.day !== today) {
+    let h = 0;
+    for (let i = 0; i < today.length; i++) h = (h * 31 + today.charCodeAt(i)) % 100000;
+    st.quote.day = today;
+    st.quote.idx = h % 24;
+    save();
+  }
+  return st.quote.idx;
+}
