@@ -1,11 +1,11 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.0.0) 서비스 워커 · 캐시 online-temple-v3.0.0 */
-const CACHE = 'online-temple-v3.0.0';
+/* 용궁사 — 소원이 이루어지는 절 (v3.1.0) 서비스 워커 · 캐시 online-temple-v3.1.0 */
+const CACHE = 'online-temple-v3.1.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.0.0',
+  './styles.css?v=3.1.0',
   './manifest.json',
-  './js/game.js?v=3.0.0',
+  './js/game.js?v=3.1.0',
   './js/world.js',
   './js/avatar.js',
   './js/devotees.js',
@@ -15,6 +15,7 @@ const ASSETS = [
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
+  './assets/audio/temple-ambience.mp3',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -76,7 +77,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 그 외 정적 파일(염불 MP3 · 탱화 · 폰트)은 캐시 우선 + 백그라운드 갱신
+  // 그 외 정적 파일(염불·산사 앰비언스 MP3 · 탱화 · 폰트)은 캐시 우선 + 백그라운드 갱신
   event.respondWith(
     caches.match(req).then((hit) => {
       const net = fetch(req).then((res) => {

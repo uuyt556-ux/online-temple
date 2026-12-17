@@ -5,7 +5,7 @@
    좌석(방석 슬롯) · 아바타 · 상태를 분리해 두었다.
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.0.0';
+import { createDevotee } from './avatar.js?v=3.1.0';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -14,7 +14,7 @@ const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const WALK_PATHS = [
   { y: 0, points: [[-6.6, 9.4], [6.6, 9.4], [6.6, 1.4], [-6.6, 1.4]] },          // 마당 한 바퀴
   { y: 0, points: [[-4.2, 11.6], [-1.0, 8.0], [3.6, 10.6], [7.0, 6.2]] },          // 마당 사선
-  { y: 0.9, points: [[0, -6.2], [-0.6, -9.0], [0.4, -11.8], [0, -8.2]] },          // 법당 중앙 통로
+  { y: 0.9, points: [[0, -6.5], [-0.9, -10.0], [0.6, -14.2], [0, -9.0]] },          // 법당 중앙 통로
   { y: 0, points: [[0, 16.4], [0, 6.0], [1.6, 3.0], [-1.4, 8.4]] }                 // 산책로 → 마당
 ];
 
@@ -32,11 +32,12 @@ export function createDevotees(THREE, world, opts = {}) {
 
   const cushions = (world.cushions && world.cushions.list) || [];
 
-  // 앉을 방석 고르기 — 좌우·앞뒤로 고르게
+  // 앉을 방석 고르기 — 좌우·앞뒤로 고르게 (8열 × 8행 격자)
   const seatIndexes = [];
-  const rows = 6, cols = 6;
+  const cols = 8;
   const wanted = [
-    [1, 1], [4, 1], [2, 3], [3, 3], [0, 4], [5, 4], [1, 5], [4, 5]
+    [1, 0], [5, 0], [2, 1], [6, 1], [0, 2], [4, 2], [7, 2],
+    [1, 4], [5, 4], [3, 5], [0, 6], [6, 6], [2, 7], [5, 7]
   ];
   wanted.forEach(([c, r]) => {
     const idx = r * cols + c;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#1b4636">
-<meta name="description" content="용궁사 — 소원이 이루어지는 절. 온라인 가상 사찰에서 3D SD 캐릭터(남자·여자)로 대웅전에 들어가 스님의 염불(반야심경·천수경)을 들으며 방석에 앉아 큰절하고, 108염주와 소원 연등(3,000원)·수능기원 촛불(3,000원)을 올리는 3D 게임형 웹앱.">
+<meta name="description" content="용궁사 — 소원이 이루어지는 절. 온라인 가상 사찰에서 3D SD 캐릭터(남자·여자)로 웅장한 대웅전에 들어가 스님의 은은한 염불(반야심경·천수경)과 산새·산바람 소리를 들으며 64석 방석에 앉아 큰절하고, 108염주와 소원 연등(3,000원)·수능기원 촛불(3,000원)을 올리는 3D 게임형 웹앱.">
 <title>용궁사 — 소원이 이루어지는 절 (3D)</title>
 
 <link rel="manifest" href="./manifest.json">
@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.0.0">
+<link rel="stylesheet" href="./styles.css?v=3.1.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -77,7 +77,7 @@
         </div>
 
         <button type="button" id="introEnter" class="intro-enter">법당 들어가기</button>
-        <p class="intro-audio-note">들어가면 스님의 염불 <b>반야심경</b>이 은은하게 흐릅니다</p>
+        <p class="intro-audio-note">들어가면 스님의 염불 <b>반야심경</b>과 산새 소리가 은은하게 흐릅니다</p>
       </div>
 
       <button type="button" id="introSkip" class="intro-skip">건너뛰고 바로 입장</button>
@@ -195,13 +195,13 @@
         <p class="field-label field-label--mt">염불 소리</p>
         <div class="chant-picker" id="chantPicker" role="radiogroup" aria-label="염불 트랙">
           <button type="button" class="chant-opt" data-track="banya" role="radio" aria-checked="false">
-            <b>반야심경</b><small>스님 독송 · 약 1분 48초</small>
+            <b>반야심경</b><small>스님 염불 · 약 2분 12초</small>
           </button>
           <button type="button" class="chant-opt" data-track="cheonsu" role="radio" aria-checked="false">
             <b>천수경</b><small>개경게 · 신묘장구대다라니</small>
           </button>
           <button type="button" class="chant-opt" data-track="off" role="radio" aria-checked="false">
-            <b>끄기</b><small>바람 · 물소리만</small>
+            <b>끄기</b><small>산새 · 바람 · 물소리만</small>
           </button>
         </div>
 
@@ -467,6 +467,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.0.0"></script>
+<script type="module" src="./js/game.js?v=3.1.0"></script>
 </body>
 </html>

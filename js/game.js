@@ -8,14 +8,14 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.0.0';
+} from './data.js?v=3.1.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.0.0';
-import { Sfx } from './audio.js?v=3.0.0';
-import { createMonk } from './avatar.js?v=3.0.0';
-import { createDevotees } from './devotees.js?v=3.0.0';
-import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.0.0';
+} from './store.js?v=3.1.0';
+import { Sfx } from './audio.js?v=3.1.0';
+import { createMonk } from './avatar.js?v=3.1.0';
+import { createDevotees } from './devotees.js?v=3.1.0';
+import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.1.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -60,6 +60,8 @@ const __temple = {
   get cushions() { return world && world.cushions ? world.cushions.list : null; },
   get profile() { return { ...state.profile }; },
   get chant() { return Sfx.chantStatus(); },
+  get ambience() { return Sfx.ambienceStatus(); },
+  get sfxReady() { return Sfx.ready; },
   get bow() { return { busy: !!(monk && monk.busy), action: monk ? monk.action : null, seat: bowSeat }; },
   setGender: (g) => setProfile({ gender: g }),
   setNickname: (n) => setProfile({ nickname: n }),
@@ -1135,8 +1137,8 @@ async function boot() {
   monk.group.position.set(player.x, 0, player.z);
   monk.group.rotation.y = player.rot;
 
-  // 함께 수행하는 도반 (AI 참배객) 10명
-  devotees = createDevotees(THREE, world, { names: DEVOTEE_NAMES, count: 10 });
+  // 함께 수행하는 도반 (AI 참배객) 16명
+  devotees = createDevotees(THREE, world, { names: DEVOTEE_NAMES, count: 16 });
   scene.add(devotees.root);
   buildNameLabels();
   const dvCount = $('#devoteeCount');
@@ -1181,10 +1183,10 @@ const _tmpTarget = new THREE.Vector3();
 function updateCamera(dt, snap) {
   if (!camera) return;
   const inside = player.z < -4.55;
-  const maxDist = inside ? 8.4 : 11.5;
-  const minDist = inside ? 2.2 : 3.2;
+  const maxDist = inside ? 13.2 : 12.0;
+  const minDist = inside ? 3.0 : 3.4;
   if (cam.dist < minDist) cam.dist = minDist;
-  if (cam.dist > 11.5) cam.dist = 11.5;
+  if (cam.dist > 13.2) cam.dist = 13.2;
   const targetDist = Math.min(cam.dist, maxDist);
   cam.curDist += (targetDist - cam.curDist) * (snap ? 1 : (1 - Math.exp(-dt * 5)));
 
@@ -1199,13 +1201,13 @@ function updateCamera(dt, snap) {
   let cz = cam.target.z + Math.cos(cam.yaw) * cp * cam.curDist;
 
   if (inside) {
-    cx = clamp(cx, -6.3, 6.3);
-    cz = clamp(cz, -13.0, 40);
-    cy = clamp(cy, 1.45, 6.6);
+    cx = clamp(cx, -10.3, 10.3);
+    cz = clamp(cz, -20.2, 40);
+    cy = clamp(cy, 2.3, 10.9);
   } else {
     const g = groundHeightAt(cx, cz);
     if (cy < g + 0.55) cy = g + 0.55;
-    if (cz < -4.55 && Math.abs(cx) < 7.2) cy = Math.min(cy, 6.6);
+    if (cz < -4.55 && Math.abs(cx) < 11.8) cy = Math.min(cy, 10.9);
   }
   camera.position.set(cx, cy, cz);
   camera.lookAt(cam.target);
@@ -1534,7 +1536,7 @@ function bindUI() {
     const next = CHANT_ORDER[(i + 1) % CHANT_ORDER.length];
     Sfx.wake();
     setChant(next, { restart: true });
-    toast(next === 'off' ? '염블을 끄고 바람·물소리만 들려드립니다' : `염블 트랙 · ${CHANT_TRACKS[next].label}`, 2000);
+    toast(next === 'off' ? '염불을 끄고 산새·바람·계곡물소리만 들려드립니다' : `염블 트랙 · ${CHANT_TRACKS[next].label}`, 2000);
   });
 
   // 불전함 시트

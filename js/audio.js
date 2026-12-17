@@ -9,6 +9,9 @@ export const Sfx = (() => {
   let enabled = true;
   let chimeTimer = null;
   let bellTimer = null;
+  let birdTimer = null;
+  let birdCount = 0;
+  let ambFade = null;
   let noiseCache = {};
 
   function init() {
@@ -245,6 +248,82 @@ export const Sfx = (() => {
     woodblock(0.1);
   }
 
+  /* ── 산새 지저귐 (Web Audio 합성) ── */
+  function chirpNote(t0, f0, f1, dur, vol, pan, lp) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(120, f1), t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.02, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.value = lp || 7200;
+    const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (p) { p.pan.value = pan; o.connect(g); g.connect(filt); filt.connect(p); p.connect(master); }
+    else { o.connect(g); g.connect(filt); filt.connect(master); }
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+
+  /* 한 마리 새의 한 소절 — 종류별로 음형이 다르다 */
+  function birdCall(kind, vol, pan, far) {
+    birdCount++;
+    const t = ctx.currentTime + 0.02;
+    const lp = far ? 3600 + Math.random() * 900 : 8200;
+    const v = vol * (far ? 0.75 : 1);
+    if (kind === 'tit') {
+      // 박새 — 또렷한 두 음
+      chirpNote(t, 4100, 3600, 0.10, v, pan, lp);
+      chirpNote(t + 0.15, 4300, 3750, 0.12, v * 0.9, pan, lp);
+    } else if (kind === 'bulbul') {
+      // 직박구리 — 빠른 지저귐
+      const n = 4 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        chirpNote(t + i * 0.085, 2600 + Math.random() * 900, 2200 + Math.random() * 600, 0.07, v * 0.8, pan, lp);
+      }
+    } else if (kind === 'cuckoo') {
+      // 뻐꾸기 — 멀리서 두 음
+      chirpNote(t, 780, 760, 0.28, v * 0.55, pan, 2400);
+      chirpNote(t + 0.42, 620, 600, 0.32, v * 0.5, pan, 2200);
+    } else if (kind === 'sparrow') {
+      // 참새 — 짧은 여러 마디
+      const n = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        chirpNote(t + i * 0.13, 5200 + Math.random() * 700, 4400 + Math.random() * 600, 0.06, v * 0.7, pan, lp);
+      }
+    } else {
+      // 지빠귀 — 길게 흘리는 소리
+      chirpNote(t, 3000, 3900, 0.16, v * 0.85, pan, lp);
+      chirpNote(t + 0.24, 3900, 3100, 0.2, v * 0.8, pan, lp);
+      chirpNote(t + 0.5, 3300, 4200, 0.14, v * 0.7, pan, lp);
+    }
+  }
+
+  const BIRD_KINDS = ['tit', 'bulbul', 'sparrow', 'thrush', 'cuckoo'];
+  function scheduleBirds() {
+    clearTimeout(birdTimer);
+    const wait = 1700 + Math.random() * 3600;
+    birdTimer = setTimeout(() => {
+      if (enabled && amb && ctx) {
+        const kind = BIRD_KINDS[Math.floor(Math.random() * BIRD_KINDS.length)];
+        const far = Math.random() < 0.35;
+        birdCall(kind, 0.05 + Math.random() * 0.05, (Math.random() - 0.5) * 1.6, far);
+        // 가끔 두세 마리가 잇따라
+        if (Math.random() < 0.45) {
+          setTimeout(() => {
+            if (enabled && amb) {
+              birdCall(BIRD_KINDS[Math.floor(Math.random() * BIRD_KINDS.length)],
+                0.035 + Math.random() * 0.04, (Math.random() - 0.5) * 1.7, Math.random() < 0.5);
+            }
+          }, 420 + Math.random() * 900);
+        }
+      }
+      if (amb) scheduleBirds();
+    }, wait);
+  }
+
   /* ── 배경음 : 바람 · 물소리 · 은은한 염불 화음 ── */
   function startAmbient() {
     if (!ctx || amb || !enabled) return;
@@ -260,11 +339,11 @@ export const Sfx = (() => {
     const wlp = ctx.createBiquadFilter();
     wlp.type = 'lowpass'; wlp.frequency.value = 420; wlp.Q.value = 0.6;
     const wg = ctx.createGain();
-    wg.gain.value = 0.11;
+    wg.gain.value = 0.055;
     wind.connect(wlp); wlp.connect(wg); wg.connect(bus);
     wind.start();
     const wlfo = ctx.createOscillator(); wlfo.frequency.value = 0.07;
-    const wlg = ctx.createGain(); wlg.gain.value = 0.045;
+    const wlg = ctx.createGain(); wlg.gain.value = 0.028;
     wlfo.connect(wlg); wlg.connect(wg.gain); wlfo.start();
 
     // 계곡 물소리
@@ -273,16 +352,16 @@ export const Sfx = (() => {
     const wbp = ctx.createBiquadFilter();
     wbp.type = 'bandpass'; wbp.frequency.value = 780; wbp.Q.value = 0.55;
     const waterG = ctx.createGain();
-    waterG.gain.value = 0.016;
+    waterG.gain.value = 0.008;
     water.connect(wbp); wbp.connect(waterG); waterG.connect(bus);
     water.start();
     const waLfo = ctx.createOscillator(); waLfo.frequency.value = 0.13;
-    const waLg = ctx.createGain(); waLg.gain.value = 0.007;
+    const waLg = ctx.createGain(); waLg.gain.value = 0.004;
     waLfo.connect(waLg); waLg.connect(waterG.gain); waLfo.start();
 
     // 은은한 염불 화음 (낮은 패드)
     const padNotes = [146.83, 220.0, 293.66, 349.23];
-    const padGains = [0.026, 0.017, 0.012, 0.007];
+    const padGains = [0.014, 0.009, 0.006, 0.004];
     const padNodes = [];
     const padBus = ctx.createGain();
     padBus.gain.value = 0.6;
@@ -306,12 +385,14 @@ export const Sfx = (() => {
     });
 
     amb = { bus, srcs: [wind, wlfo, water, waLfo, ...padNodes] };
+    startAmbienceTrack();
     scheduleChime();
     scheduleBell();
+    scheduleBirds();
   }
 
   function stopAmbient() {
-    if (!amb) return;
+    if (!amb) { stopAmbienceTrack(); return; }
     try {
       amb.bus.gain.cancelScheduledValues(ctx.currentTime);
       amb.bus.gain.setValueAtTime(amb.bus.gain.value, ctx.currentTime);
@@ -322,6 +403,68 @@ export const Sfx = (() => {
     amb = null;
     clearTimeout(chimeTimer);
     clearTimeout(bellTimer);
+    clearTimeout(birdTimer);
+    stopAmbienceTrack();
+  }
+
+  /* ── 산사 앰비언스 음원 (산새 · 산바람 · 계곡물 · 풍경) ── */
+  let ambEl = null;
+  const AMBIENCE_SRC = './assets/audio/temple-ambience.mp3';
+  const AMBIENCE_VOL = 0.42;
+
+  function ambienceElement() {
+    if (ambEl) return ambEl;
+    try {
+      ambEl = new Audio();
+      ambEl.loop = true;
+      ambEl.preload = 'auto';
+      ambEl.playsInline = true;
+      ambEl.volume = 0;
+      ambEl.src = absUrl(AMBIENCE_SRC);
+    } catch (e) { ambEl = null; }
+    return ambEl;
+  }
+
+  function startAmbienceTrack() {
+    const el = ambienceElement();
+    if (!el || !enabled) return;
+    const p = el.play();
+    if (p && p.catch) p.catch(() => { /* 사용자 제스처 전에는 조용히 대기 */ });
+    let v = el.volume;
+    clearInterval(ambFade);
+    ambFade = setInterval(() => {
+      v += (AMBIENCE_VOL - v) * 0.18;
+      el.volume = Math.max(0, Math.min(1, v));
+      if (Math.abs(AMBIENCE_VOL - v) < 0.01) { el.volume = AMBIENCE_VOL; clearInterval(ambFade); }
+    }, 120);
+  }
+
+  function stopAmbienceTrack() {
+    const el = ambienceElement();
+    if (!el) return;
+    clearInterval(ambFade);
+    let v = el.volume;
+    ambFade = setInterval(() => {
+      v -= 0.06;
+      if (v <= 0 || !enabled) {
+        el.volume = 0;
+        el.pause();
+        clearInterval(ambFade);
+        return;
+      }
+      el.volume = Math.max(0, Math.min(1, v));
+    }, 70);
+  }
+
+  function ambienceStatus() {
+    const el = ambienceElement();
+    return {
+      playing: !!(el && !el.paused),
+      volume: el ? Number(el.volume.toFixed(2)) : 0,
+      readyState: el ? el.readyState : 0,
+      birds: birdCount,
+      src: el ? (el.currentSrc || el.src) : ''
+    };
   }
 
   function scheduleChime() {
@@ -344,6 +487,7 @@ export const Sfx = (() => {
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.25);
       if (enabled) startAmbient(); else stopAmbient();
+      if (enabled) startAmbienceTrack();
     }
     chantApplyVolume();
   }
@@ -353,12 +497,12 @@ export const Sfx = (() => {
     resume();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.4);
-    if (enabled) startAmbient();
+    if (enabled) { startAmbient(); startAmbienceTrack(); }
     chantApplyVolume();
   }
 
   /* ── 실제 스님 염불 (MP3 · 반야심경 / 천수경) ── */
-  const chant = { track: 'banya', volume: 0.55, on: true, playing: false, ready: false };
+  const chant = { track: 'banya', volume: 0.5, on: true, playing: false, ready: false };
   let chantEl = null;
   let chantFade = null;
   const CHANT_SRC = {
@@ -479,7 +623,7 @@ export const Sfx = (() => {
     woodblock, chime, bowl, bell, sparkle, bowStep, malaTick, flame,
     hapjang, lanternPlaced, candlePlaced, malaComplete, uiClick,
     setEnabled, wake,
-    setChantTrack, setChantVolume, startChant, stopChant, chantStatus,
+    setChantTrack, setChantVolume, startChant, stopChant, chantStatus, ambienceStatus,
     chant,
     get ready() { return !!ctx; }
   };

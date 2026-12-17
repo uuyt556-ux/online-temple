@@ -94,9 +94,9 @@ export const TEMPLE_TAGLINE = '소원이 이루어지는 절';
 export const TEMPLE_FULL = `${TEMPLE_NAME} — ${TEMPLE_TAGLINE}`;
 
 export const CHANT_TRACKS = {
-  banya: { label: '반야심경', file: './assets/audio/banya.mp3', hint: '차분한 독송 · 약 1분 48초' },
-  cheonsu: { label: '천수경', file: './assets/audio/cheonsu.mp3', hint: '정구업진언·개경게·신묘장구대다라니 · 약 2분' },
-  off: { label: '끄기', file: null, hint: '염불 없이 바람·물소리만' }
+  banya: { label: '반야심경', file: './assets/audio/banya.mp3', hint: '스님 염불 독송 · 목탁·법당 잔향 · 약 2분 12초' },
+  cheonsu: { label: '천수경', file: './assets/audio/cheonsu.mp3', hint: '정구업진언·개경게·신묘장구대다라니 · 약 1분 40초' },
+  off: { label: '끄기', file: null, hint: '염불 없이 산새·바람·계곡물소리만' }
 };
 export const CHANT_ORDER = ['banya', 'cheonsu', 'off'];
 
@@ -107,7 +107,8 @@ export const GENDER_LABEL = { male: '남자', female: '여자' };
 /** 대웅전 안팎을 함께 수행하는 도반(참배객) 이름 */
 export const DEVOTEE_NAMES = [
   '푸른 솔잎', '느린 발걸음', '연꽃마음', '고요한 물결', '맑은 하늘',
-  '은은한 향', '달빛소리', '새벽이슬', '한낮햇살', '조용한 바람', '산그늘', '연잎바람'
+  '은은한 향', '달빛소리', '새벽이슬', '한낮햇살', '조용한 바람', '산그늘', '연잎바람',
+  '산새소리', '솔바람', '맑은 연못', '해질녘'
 ];
 
 export const DEVOTEE_GREETINGS = [
