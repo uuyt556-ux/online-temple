@@ -409,7 +409,7 @@ export const Sfx = (() => {
 
   /* ── 산사 앰비언스 음원 (산새 · 산바람 · 계곡물 · 풍경) ── */
   let ambEl = null;
-  const AMBIENCE_SRC = './assets/audio/temple-ambience.mp3';
+  const AMBIENCE_SRC = './assets/audio/temple-ambience.mp3?v=3.1.0';
   const AMBIENCE_VOL = 0.42;
 
   function ambienceElement() {
@@ -506,8 +506,8 @@ export const Sfx = (() => {
   let chantEl = null;
   let chantFade = null;
   const CHANT_SRC = {
-    banya: './assets/audio/banya.mp3',
-    cheonsu: './assets/audio/cheonsu.mp3'
+    banya: './assets/audio/banya.mp3?v=3.1.0',
+    cheonsu: './assets/audio/cheonsu.mp3?v=3.1.0'
   };
 
   function chantElement() {

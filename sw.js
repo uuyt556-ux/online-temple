@@ -15,7 +15,7 @@ const ASSETS = [
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
-  './assets/audio/temple-ambience.mp3',
+  './assets/audio/temple-ambience.mp3?v=3.1.0',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
