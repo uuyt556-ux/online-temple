@@ -8,6 +8,7 @@ const ASSETS = [
   './manifest.json',
   './assets/bg-hall.jpg',
   './assets/bg-hall.webp',
+  './assets/font-serif-ko.woff2',
   './assets/bg-hall-soft.jpg',
   './assets/monk-hapjang.webp',
   './assets/monk-bow.webp',

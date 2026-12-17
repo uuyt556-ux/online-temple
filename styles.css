@@ -3,6 +3,14 @@
    Samsung Internet 강제 다크 반전 방지: color-scheme light only
    ============================================================ */
 
+@font-face {
+  font-family: "TempleSerif";
+  src: url("./assets/font-serif-ko.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light only;
   --hanji: #f7efe0;
@@ -23,7 +31,7 @@
   --radius: 18px;
   --font-sans: "Pretendard", "Pretendard Variable", "Noto Sans KR", "Noto Sans CJK KR",
     -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  --font-serif: "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --font-serif: "TempleSerif", "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "AppleMyungjo", serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -152,7 +160,12 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 .hall-bg {
   position: absolute;
   inset: 0;
-  background: #201509 url("./assets/bg-hall.jpg") center 22% / cover no-repeat;
+  background-color: #201509;
+  background-image: url("./assets/bg-hall.jpg");
+  background-image: image-set(url("./assets/bg-hall.webp") type("image/webp"), url("./assets/bg-hall.jpg") type("image/jpeg"));
+  background-position: center 22%;
+  background-size: cover;
+  background-repeat: no-repeat;
   transform: scale(1.02);
 }
 .hall-scrim {
@@ -376,6 +389,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 .shelf-items::-webkit-scrollbar { display: none; }
 .shelf-candle {
   position: relative;
+  z-index: 2;
   flex: 0 0 auto;
   width: 48px;
   border: 0;
@@ -392,7 +406,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 .candle-name {
   position: absolute;
   left: 50%;
-  bottom: 0;
+  bottom: 1px;
   max-width: 52px;
   transform: translateX(-50%);
   font-size: 8px;
@@ -407,6 +421,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 .shelf-board {
   position: absolute;
   left: 0; right: 0; bottom: 0;
+  z-index: 1;
   height: 9px;
   background: linear-gradient(180deg, #7a5330 0%, #40270f 45%, #1b0f05 100%);
   box-shadow: inset 0 1px 0 rgba(255, 210, 150, 0.35), 0 -8px 18px rgba(0, 0, 0, 0.3);
