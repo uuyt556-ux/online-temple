@@ -812,6 +812,24 @@ export function createWorld(THREE, renderer) {
   soffit.position.set(0, 7.14, -4.28);
   hall.add(soffit);
 
+  // 대웅전 현판 (앞 들보 아래)
+  {
+    const pm = new THREE.MeshStandardMaterial({ map: texPlaque('대웅전'), roughness: 0.45, metalness: 0.4, emissive: 0x2a1a04, emissiveIntensity: 0.35 });
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.12, 0.14), pm);
+    plaque.position.set(0, 6.32, -5.04);
+    plaque.castShadow = true;
+    hall.add(plaque);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.62, 1.3, 0.1), M.woodRedDark);
+    frame.position.set(0, 6.32, -5.12);
+    hall.add(frame);
+    // 매단 줄
+    [-1, 1].forEach((sx) => {
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 6), M.woodDark);
+      rope.position.set(sx * 1.3, 6.9, -5.06);
+      hall.add(rope);
+    });
+  }
+
   /* ══════════ 불단 · 다단 연화대좌 ══════════ */
   const altar = new THREE.Group();
   hall.add(altar);
@@ -1742,6 +1760,14 @@ export function createWorld(THREE, renderer) {
     });
     const beamG = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.55, 0.5), M.dancheong);
     beamG.position.y = 4.5; gate.add(beamG);
+    // 일주문 현판 '용궁사'
+    const gpm = new THREE.MeshStandardMaterial({ map: texPlaque('용궁사'), roughness: 0.45, metalness: 0.4, emissive: 0x2a1a04, emissiveIntensity: 0.35 });
+    const gp = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.95, 0.12), gpm);
+    gp.position.set(0, 3.86, -0.3);
+    gate.add(gp);
+    const gpf = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.12, 0.08), M.woodRedDark);
+    gpf.position.set(0, 3.86, -0.24);
+    gate.add(gpf);
     const roofG = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.32, 2.1), M.roofRidge);
     roofG.position.y = 4.95; roofG.rotation.z = 0; gate.add(roofG);
     const roofTop = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 7.4, 4, 1), M.roofRidge);
