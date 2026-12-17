@@ -1,11 +1,11 @@
-/* 온라인 사찰 — 3D 게임형 (v2.0.0) 서비스 워커 */
-const CACHE = 'online-temple-v2.0.0';
+/* 온라인 사찰 — 3D 게임형 (v2.0.0) 서비스 워커 · 캐시 v2.0.1 */
+const CACHE = 'online-temple-v2.0.1';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=2.0.1',
   './manifest.json',
-  './js/game.js',
+  './js/game.js?v=2.0.1',
   './js/world.js',
   './js/avatar.js',
   './js/audio.js',

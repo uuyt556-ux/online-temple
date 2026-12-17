@@ -53,7 +53,7 @@ js/data.js            연등 종류 · 법문 24편 · 문구
 js/store.js           localStorage 상태(v1 스키마 유지)
 vendor/three.module.min.js  Three.js r170 ESM 번들
 manifest.json         PWA 매니페스트
-sw.js                 서비스 워커 (캐시 online-temple-v2.0.0)
+sw.js                 서비스 워커 (캐시 online-temple-v2.0.1 — v1 사용자도 새 CSS 즉시 반영)
 icons/                앱 아이콘 192·512·maskable·apple-touch
 assets/               한글 명조 웹폰트 (font-serif-ko.woff2)
 ```
