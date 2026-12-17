@@ -1187,7 +1187,7 @@ function updateCamera(dt, snap) {
   cam.curDist += (targetDist - cam.curDist) * (snap ? 1 : (1 - Math.exp(-dt * 5)));
 
   // 큰절 중에는 시선을 방석 쪽으로 낮춰 자세가 잘 보이게
-  const eyeY = monk && monk.busy ? 0.9 : (inside ? 1.62 : 1.45);
+  const eyeY = monk && monk.busy ? 0.62 : (inside ? 1.62 : 1.45);
   _tmpTarget.set(player.x, player.y + eyeY, player.z);
   cam.target.lerp(_tmpTarget, snap ? 1 : (1 - Math.exp(-dt * 9)));
 
