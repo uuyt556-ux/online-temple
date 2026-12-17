@@ -8,14 +8,14 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.0.0-r4';
+} from './data.js?v=3.0.0-r5';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.0.0-r4';
-import { Sfx } from './audio.js?v=3.0.0-r4';
-import { createMonk } from './avatar.js?v=3.0.0-r4';
-import { createDevotees } from './devotees.js?v=3.0.0-r4';
-import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.0.0-r4';
+} from './store.js?v=3.0.0-r5';
+import { Sfx } from './audio.js?v=3.0.0-r5';
+import { createMonk } from './avatar.js?v=3.0.0-r5';
+import { createDevotees } from './devotees.js?v=3.0.0-r5';
+import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.0.0-r5';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -1186,7 +1186,9 @@ function updateCamera(dt, snap) {
   const targetDist = Math.min(cam.dist, maxDist);
   cam.curDist += (targetDist - cam.curDist) * (snap ? 1 : (1 - Math.exp(-dt * 5)));
 
-  _tmpTarget.set(player.x, player.y + (inside ? 1.62 : 1.45), player.z);
+  // 큰절 중에는 시선을 방석 쪽으로 낮춰 자세가 잘 보이게
+  const eyeY = monk && monk.busy ? 0.9 : (inside ? 1.62 : 1.45);
+  _tmpTarget.set(player.x, player.y + eyeY, player.z);
   cam.target.lerp(_tmpTarget, snap ? 1 : (1 - Math.exp(-dt * 9)));
 
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
