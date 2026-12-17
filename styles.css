@@ -1363,6 +1363,13 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 }
 
 /* 아주 작은 화면 */
+@media (max-height: 700px) {
+  .badge-strip { display: none; }
+  .rack { height: 92px; }
+  .shelf { height: 76px; }
+  .altar { min-height: 110px; }
+}
+
 @media (max-height: 720px) {
   .rack { height: 100px; }
   .shelf { height: 82px; }
