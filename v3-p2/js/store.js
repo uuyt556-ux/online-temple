@@ -5,7 +5,7 @@
 
 import { BADGE_LABEL } from './data.js';
 
-export const KEY = 'onlineTemple.v1';
+export const KEY = 'onlineTemple.v3test';
 
 export function dayKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

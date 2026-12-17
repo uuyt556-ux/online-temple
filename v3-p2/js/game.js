@@ -11,7 +11,7 @@ import {
 } from './data.js?v=3.0.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.0.0';
+} from './store.js?v=3.0.0t';
 import { Sfx } from './audio.js?v=3.0.0';
 import { createMonk } from './avatar.js?v=3.0.0';
 import { createDevotees } from './devotees.js?v=3.0.0';
