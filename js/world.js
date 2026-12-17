@@ -1486,17 +1486,17 @@ export function createWorld(THREE, renderer) {
   }
   // 기본 연등 (천장 11 + 처마 4)
   const DEFAULT_LANTERNS = [
-    { x: -5.0, y: 11.3, z: -7.6, color: 'pink' },
-    { x: -2.5, y: 11.3, z: -7.6, color: 'gold' },
-    { x: 0.0, y: 11.42, z: -7.6, color: 'white' },
-    { x: 2.5, y: 11.3, z: -7.6, color: 'pink' },
-    { x: 5.0, y: 11.3, z: -7.6, color: 'blue' },
-    { x: -5.0, y: 11.3, z: -10.4, color: 'gold' },
-    { x: 5.0, y: 11.3, z: -10.4, color: 'pink' },
-    { x: -10.2, y: 11.0, z: -4.3, color: 'gold' },
-    { x: -3.6, y: 11.0, z: -4.3, color: 'pink' },
-    { x: 3.6, y: 11.0, z: -4.3, color: 'blue' },
-    { x: 10.2, y: 11.0, z: -4.3, color: 'gold' }
+    { x: -5.0, y: 10.15, z: -7.6, color: 'pink' },
+    { x: -2.5, y: 10.15, z: -7.6, color: 'gold' },
+    { x: 0.0, y: 10.3, z: -7.6, color: 'white' },
+    { x: 2.5, y: 10.15, z: -7.6, color: 'pink' },
+    { x: 5.0, y: 10.15, z: -7.6, color: 'blue' },
+    { x: -5.0, y: 10.15, z: -10.4, color: 'gold' },
+    { x: 5.0, y: 10.15, z: -10.4, color: 'pink' },
+    { x: -10.2, y: 10.0, z: -4.3, color: 'gold' },
+    { x: -3.6, y: 10.0, z: -4.3, color: 'pink' },
+    { x: 3.6, y: 10.0, z: -4.3, color: 'blue' },
+    { x: 10.2, y: 10.0, z: -4.3, color: 'gold' }
   ];
   (function seedDefaults() {
     DEFAULT_LANTERNS.forEach((d, i) => {
@@ -1524,17 +1524,17 @@ export function createWorld(THREE, renderer) {
     rows.forEach((z, ri) => {
       xs.forEach((x) => {
         if (taken.has(`${ri}:${x}`)) return;
-        LANTERN_SLOTS.push({ x, y: 11.3, z });
+        LANTERN_SLOTS.push({ x, y: 10.15, z });
       });
     });
-    LANTERN_SLOTS.push({ x: -7.2, y: 11.0, z: -4.3 });
-    LANTERN_SLOTS.push({ x: 7.2, y: 11.0, z: -4.3 });
+    LANTERN_SLOTS.push({ x: -7.2, y: 10.0, z: -4.3 });
+    LANTERN_SLOTS.push({ x: 7.2, y: 10.0, z: -4.3 });
   }
   function lanternSlotAt(i) {
     const n = LANTERN_SLOTS.length;
     const base = LANTERN_SLOTS[i % n];
     const lap = Math.floor(i / n);
-    return { x: base.x, y: Math.max(8.6, base.y - lap * 0.22), z: base.z + (lap % 2 ? 0.5 : 0) };
+    return { x: base.x, y: Math.max(7.8, base.y - lap * 0.22), z: base.z + (lap % 2 ? 0.5 : 0) };
   }
 
   function addUserLantern(item, index) {
