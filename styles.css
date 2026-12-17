@@ -368,13 +368,14 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
   justify-content: center;
   gap: 2px;
   height: 100%;
-  padding: 0 10px 3px;
+  padding: 0 10px 6px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
 .shelf-items::-webkit-scrollbar { display: none; }
 .shelf-candle {
+  position: relative;
   flex: 0 0 auto;
   width: 48px;
   border: 0;
@@ -389,13 +390,19 @@ button { font-family: inherit; font-size: inherit; color: inherit; cursor: point
 }
 .shelf-candle svg { width: 100%; height: auto; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45)); }
 .candle-name {
-  max-width: 48px;
-  margin-top: -1px;
-  font-size: 8.5px;
-  color: rgba(253, 246, 232, 0.72);
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  max-width: 52px;
+  transform: translateX(-50%);
+  font-size: 8px;
+  letter-spacing: 0.02em;
+  color: rgba(255, 240, 214, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  pointer-events: none;
 }
 .shelf-board {
   position: absolute;
