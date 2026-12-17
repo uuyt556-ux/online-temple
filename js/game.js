@@ -1423,7 +1423,7 @@ function onTap(clientX, clientY) {
 function bindKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      const order = ['wishPop', 'payModal', 'lanternModal', 'candleModal', 'quoteModal'];
+      const order = ['wishPop', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal'];
       let closed = false;
       for (const id of order) {
         const el = document.getElementById(id);
