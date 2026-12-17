@@ -994,18 +994,18 @@ export function createWorld(THREE, renderer) {
 
   // 얼굴 — 반개한 눈 · 자비로운 미소 · 백호 · 긴 귀
   [-1, 1].forEach((sx) => {
-    const eye = put(buddha, new THREE.SphereGeometry(0.1, 14, 10), FACE_DARK, sx * 0.24, HEAD_Y + 0.03, 0.56);
+    const eye = put(buddha, new THREE.SphereGeometry(0.1, 14, 10), FACE_DARK, sx * 0.24, HEAD_Y + 0.03, 0.607);
     eye.scale.set(1.35, 0.3, 0.28);
     eye.rotation.z = sx * -0.12;
-    const brow = put(buddha, new THREE.TorusGeometry(0.13, 0.018, 6, 16, Math.PI), GOLD_D, sx * 0.24, HEAD_Y + 0.13, 0.55);
+    const brow = put(buddha, new THREE.TorusGeometry(0.13, 0.018, 6, 16, Math.PI), GOLD_D, sx * 0.24, HEAD_Y + 0.13, 0.6);
     brow.rotation.set(0, 0, sx * 0.1);
     brow.rotation.z = Math.PI + sx * 0.12;
   });
-  const nose = put(buddha, new THREE.CapsuleGeometry(0.05, 0.16, 6, 10), GOLD_L, 0, HEAD_Y - 0.03, 0.6);
+  const nose = put(buddha, new THREE.CapsuleGeometry(0.05, 0.16, 6, 10), GOLD_L, 0, HEAD_Y - 0.03, 0.635);
   nose.rotation.x = 0.18;
-  const mouth = put(buddha, new THREE.TorusGeometry(0.12, 0.026, 6, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8f4a1c, roughness: 0.55 }), 0, HEAD_Y - 0.28, 0.56);
+  const mouth = put(buddha, new THREE.TorusGeometry(0.12, 0.026, 6, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8f4a1c, roughness: 0.55 }), 0, HEAD_Y - 0.28, 0.612);
   mouth.rotation.z = Math.PI;
-  const urna = put(buddha, new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff6cf }), 0, HEAD_Y + 0.26, 0.62);
+  const urna = put(buddha, new THREE.SphereGeometry(0.058, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff6cf }), 0, HEAD_Y + 0.26, 0.628);
   [-1, 1].forEach((sx) => {
     const ear = put(buddha, new THREE.CapsuleGeometry(0.075, 0.42, 6, 12), GOLD, sx * 0.6, HEAD_Y - 0.08, 0.02);
     ear.scale.set(0.62, 1, 0.9);
@@ -1024,7 +1024,7 @@ export function createWorld(THREE, renderer) {
   bodyHaloRing.position.set(0, 1.55, -0.1);
   haloGrp.add(bodyHaloRing);
   // 두광 (머리 뒤 원)
-  const headHalo = new THREE.Mesh(new THREE.CircleGeometry(1.36, 56), new THREE.MeshBasicMaterial({ color: 0xffe1a4, transparent: true, opacity: 0.34, toneMapped: false, depthWrite: false }));
+  const headHalo = new THREE.Mesh(new THREE.CircleGeometry(1.36, 56), new THREE.MeshBasicMaterial({ color: 0xffe1a4, transparent: true, opacity: 0.2, toneMapped: false, depthWrite: false }));
   headHalo.position.set(0, HEAD_Y, 0.02);
   haloGrp.add(headHalo);
   const headHaloRing = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.055, 8, 56), GOLD_L);
