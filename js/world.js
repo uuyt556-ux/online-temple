@@ -1226,8 +1226,9 @@ export function createWorld(THREE, renderer) {
     [[-0.3, -0.2], [0.3, -0.2], [-0.3, 0.2], [0.3, 0.2]].forEach(([x, z]) => {
       put(donationGroup, new THREE.BoxGeometry(0.1, 0.2, 0.1), woodDark, x, 0.13, z);
     });
-    // 터치 판정
-    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.25, 0.95), lanternHitMat);
+    // 터치 판정 (보이지 않는 판정용)
+    const donationHitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.25, 0.95), donationHitMat);
     hit.position.y = 0.6;
     hit.userData = { kind: 'donation', id: 'donation' };
     donationGroup.add(hit);
