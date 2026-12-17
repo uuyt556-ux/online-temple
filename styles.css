@@ -1184,3 +1184,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .merit-bit { font-size: 11px; color: var(--ink-3); }
 
 .donate-emoji { font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 4px rgba(80, 50, 10, 0.35)); }
+
+/* 인트로 닉네임 라벨 여백 */
+.intro-profile .field-label { margin-top: 14px; color: #ffe0a0; }

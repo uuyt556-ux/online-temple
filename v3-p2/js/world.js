@@ -653,7 +653,7 @@ export function createWorld(THREE, renderer) {
     frameL.position.set(-size.w / 2 - 0.09, 4.15, HALL.backZ + 0.2); hall.add(frameL);
     const frameR2 = frameL.clone(); frameR2.position.x = size.w / 2 + 0.09; hall.add(frameR2);
 
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02, emissive: 0x2a1c0c, emissiveIntensity: 0.55 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02, emissive: 0x2a1c0c, emissiveIntensity: 0.26 });
     taenghwaMesh = new THREE.Mesh(new THREE.PlaneGeometry(size.w, size.h), mat);
     taenghwaMesh.position.set(0, 4.15, HALL.backZ + 0.21);
     hall.add(taenghwaMesh);
@@ -666,7 +666,7 @@ export function createWorld(THREE, renderer) {
       taenghwaTex = tex;
       mat.map = tex;
       mat.emissiveMap = tex;
-      mat.emissiveIntensity = 0.5;
+      mat.emissiveIntensity = 0.24;
       mat.needsUpdate = true;
     }, undefined, () => { /* 이미지가 없어도 금빛 바탕으로 보인다 */ });
   }
@@ -903,12 +903,10 @@ export function createWorld(THREE, renderer) {
     upper.rotation.set(0.35, 0, 0.34);
     const fore = put(buddha, new THREE.CapsuleGeometry(0.2, 0.62, 8, 16), GOLD_L, 1.04, 1.16, 0.38);
     fore.rotation.set(-0.16, 0, 0.22);
-    const hand = put(buddha, new THREE.SphereGeometry(0.28, 20, 14), GOLD_L, 1.06, 0.84, 0.52);
-    hand.scale.set(0.95, 0.55, 1.15);
-    for (let i = 0; i < 4; i++) {
-      const finger = put(buddha, new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), GOLD_L, 1.06 + (i - 1.5) * 0.075, 0.8, 0.74);
-      finger.rotation.x = 1.3;
-    }
+    const hand = put(buddha, new THREE.SphereGeometry(0.28, 20, 14), GOLD_L, 1.06, 0.84, 0.56);
+    hand.scale.set(0.95, 0.55, 1.25);
+    const handBack = put(buddha, new THREE.SphereGeometry(0.2, 16, 12), GOLD_L, 1.06, 0.9, 0.4);
+    handBack.scale.set(1.1, 0.6, 1.0);
   }
   // 왼팔 — 선정인 (무릎 위 단전에 모은 손)
   {
@@ -993,14 +991,14 @@ export function createWorld(THREE, renderer) {
   haloGrp.position.set(0, 0, -0.55);
   buddha.add(haloGrp);
   // 신광 (몸 뒤 큰 원)
-  const bodyHalo = new THREE.Mesh(new THREE.CircleGeometry(2.5, 56), new THREE.MeshBasicMaterial({ color: 0xffcf76, transparent: true, opacity: 0.24, toneMapped: false, depthWrite: false }));
+  const bodyHalo = new THREE.Mesh(new THREE.CircleGeometry(2.5, 56), new THREE.MeshBasicMaterial({ color: 0xffcf76, transparent: true, opacity: 0.16, toneMapped: false, depthWrite: false }));
   bodyHalo.position.set(0, 1.55, -0.12);
   haloGrp.add(bodyHalo);
   const bodyHaloRing = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.07, 8, 60), GOLD_L);
   bodyHaloRing.position.set(0, 1.55, -0.1);
   haloGrp.add(bodyHaloRing);
   // 두광 (머리 뒤 원)
-  const headHalo = new THREE.Mesh(new THREE.CircleGeometry(1.36, 56), new THREE.MeshBasicMaterial({ color: 0xffe1a4, transparent: true, opacity: 0.5, toneMapped: false, depthWrite: false }));
+  const headHalo = new THREE.Mesh(new THREE.CircleGeometry(1.36, 56), new THREE.MeshBasicMaterial({ color: 0xffe1a4, transparent: true, opacity: 0.34, toneMapped: false, depthWrite: false }));
   headHalo.position.set(0, HEAD_Y, 0.02);
   haloGrp.add(headHalo);
   const headHaloRing = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.055, 8, 56), GOLD_L);
@@ -1021,8 +1019,8 @@ export function createWorld(THREE, renderer) {
       haloGrp.add(ray);
     }
   }
-  const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffd87a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-  haloGlow.scale.set(8.4, 8.4, 1);
+  const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffd87a, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  haloGlow.scale.set(7.0, 7.0, 1);
   haloGlow.position.set(0, 1.85, -0.3);
   haloGrp.add(haloGlow);
 
@@ -1095,17 +1093,17 @@ export function createWorld(THREE, renderer) {
     [[0, -0.05, 0.02], [0.14, -0.02, -0.06], [-0.12, -0.02, 0.08]].forEach(([dx, dy, dz], i) => {
       const stem = put(table, new THREE.CylinderGeometry(0.012, 0.014, 0.52, 6), new THREE.MeshStandardMaterial({ color: 0x3f7a45, roughness: 0.85 }), sx * 3.15 + dx, 2.2 + dy, -13.45 + dz);
       stem.rotation.z = dx * 1.4;
-      const petalMat = new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffb6cd : 0xfff0d6, roughness: 0.6, emissive: 0x5a2530, emissiveIntensity: 0.25 });
+      const petalMat = new THREE.MeshStandardMaterial({ color: i % 2 ? 0xffa9c4 : 0xffe2ea, roughness: 0.62, emissive: 0x5a2530, emissiveIntensity: 0.22 });
       const flower = new THREE.Group();
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2;
-        const petal = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 5), petalMat);
+        const petal = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.13, 5), petalMat);
         petal.position.set(Math.cos(a) * 0.06, 0.04, Math.sin(a) * 0.06);
         petal.rotation.set(Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8);
         flower.add(petal);
       }
       flower.position.set(sx * 3.15 + dx * 1.9, 2.46 + dy, -13.45 + dz * 1.9);
-      flower.scale.setScalar(0.95);
+      flower.scale.setScalar(0.8);
       table.add(flower);
     });
   });

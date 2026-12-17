@@ -1,11 +1,11 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.0.0) 서비스 워커 · 캐시 online-temple-3.0.0-r2 */
-const CACHE = 'online-temple-3.0.0-r2';
+/* 용궁사 — 소원이 이루어지는 절 (v3.0.0) 서비스 워커 · 캐시 online-temple-3.0.0-r3 */
+const CACHE = 'online-temple-3.0.0-r3';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.0.0-r2',
+  './styles.css?v=3.0.0-r3',
   './manifest.json',
-  './js/game.js?v=3.0.0-r2',
+  './js/game.js?v=3.0.0-r3',
   './js/world.js',
   './js/avatar.js',
   './js/devotees.js',

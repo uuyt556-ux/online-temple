@@ -287,18 +287,19 @@ export function createMonk(THREE, opts = {}) {
   }
 
   function applyPose(p, sw, walk) {
-    // 다리
-    legL.rotation.x = sw + 1.5 * p.kneel;
-    legR.rotation.x = -sw + 1.5 * p.kneel;
-    legL.rotation.z = 0.2 * p.kneel;
-    legR.rotation.z = -0.2 * p.kneel;
-    // 몸통
-    rig.position.y = -0.3 * p.kneel;
-    body.position.y = 0.46 - 0.05 * p.kneel;
-    body.rotation.x = 1.75 * p.fold + 0.05 * p.kneel;
+    // 다리 — 무릎을 꿇고 앉는다
+    legL.rotation.x = sw + 1.15 * p.kneel;
+    legR.rotation.x = -sw + 1.15 * p.kneel;
+    legL.rotation.z = 0.28 * p.kneel;
+    legR.rotation.z = -0.28 * p.kneel;
+    // 몸통 — 엉덩이를 뒤로 빼고 상체를 깊이 숙여 이마가 방석에 닿는다
+    rig.position.y = -0.34 * p.kneel;
+    body.position.y = 0.46 - 0.06 * p.kneel;
+    body.position.z = -0.16 * p.fold;
+    body.rotation.x = 1.86 * p.fold + 0.05 * p.kneel;
     body.rotation.z = 0;
     // 머리 — 합장할 때 살짝 숙이고, 엎드릴 때 이마가 방석에 닿도록
-    head.rotation.x = 0.32 * p.hapj + 0.2 * p.fold + 0.06 * p.kneel;
+    head.rotation.x = 0.32 * p.hapj + 0.12 * p.fold + 0.06 * p.kneel;
     head.rotation.y = Math.sin(elapsedTime * 0.55) * 0.08 * (1 - walk) * (1 - p.fold) * (1 - p.kneel);
     // 팔 — 합장 → 앞으로 뻗어 바닥 짚기
     const armX = clamp01(p.hapj) === 0 && p.extend === 0
@@ -418,12 +419,12 @@ export function createDevotee(THREE, opts = {}) {
     const hapj = p.hapj || 0;
     const extend = p.extend || 0;
     const sw = Math.sin(p.walkPhase || 0) * 0.66 * (p.walkAmt || 0);
-    legL.rotation.set(sw + 1.5 * kneel, 0, 0.2 * kneel);
-    legR.rotation.set(-sw + 1.5 * kneel, 0, -0.2 * kneel);
-    rig.position.y = -0.3 * kneel + Math.abs(Math.sin(p.walkPhase || 0)) * 0.04 * (p.walkAmt || 0);
-    body.position.y = 0.46 - 0.05 * kneel;
-    body.rotation.set(1.75 * fold + 0.05 * kneel + 0.04 * (p.walkAmt || 0), 0, 0);
-    head.rotation.set(0.3 * hapj + 0.2 * fold + 0.06 * kneel + Math.sin((p.time || 0) * 1.1) * 0.02, 0, 0);
+    legL.rotation.set(sw + 1.15 * kneel, 0, 0.28 * kneel);
+    legR.rotation.set(-sw + 1.15 * kneel, 0, -0.28 * kneel);
+    rig.position.y = -0.34 * kneel + Math.abs(Math.sin(p.walkPhase || 0)) * 0.04 * (p.walkAmt || 0);
+    body.position.set(0, 0.46 - 0.06 * kneel, -0.16 * fold);
+    body.rotation.set(1.86 * fold + 0.05 * kneel + 0.04 * (p.walkAmt || 0), 0, 0);
+    head.rotation.set(0.3 * hapj + 0.12 * fold + 0.06 * kneel + Math.sin((p.time || 0) * 1.1) * 0.02, 0, 0);
     const armX = lerp(lerp(0.13, -1.28, hapj), -2.05, extend);
     const armZ = lerp(lerp(0.13, -0.5, hapj), -0.34, extend);
     armL.rotation.set(armX - sw * 0.8, 0, armZ);

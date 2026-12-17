@@ -8,14 +8,14 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.0.0-r2';
+} from './data.js?v=3.0.0-r3';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.0.0t';
-import { Sfx } from './audio.js?v=3.0.0-r2';
-import { createMonk } from './avatar.js?v=3.0.0-r2';
-import { createDevotees } from './devotees.js?v=3.0.0-r2';
-import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.0.0-r2';
+} from './store.js?v=3.0.0-r3';
+import { Sfx } from './audio.js?v=3.0.0-r3';
+import { createMonk } from './avatar.js?v=3.0.0-r3';
+import { createDevotees } from './devotees.js?v=3.0.0-r3';
+import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.0.0-r3';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -543,6 +543,8 @@ function openPay(kind) {
   };
   if (kind === 'lantern') {
     resetPrice();
+    const nt0 = document.querySelector('.pay-notice');
+    if (nt0) nt0.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
     const t = LANTERN_TYPES[currentType];
     $('#payTitle').textContent = '소원 연등 달기';
     $('#payTypeLabel').textContent = t.label;
@@ -559,8 +561,12 @@ function openPay(kind) {
     if (price) price.textContent = num(donateValue) + '원';
     const sum = document.querySelector('.pay-sum b');
     if (sum) sum.textContent = num(donateValue) + '원';
+    const nt = document.querySelector('.pay-notice');
+    if (nt) nt.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 불전함에 올리실 수 있어요.';
   } else {
     resetPrice();
+    const nt1 = document.querySelector('.pay-notice');
+    if (nt1) nt1.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
     $('#payTitle').textContent = '수능기원 촛불 올리기';
     $('#payTypeLabel').textContent = '수능 · 합격 기원 촛불';
     $('#payTypeSub').textContent = '1개 · 이름과 기원 명패 포함 · 불상 앞 제단 점화';
@@ -1190,7 +1196,7 @@ function updateCamera(dt, snap) {
 
   if (inside) {
     cx = clamp(cx, -6.3, 6.3);
-    cz = clamp(cz, -17.3, 40);
+    cz = clamp(cz, -13.0, 40);
     cy = clamp(cy, 1.45, 6.6);
   } else {
     const g = groundHeightAt(cx, cz);
