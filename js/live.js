@@ -125,7 +125,7 @@ export function createLive(ctx) {
       return;
     }
     const el = makeBubbleEl(text, { devotee: kind === 'devotee' });
-    const item = { kind, key, text, until: now() + ms, el };
+    const item = { kind, key, text, until: now() + ms, el, lift: Math.min(2.2, bubbles.length * 0.55) };
     bubbles.push(item);
     // 너무 많이 쌓이지 않게
     while (bubbles.length > 8) {
@@ -581,7 +581,7 @@ export function createLive(ctx) {
         if (ts > b.until) { b.el.remove(); bubbles.splice(i, 1); continue; }
         const pos = headPos(b.kind, b.key);
         if (!pos) { b.el.remove(); bubbles.splice(i, 1); continue; }
-        lay(b.el, pos, b.kind === 'self' ? 0.02 : 0);
+        lay(b.el, pos, b.lift || 0);
       }
     }
 
