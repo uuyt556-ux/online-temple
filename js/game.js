@@ -7,22 +7,24 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
-  NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES
-} from './data.js?v=3.4.2';
+  NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
+  ZODIAC_SIGNS
+} from './data.js?v=3.4.3';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey
-} from './store.js?v=3.4.2';
-import { Sfx } from './audio.js?v=3.4.2';
-import { createMonk } from './avatar.js?v=3.4.2';
-import { createDevotees } from './devotees.js?v=3.4.2';
+} from './store.js?v=3.4.3';
+import { Sfx } from './audio.js?v=3.4.3';
+import { createMonk } from './avatar.js?v=3.4.3';
+import { createDevotees } from './devotees.js?v=3.4.3';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
-  hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT
-} from './world.js?v=3.4.2';
-import { createLive } from './live.js?v=3.4.2';
+  hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
+  ZODIAC, BRIDGE3, ZODIAC_STATUES
+} from './world.js?v=3.4.3';
+import { createLive } from './live.js?v=3.4.3';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.4.2';
+} from './mala.js?v=3.4.3';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -97,6 +99,22 @@ const __temple = {
   counts: () => (world ? world.counts() : null),
   teleport: (x, z) => { if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
   travelTo: (key) => travelTo(key),
+  get promptState() {
+    const el = document.querySelector('#prompt');
+    return { hidden: el ? el.hidden : null, text: el ? el.textContent : '', ...promptAuto, now: Math.round(performance.now()) };
+  },
+  zodiac: {
+    open: (k) => openZodiacModal(k),
+    openAltar: () => openZodiacAltar(),
+    worship: (k) => zodiacWorship(k),
+    fortune: () => zodiacDrawFortune(true),
+    state: () => ({
+      day: zodiacToday().day, done: Object.keys(zodiacToday().done), count: zodiacDoneCount(),
+      fortuneDay: zodiacToday().fortuneDay || '', promptAuto: { ...promptAuto }
+    }),
+    statuePos: ZODIAC_STATUES.map((s) => ({ key: s.key, hanja: s.hanja, label: s.label, x: +s.x.toFixed(2), z: +s.z.toFixed(2) })),
+    altar: { x: ZODIAC.cx, z: ZODIAC.cz }
+  },
   hallAt: (x, z) => hallAt(x, z),
   get bigBell() { return { tolls: world && world.bell3 ? world.bell3.state.tolls : 0, lastAt: world && world.bell3 ? world.bell3.state.lastAt : 0, anim: !!(world && world.bell3 && world.bell3.state.pivot) }; },
   get cine() { return { active: cine.active, t: Number(cine.t.toFixed(2)), dur: cine.dur }; },
@@ -169,7 +187,7 @@ function closeModal(id) {
   if (el) el.hidden = true;
 }
 function isModalOpen() {
-  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'malaModal', 'quoteModal'].some((id) => {
+  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'malaModal', 'quoteModal', 'zodiacModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -192,7 +210,8 @@ const TRAVEL_SPOTS = {
   hill3: { x: 86.2, z: -1.0, yaw: -Math.PI / 2, pitch: 0.14, dist: 11.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
   bell3: { x: 81.8, z: 5.4, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
   lookout: { x: 80.0, z: -4.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
-  tower: { x: 84.77, z: -1.36, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' }
+  tower: { x: 84.77, z: -1.36, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
+  zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' }
 };
 let travelBusy = false;
 
@@ -550,6 +569,152 @@ function enjoyPhotoSpot() {
   }, 900);
 }
 
+/* ───────────── 12지신 광장 (v3.4.3) — 수호신 참배 · 순례 스탬프 · 오늘의 수호신 점괴 ───────────── */
+const ZODIAC_TOTAL = ZODIAC_SIGNS.length;
+const ZODIAC_WORSHIP_MERIT = 15;
+const ZODIAC_FORTUNE_MERIT = 20;
+const ZODIAC_ALL_BONUS = 50;
+
+function zodiacToday() {
+  const today = dayKey();
+  if (!state.zodiac || typeof state.zodiac !== 'object') state.zodiac = { day: today, done: {}, fortuneDay: '' };
+  if (state.zodiac.day !== today) { state.zodiac.day = today; state.zodiac.done = {}; save(); }
+  if (!state.zodiac.done || typeof state.zodiac.done !== 'object') state.zodiac.done = {};
+  return state.zodiac;
+}
+function zodiacSignOf(key) { return ZODIAC_SIGNS.find((s) => s.key === key) || ZODIAC_SIGNS[0]; }
+function zodiacDoneCount() { const z = zodiacToday(); return ZODIAC_SIGNS.filter((s) => z.done[s.key]).length; }
+/** 오늘의 수호신 점괴 — 날짜에서 정해지는 오늘의 띠·행운 메시지 */
+function zodiacFortuneToday() {
+  const z = zodiacToday();
+  const d = z.day;
+  let h = 0;
+  for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) % 1000003;
+  const sign = ZODIAC_SIGNS[h % ZODIAC_TOTAL];
+  const msg = sign.fortunes[(h * 7 + 3) % sign.fortunes.length];
+  return { sign, msg, drawn: z.fortuneDay === d };
+}
+function zodiacWorship(key) {
+  const s = zodiacSignOf(key);
+  const z = zodiacToday();
+  if (z.done[key]) {
+    toast(`오늘은 ${s.hanja} ${s.label} 수호신께 이미 참배를 올렸습니다 🙏`);
+    return false;
+  }
+  z.done[key] = Date.now();
+  addMerit(ZODIAC_WORSHIP_MERIT);
+  const count = zodiacDoneCount();
+  let bonus = 0;
+  if (count >= ZODIAC_TOTAL) { bonus = ZODIAC_ALL_BONUS; addMerit(bonus); }
+  save(); updateHud();
+  Sfx.unlock(); Sfx.bowl(0.16, 523.25); Sfx.chime(0.12);
+  vibrate([15, 30, 15]);
+  showFloater(`🙏 +${ZODIAC_WORSHIP_MERIT}${bonus ? ` (+${bonus})` : ''} 공덕`, { small: true, dy: 1.5 });
+  if (bonus) toast(`12지신 순례 완성! 모든 수호신께 참배를 올렸습니다 — 공덕 +${bonus} 보너스 🐲`, 3400);
+  else toast(`${s.hanja} ${s.label} 수호신께 소원을 빌었습니다 — 오늘의 순례 ${count}/${ZODIAC_TOTAL} (공덕 +${ZODIAC_WORSHIP_MERIT})`, 2600);
+  return true;
+}
+function zodiacDrawFortune(silent = false) {
+  const z = zodiacToday();
+  const f = zodiacFortuneToday();
+  const first = !f.drawn;
+  if (first) {
+    z.fortuneDay = z.day;
+    addMerit(ZODIAC_FORTUNE_MERIT);
+    save(); updateHud();
+    Sfx.unlock(); Sfx.woodblock(0.22); Sfx.chime(0.12);
+    vibrate([15, 30, 15]);
+    showFloater(`🔮 +${ZODIAC_FORTUNE_MERIT} 공덕`, { small: true, dy: 1.5 });
+    if (!silent) toast(`오늘의 수호신은 ${f.sign.hanja} ${f.sign.label} — ${f.msg}`, 3800);
+  }
+  return { key: f.sign.key, msg: f.msg, first };
+}
+
+let zodiacMode = { type: 'statue', key: 'rat' };
+function zodiacProgressHtml() {
+  const z = zodiacToday();
+  const n = zodiacDoneCount();
+  return `<p class="zodiac-progress">오늘의 12지신 순례 <b>${n}</b> / ${ZODIAC_TOTAL}${n >= ZODIAC_TOTAL ? ' · <span class="zodiac-complete">순례 완성 ✨</span>' : ''}</p>`;
+}
+function renderZodiacModal() {
+  const body = $('#zodiacBody');
+  if (!body) return;
+  const z = zodiacToday();
+  if (zodiacMode.type === 'altar') {
+    const f = zodiacFortuneToday();
+    $('#zodiacEyebrow').textContent = '12지신 광장 · 중앙 제단';
+    $('#zodiacTitle').textContent = '🔯 십이지신 제단';
+    const chips = ZODIAC_SIGNS.map((s) => {
+      const done = !!z.done[s.key];
+      return `<button type="button" class="zodiac-chip${done ? ' is-done' : ''}" data-zsign="${s.key}" aria-label="${s.hanja} ${s.label} 자세히">
+        <span class="zodiac-chip-emoji">${s.emoji}</span><b>${s.hanja} ${s.label}</b><i>${done ? '✓ 참배' : '· 미참배'}</i></button>`;
+    }).join('');
+    body.innerHTML = `
+      ${zodiacProgressHtml()}
+      <p class="zodiac-lead">석상 앞에서 <b>참배</b>하면 띠별 스탬프가 찍히고 공덕 +${ZODIAC_WORSHIP_MERIT}을 받습니다. 12개를 모두 채우면 보너스 공덕 +${ZODIAC_ALL_BONUS}.</p>
+      <div class="zodiac-grid">${chips}</div>
+      <div class="zodiac-fortune${f.drawn ? ' is-drawn' : ''}">
+        <small>오늘의 수호신 점괴</small>
+        ${f.drawn
+          ? `<div class="zodiac-fortune-card"><span class="zodiac-fortune-emoji">${f.sign.emoji}</span><div><b>${f.sign.hanja} ${f.sign.label} · ${f.sign.guardian}</b><p>${esc(f.msg)}</p></div></div>`
+          : '<p class="zodiac-fortune-idle">아직 오늘의 점괴를 뽑지 않았습니다 — 아래 버튼을 눌러 오늘의 수호신을 만나 보세요.</p>'}
+      </div>
+      <button type="button" id="btnZodiacFortune" class="btn btn-gold btn-block">🔮 ${f.drawn ? '오늘의 점괴 다시 보기' : `오늘의 수호신 점괴 뽑기 · 공덕 +${ZODIAC_FORTUNE_MERIT}`}</button>
+      <p class="pay-note">오늘의 점괴는 날짜에 따라 정해집니다 · 하루 한 번 공덕을 받을 수 있어요</p>`;
+    const fb = $('#btnZodiacFortune');
+    if (fb) fb.addEventListener('click', () => { zodiacDrawFortune(); Sfx.uiClick(); renderZodiacModal(); });
+    body.querySelectorAll('[data-zsign]').forEach((b) => b.addEventListener('click', () => {
+      zodiacMode = { type: 'statue', key: b.dataset.zsign };
+      renderZodiacModal(); Sfx.uiClick();
+    }));
+    return;
+  }
+  const s = zodiacSignOf(zodiacMode.key);
+  const done = !!z.done[s.key];
+  $('#zodiacEyebrow').textContent = '12지신 광장 · 수호신';
+  $('#zodiacTitle').textContent = `${s.emoji} ${s.hanja} ${s.label} 수호신`;
+  body.innerHTML = `
+    <div class="zodiac-hero">
+      <span class="zodiac-hero-emoji">${s.emoji}</span>
+      <div><b>${s.hanja} ${s.label} · ${s.branch}시</b><span>${s.guardian}</span></div>
+    </div>
+    <div class="zodiac-today"><small>오늘의 덕담 · 운세</small><p>${esc(s.wish)}</p></div>
+    ${zodiacProgressHtml()}
+    <button type="button" id="btnZodiacWorship" class="btn ${done ? 'btn-ghost' : 'btn-gold'} btn-block" ${done ? 'disabled' : ''}>${done ? '✓ 오늘 참배 완료' : `🙏 소원 빌기(참배) · 공덕 +${ZODIAC_WORSHIP_MERIT}`}</button>
+    <button type="button" id="btnZodiacAltar" class="btn btn-ghost btn-block">🔯 광장 제단 · 순례 현황과 오늘의 점괴</button>
+    <p class="pay-note">참배는 띠별로 하루 한 번 공덕 +${ZODIAC_WORSHIP_MERIT} · 12지신을 모두 참배하면 보너스</p>`;
+  const wb = $('#btnZodiacWorship');
+  if (wb) wb.addEventListener('click', () => { zodiacWorship(s.key); Sfx.uiClick(); renderZodiacModal(); });
+  const ab = $('#btnZodiacAltar');
+  if (ab) ab.addEventListener('click', () => { zodiacMode = { type: 'altar' }; renderZodiacModal(); Sfx.uiClick(); });
+}
+function openZodiacModal(key) {
+  if (isModalOpen()) return;
+  zodiacMode = { type: 'statue', key: zodiacSignOf(key).key };
+  renderZodiacModal();
+  openModal('zodiacModal');
+  Sfx.uiClick();
+}
+function openZodiacAltar() {
+  if (isModalOpen()) return;
+  zodiacMode = { type: 'altar' };
+  renderZodiacModal();
+  openModal('zodiacModal');
+  Sfx.uiClick();
+}
+/** 12지신 석상·제단 근접 판정 (프롬프트용) */
+function nearestZodiacStatue(rad = 2.7) {
+  let best = null, bd = rad;
+  for (const st of ZODIAC_STATUES) {
+    const d = Math.hypot(st.x - player.x, st.z - player.z);
+    if (d < bd) { bd = d; best = st; }
+  }
+  return best;
+}
+function nearZodiacAltar(rad = 4.2) {
+  return Math.hypot(player.x - ZODIAC.cx, player.z - ZODIAC.cz) < rad;
+}
+
 /* ───────────── 연등 작성 시트 ───────────── */
 let currentType = 'pink';
 let pendingKind = null;
@@ -823,7 +988,7 @@ function openSettings() {
 }
 
 /* ───────────── 불전함 (시주) ───────────── */
-const DONATION_PRESETS = [1000, 5000, 10000, 30000, 50000, 100000, 500000, 1000000];
+const DONATION_PRESETS = [1000, 2000, 3000, 5000, 10000, 30000, 50000, 100000, 500000, 1000000];
 const DONATION_MIN = 1000;
 const DONATION_MAX = 1000000;
 let donateValue = 1000;
@@ -1582,11 +1747,16 @@ function updatePlayer(dt) {
 
 /* ───────────── 프롬프트 ───────────── */
 let promptAction = null;
+/* v3.4.3: 법당에 들어서면 뜨는 자동 안내 배너는 10초가 지나면 내려가고,
+   법당을 벗어났다가 다시 들어오면(또는 안내 내용이 바뀌면) 다시 10초간 보인다.
+   불전함·석상·타종·이벤트 스폿처럼 다가가서 누르는 상호작용 버튼은 기존처럼 계속 표시. */
+const PROMPT_AUTO_HIDE_MS = 10000;
+let promptAuto = { key: '', shownAt: 0, expired: false };
 function updatePrompt() {
   const el = $('#prompt');
   if (!el) return;
   if (!introDone || isModalOpen() || MENU_OPEN || cine.active) { el.hidden = true; promptAction = null; return; }
-  let text = null;
+  let text = null, autoKey = null;
   const hNow = hallAt(player.x, player.z);
   if (hNow === 1) {
     const dp = world && world.donation ? world.donation.nearest(player.x, player.z, 2.5) : null;
@@ -1596,9 +1766,11 @@ function updatePrompt() {
     } else if (player.z < -8.0) {
       text = '\u{1F56F}\uFE0F 부처님 앞 제단 · 수능기원 촛불 올리기 (3,000원)';
       promptAction = openCandleModal;
+      autoKey = 'hall1-candle';
     } else {
       text = '\u{1F3EE} 법당 천장 · 소원 연등 달기 (3,000원)';
       promptAction = openLanternModal;
+      autoKey = 'hall1-lantern';
     }
   } else if (hNow === 3) {
     // 제3대웅전 (산언덕) — 불전함 · 촛불 · 연등
@@ -1610,13 +1782,16 @@ function updatePrompt() {
     } else if (l3.lz < 2.4) {
       text = '\u{1F56F}\uFE0F 제3대웅전 불단 · 수능기원 촛불 올리기 (3,000원)';
       promptAction = openCandleModal;
+      autoKey = 'hall3-candle';
     } else {
       text = '\u{1F3EE} 제3대웅전 천장 · 소원 연등 달기 (3,000원)';
       promptAction = openLanternModal;
+      autoKey = 'hall3-lantern';
     }
   } else {
     const dnOut = world && world.donation ? world.donation.nearest(player.x, player.z, 2.6) : null;
     const nearPray = hNow === 0 && world && world.cushions ? world.cushions.list.find((c) => c.kind === 'pray' && Math.hypot(c.x - player.x, c.z - player.z) < 1.35) : null;
+    const nearZodiac = hNow === 0 ? nearestZodiacStatue(2.7) : null;
     if (dnOut) {
       text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
       promptAction = openDonateModal;
@@ -1626,6 +1801,13 @@ function updatePrompt() {
     } else if (hNow === 2) {
       text = '\u{1F3EE} 제2대웅전 천장 · 소원 연등 달기 (3,000원)';
       promptAction = openLanternModal;
+      autoKey = 'hall2-lantern';
+    } else if (nearZodiac) {
+      text = `\u{1F432} ${nearZodiac.hanja} ${nearZodiac.label} 수호신 · 오늘의 덕담 보기`;
+      promptAction = () => openZodiacModal(nearZodiac.key);
+    } else if (nearZodiacAltar(3.9)) {
+      text = '\u{1F52F} 12지신 제단 · 순례 현황 · 오늘의 점괴';
+      promptAction = openZodiacAltar;
     } else if (Math.hypot(player.x - PHOTO_SPOT.x, player.z - PHOTO_SPOT.z) < 2.0) {
       text = '\u{1F304} 용궁 해돋이 전망 포토존 · 전경 감상';
       promptAction = enjoyPhotoSpot;
@@ -1643,6 +1825,15 @@ function updatePrompt() {
       text = '\u{1F514} 범종 울리기';
       promptAction = ringBellByUser;
     }
+  }
+  // 자동 안내 배너(법당 연등·촛불 안내) — 표시 후 10초 뒤 자동 숨김
+  const nowMs = performance.now();
+  if (autoKey) {
+    if (promptAuto.key !== autoKey) promptAuto = { key: autoKey, shownAt: nowMs, expired: false };
+    if (!promptAuto.expired && nowMs - promptAuto.shownAt >= PROMPT_AUTO_HIDE_MS) promptAuto.expired = true;
+    if (promptAuto.expired) text = null;
+  } else if (!text) {
+    promptAuto = { key: '', shownAt: 0, expired: false };
   }
   if (text) {
     if (el.textContent !== text) el.textContent = text;
@@ -1781,12 +1972,14 @@ function onTap(clientX, clientY) {
   else if (ud.kind === 'stonetower') stackStoneByUser();
   else if (ud.kind === 'photospot') enjoyPhotoSpot();
   else if (ud.kind === 'donation') openDonateModal();
+  else if (ud.kind === 'zodiac') openZodiacModal(ud.id);
+  else if (ud.kind === 'zodiacaltar') openZodiacAltar();
 }
 
 function bindKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      const order = ['wishPop', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal'];
+      const order = ['wishPop', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal'];
       let closed = false;
       for (const id of order) {
         const el = document.getElementById(id);

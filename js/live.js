@@ -7,7 +7,7 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.4.2';
+import { createDevotee } from './avatar.js?v=3.4.3';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';
@@ -475,11 +475,16 @@ export function createLive(ctx) {
     return best ? { name: best.name, d: bestD } : null;
   }
 
+  /* v3.4.3: 도반·참배객 안내 배너는 표시 후 10초가 지나면 자동으로 내려간다(같은 상대에게는 다시 띄우지 않고,
+     새 도반에게 다가가거나 그 도반이 곁을 떠났다가 다시 오면 새로 10초간 보인다). */
+  const MEET_AUTO_HIDE_MS = 10000;
+  let meetShownAt = 0;
   function showMeet(html, onClick) {
     if (!meetEl) return;
     meetEl.innerHTML = html;
     meetEl.hidden = false;
     meetEl.onclick = onClick;
+    meetShownAt = performance.now();
   }
   function hideMeet() {
     if (meetEl) meetEl.hidden = true;
@@ -488,6 +493,7 @@ export function createLive(ctx) {
 
   function updateMeet() {
     if (!started || !els.chat || isModalOpen() || panelOpen) { hideMeet(); return; }
+    if (meetEl && !meetEl.hidden && performance.now() - meetShownAt >= MEET_AUTO_HIDE_MS) meetEl.hidden = true;
     const np = nearestPeer();
     if (np) {
       const key = np.peer.id;

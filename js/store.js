@@ -36,7 +36,8 @@ export function defaultState() {
     quote: { day: '', idx: 0 },
     goldInterest: false,
     profile: { gender: 'male', nickname: '느긋한 구름', chosen: false },
-    chant: { track: 'banya', volume: 0.55 }
+    chant: { track: 'banya', volume: 0.55 },
+    zodiac: { day: '', done: {}, fortuneDay: '' }
   };
 }
 
@@ -51,6 +52,8 @@ function loadState() {
     merged.quote = Object.assign(base.quote, saved.quote || {});
     merged.profile = Object.assign(base.profile, saved.profile || {});
     merged.chant = Object.assign(base.chant, saved.chant || {});
+    merged.zodiac = Object.assign(base.zodiac, saved.zodiac || {});
+    if (!merged.zodiac.done || typeof merged.zodiac.done !== 'object') merged.zodiac.done = {};
     if (!merged.profile.nickname) merged.profile.nickname = base.profile.nickname;
     if (merged.profile.gender !== 'female') merged.profile.gender = 'male';
     if (!Array.isArray(merged.lanterns)) merged.lanterns = [];

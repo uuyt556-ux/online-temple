@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.4.2">
-<link rel="stylesheet" href="./styles-live.css?v=3.4.2">
+<link rel="stylesheet" href="./styles.css?v=3.4.3">
+<link rel="stylesheet" href="./styles-live.css?v=3.4.3">
 </head>
 <body>
 <div id="app" class="app">
@@ -172,6 +172,7 @@
         <button type="button" class="travel-item" data-tp="bell3" role="menuitem"><span>🔔</span>산언덕 큰 범종각</button>
         <button type="button" class="travel-item" data-tp="lookout" role="menuitem"><span>🌄</span>해돋이 전망 포토존</button>
         <button type="button" class="travel-item" data-tp="tower" role="menuitem"><span>🪨</span>소원 돌탑</button>
+        <button type="button" class="travel-item" data-tp="zodiac" role="menuitem"><span>🐲</span>12지신 광장</button>
       </div>
     </div>
 
@@ -394,6 +395,21 @@
     </div>
   </div>
 
+  <!-- ───────── 12지신 광장 · 수호신 · 제단 시트 (v3.4.3) ───────── -->
+  <div id="zodiacModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="zodiacModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="zodiacTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow" id="zodiacEyebrow">12지신 광장 · 수호신</p>
+          <h2 id="zodiacTitle">수호신</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="zodiacModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="zodiacBody"></div>
+    </div>
+  </div>
+
   <!-- ───────── 결제 확인 모달 ───────── -->
   <div id="payModal" class="modal modal--center" hidden>
     <div class="modal-backdrop" data-close="payModal"></div>
@@ -531,6 +547,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.4.2"></script>
+<script type="module" src="./js/game.js?v=3.4.3"></script>
 </body>
 </html>

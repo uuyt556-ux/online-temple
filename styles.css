@@ -1480,3 +1480,46 @@ body.is-cine #hud .hint { opacity: 0; pointer-events: none; }
 /* 시네마틱 중에는 실시간 채팅 버튼도 함께 숨긴다 */
 #liveChat, #liveMeet { transition: opacity 0.6s ease; }
 body.is-cine #liveChat, body.is-cine #liveMeet { opacity: 0; pointer-events: none; }
+
+/* ── v3.4.3 12지신 광장 · 수호신 · 제단 시트 ── */
+.zodiac-hero {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 16px;
+  background: linear-gradient(135deg, #f7efdc 0%, #efe2c4 100%);
+  border: 1px solid rgba(160, 120, 50, 0.35);
+}
+.zodiac-hero-emoji { font-size: 38px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(90, 60, 10, 0.25)); }
+.zodiac-hero b { display: block; font-size: 16px; color: #4a3208; font-weight: 800; }
+.zodiac-hero span { display: block; margin-top: 2px; font-size: 12.5px; color: #7a5c22; }
+.zodiac-today {
+  margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+  background: rgba(28, 72, 58, 0.08); border: 1px dashed rgba(28, 72, 58, 0.3);
+}
+.zodiac-today small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #2c6a56; }
+.zodiac-today p { margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: #2c2a22; }
+.zodiac-progress { margin: 12px 0 0; font-size: 13px; color: #5a4a2a; text-align: center; font-weight: 700; }
+.zodiac-progress b { font-size: 17px; color: #b0761c; }
+.zodiac-complete { color: #1f7a5c; }
+.zodiac-lead { margin: 8px 0 0; font-size: 12.5px; color: #6b5a34; text-align: center; line-height: 1.5; }
+.zodiac-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.zodiac-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px 7px; border-radius: 12px; cursor: pointer;
+  background: #f6efdd; border: 1px solid rgba(150, 115, 45, 0.3); color: #4a3a1a;
+  font-family: inherit;
+}
+.zodiac-chip:active { transform: scale(0.97); }
+.zodiac-chip-emoji { font-size: 22px; line-height: 1.1; }
+.zodiac-chip b { font-size: 12px; font-weight: 800; }
+.zodiac-chip i { font-style: normal; font-size: 10.5px; color: #9a8458; }
+.zodiac-chip.is-done { background: linear-gradient(180deg, #e6f5ea, #d4ead9); border-color: #3f9a72; }
+.zodiac-chip.is-done i { color: #1f7a55; font-weight: 700; }
+.zodiac-chip.is-done .zodiac-chip-emoji { filter: none; }
+.zodiac-fortune { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(176, 118, 28, 0.09); border: 1px solid rgba(176, 118, 28, 0.28); }
+.zodiac-fortune small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #8a5c14; }
+.zodiac-fortune-card { display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; }
+.zodiac-fortune-emoji { font-size: 30px; line-height: 1.1; }
+.zodiac-fortune-card b { display: block; font-size: 13px; color: #4a3208; }
+.zodiac-fortune-card p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: #3a2e14; }
+.zodiac-fortune-idle { margin: 6px 0 0; font-size: 12.5px; color: #7a653c; line-height: 1.5; }
+#zodiacModal .btn[disabled] { opacity: 0.7; }
