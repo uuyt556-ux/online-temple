@@ -27,7 +27,7 @@ export function defaultState() {
     bows: 0,
     bowsTotal: 0,
     hapjang: 0,
-    mala: { progress: 0, rounds: 0, best: 0, badges: 0 },
+    mala: { progress: 0, rounds: 0, best: 0, badges: 0, style: 'wood', vibe: true },
     lanterns: [],
     candles: [],
     donations: [],

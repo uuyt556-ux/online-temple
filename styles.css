@@ -715,7 +715,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 @keyframes quoteFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .quote-count { margin: 10px 0 0; font-size: 11px; color: var(--ink-3); text-align: center; }
 
-/* ───────── 108 염주 오버레이 ───────── */
+/* ───────── 108 염주 오버레이 (v3.2.2 · 입체 염주) ───────── */
 .mala-modal {
   position: absolute;
   inset: 0;
@@ -723,75 +723,164 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
-  background: radial-gradient(circle at 50% 42%, rgba(24, 66, 52, 0.92) 0%, rgba(6, 22, 17, 0.95) 100%);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  padding: 10px;
+  background: radial-gradient(circle at 50% 30%, rgba(21, 63, 50, 0.94) 0%, rgba(5, 20, 15, 0.97) 100%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
 }
 .mala-panel {
   position: relative;
-  width: min(100%, 420px);
-  max-height: 100%;
-  overflow-y: auto;
-  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 430px);
+  height: min(100%, 730px);
+  padding: 12px 14px 10px;
   border-radius: 26px;
-  background: linear-gradient(180deg, #143d30 0%, #0c2a21 100%);
-  border: 1px solid rgba(255, 226, 160, 0.32);
+  background: linear-gradient(178deg, #184b3b 0%, #0e3026 56%, #0a241d 100%);
+  border: 1px solid rgba(255, 226, 160, 0.28);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 200, 0.12);
   color: #fff5df;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  touch-action: pan-y;
+  overflow: hidden;
 }
-.mala-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.mala-top h2 { margin: 2px 0 0; font-family: var(--font-serif); font-size: 19px; color: #fff6e2; }
-.mala-top .eyebrow { color: #f0c878; }
-.mala-top .close-btn { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 236, 190, 0.25); color: #fff1d0; }
+.mala-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex: none; }
+.mala-heading h2 { margin: 1px 0 0; font-family: var(--font-serif); font-size: 18px; color: #fff6e2; letter-spacing: -0.01em; }
+.mala-heading .eyebrow { margin: 0; font-size: 10px; letter-spacing: 0.18em; color: #f0c878; }
+.mala-top .close-btn { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 236, 190, 0.25); color: #fff1d0; flex: none; }
 
-.mala-stage {
-  position: relative;
-  width: min(84vw, 330px);
-  aspect-ratio: 1;
-  margin: 2px auto 0;
+/* 현재 / 108 카운터 */
+.mala-countbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 226, 160, 0.26);
+  box-shadow: inset 0 0 18px rgba(255, 200, 110, 0.07);
+}
+.mala-round { font-size: 11.5px; color: rgba(255, 238, 206, 0.74); letter-spacing: 0.02em; }
+.mala-total { display: flex; align-items: baseline; gap: 3px; }
+.mala-total b {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: 30px;
+  line-height: 1;
+  color: #ffe29a;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(255, 190, 90, 0.45);
+  transform-origin: 50% 60%;
+}
+.mala-total i { font-style: normal; font-size: 12px; color: rgba(255, 240, 210, 0.66); }
+.mala-total.is-pop b { animation: malaNum 0.3s ease; }
+@keyframes malaNum {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/* 본문 : 염주 무대 + 재질/기록 */
+.mala-body { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 6px; gap: 6px; }
+.mala-stage { position: relative; flex: 1; min-height: 0; touch-action: none; }
+.mala-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
   touch-action: none;
-  cursor: pointer;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, rgba(0, 0, 0, 0.55) 92%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to bottom, #000 78%, rgba(0, 0, 0, 0.55) 92%, rgba(0, 0, 0, 0) 100%);
 }
-.mala-svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.mala-thread { fill: none; stroke: rgba(255, 223, 150, 0.28); stroke-width: 2.5; stroke-dasharray: 2 6; }
-.mala-thread-in { fill: rgba(255, 226, 160, 0.05); stroke: rgba(255, 223, 150, 0.16); stroke-width: 1.5; stroke-dasharray: 3 7; }
-.bead { fill: #6f4d2b; stroke: #3e2a14; stroke-width: 1.2; transition: fill 0.15s; }
-.bead.marker { fill: #b64a34; stroke: #6e2618; }
-.bead.done { fill: #ffd166; stroke: #b47b1f; filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.8)); }
-.bead.done.marker { fill: #ffe9a8; stroke: #c58a2a; }
-.bead.active { fill: #fff6c9; stroke: #ffcf5a; filter: drop-shadow(0 0 8px rgba(255, 220, 130, 1)); }
+.mala-canvas.is-grabbing { cursor: grabbing; }
+.mala-side { flex: none; display: flex; flex-direction: column; gap: 6px; }
 
-.mala-center {
-  position: absolute;
-  left: 50%; top: 50%;
-  transform: translate(-50%, -50%);
-  width: 44%;
-  aspect-ratio: 1;
-  border-radius: 50%;
+/* 재질 고르기 */
+.mala-mats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 1px 1px 3px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+}
+.mala-mats::-webkit-scrollbar { display: none; }
+.mala-mat {
+  flex: 0 0 auto;
+  width: 53px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0;
-  background: radial-gradient(circle at 50% 36%, #235a47 0%, #113528 72%);
-  border: 1.5px solid rgba(255, 226, 160, 0.4);
-  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.35), 0 0 26px rgba(255, 205, 110, 0.16);
-  pointer-events: none;
+  gap: 2px;
+  padding: 5px 2px 4px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 232, 176, 0.16);
+  color: rgba(255, 242, 215, 0.72);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  transition: background 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s;
 }
-.mala-center.pulse { animation: malaPulse 0.22s ease; }
-@keyframes malaPulse { 0% { transform: translate(-50%, -50%) scale(1); } 45% { transform: translate(-50%, -50%) scale(1.07); } 100% { transform: translate(-50%, -50%) scale(1); } }
-.mala-lotus { font-size: 20px; line-height: 1; margin-bottom: 2px; filter: drop-shadow(0 0 6px rgba(255, 210, 130, 0.5)); }
-.mala-count { display: flex; align-items: baseline; gap: 3px; color: #fff3d4; }
-.mala-count b { font-family: var(--font-serif); font-size: 34px; line-height: 1; color: #ffe29a; font-variant-numeric: tabular-nums; }
-.mala-count i { font-style: normal; font-size: 12px; color: rgba(255, 240, 210, 0.7); }
-.mala-hint { font-size: 10px; color: rgba(255, 236, 196, 0.72); letter-spacing: 0.04em; margin-top: 2px; }
+.mala-mat canvas, .mala-mat img { width: 30px; height: 30px; display: block; border-radius: 50%; pointer-events: none; }
+.mala-mat span { pointer-events: none; }
+.mala-mat.is-on {
+  background: rgba(255, 206, 120, 0.16);
+  border-color: rgba(255, 214, 130, 0.7);
+  color: #fff3d2;
+  box-shadow: 0 0 14px rgba(255, 196, 90, 0.26), inset 0 0 12px rgba(255, 210, 130, 0.16);
+}
 
+/* 진동 · 안내 */
+.mala-tools { display: flex; align-items: center; gap: 8px; }
+.mala-vibe {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 232, 176, 0.2);
+  color: rgba(255, 240, 210, 0.66);
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.mala-vibe.is-on {
+  color: #4a2f08;
+  background: linear-gradient(180deg, #ffe6a6, #f0c46a);
+  border-color: #ffe9b6;
+  box-shadow: 0 3px 10px rgba(255, 190, 80, 0.3);
+}
+.mala-vibe-ico { font-size: 11.5px; }
+.mala-tip { font-size: 10.5px; color: rgba(255, 238, 206, 0.58); line-height: 1.3; }
+
+/* 기록 */
+.mala-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mala-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 4px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 230, 170, 0.16);
+}
+.mala-stat span { font-size: 9.5px; color: rgba(255, 238, 206, 0.66); }
+.mala-stat b { font-size: 16px; color: #ffe29a; font-variant-numeric: tabular-nums; }
+.mala-foot { text-align: center; }
+.mala-foot .link-btn { font-size: 11.5px; color: rgba(255, 236, 200, 0.7); }
+
+/* 흐르는 안내 문구 */
 .mala-pop {
   position: absolute;
-  left: 50%; top: 12%;
+  left: 50%;
+  top: 6%;
   transform: translateX(-50%);
+  margin: 0;
   padding: 5px 12px;
   border-radius: 99px;
   background: rgba(255, 226, 160, 0.94);
@@ -802,28 +891,15 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   pointer-events: none;
   white-space: nowrap;
 }
-.mala-pop.show { animation: malaPop 1.1s ease forwards; }
+.mala-pop.show { animation: malaPop 1.2s ease forwards; }
 @keyframes malaPop {
   0% { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.9); }
-  15% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-  75% { opacity: 1; }
+  14% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  76% { opacity: 1; }
   100% { opacity: 0; transform: translateX(-50%) translateY(-14px); }
 }
 
-.mala-sub { margin: 2px 0 10px; text-align: center; font-size: 11.5px; color: rgba(255, 240, 210, 0.72); }
-.mala-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.mala-stat {
-  display: flex; flex-direction: column; align-items: center; gap: 1px;
-  padding: 8px 4px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 230, 170, 0.18);
-}
-.mala-stat span { font-size: 10px; color: rgba(255, 238, 206, 0.68); }
-.mala-stat b { font-size: 17px; color: #ffe29a; font-variant-numeric: tabular-nums; }
-.mala-foot { text-align: center; margin-top: 4px; }
-.mala-foot .link-btn { color: rgba(255, 236, 200, 0.72); }
-
+/* 완주 */
 .mala-done {
   position: absolute;
   inset: 0;
@@ -843,6 +919,72 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .mala-done-merit b { font-size: 18px; color: #ffe29a; }
 .mala-done-heart { position: relative; margin: 0 0 4px; font-family: var(--font-serif); font-size: 13.5px; line-height: 1.6; color: #fff3dc; }
 .mala-done .modal-actions { position: relative; }
+
+/* 가로 화면 · 태블릿 : 왼쪽 염주 / 오른쪽 카운터·재질·기록 */
+@media (orientation: landscape) and (min-width: 700px) {
+  .mala-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(286px, 352px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 20px;
+    width: min(96%, 900px);
+    height: min(96%, 650px);
+    padding: 14px 18px 12px;
+  }
+  .mala-top { grid-column: 1; grid-row: 1; align-items: center; }
+  .mala-top .close-btn { position: absolute; top: 12px; right: 14px; z-index: 3; }
+  .mala-heading h2 { font-size: 20px; padding-right: 46px; }
+  .mala-total b { font-size: 34px; }
+  .mala-countbar {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    width: auto;
+    margin: 0 46px 0 0;
+  }
+  .mala-body { display: contents; }
+  .mala-stage { grid-column: 1; grid-row: 2; min-height: 0; }
+  .mala-side {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    padding-top: 12px;
+  }
+  .mala-mats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    overflow: visible;
+  }
+  .mala-mat { width: auto; font-size: 10.5px; }
+  .mala-mat canvas, .mala-mat img { width: 34px; height: 34px; }
+  .mala-tip { font-size: 11.5px; }
+  .mala-stat b { font-size: 18px; }
+  .mala-foot { margin-top: auto; padding-top: 6px; }
+}
+
+/* 아주 높은 화면에서 염주가 더 크게 */
+@media (min-height: 780px) and (orientation: portrait) {
+  .mala-panel { height: min(100%, 760px); }
+}
+
+/* 낮은 가로 화면(휴대폰 가로) : 여백을 줄여 2단 유지 */
+@media (orientation: landscape) and (max-height: 460px) {
+  .mala-panel { height: 100%; border-radius: 18px; padding: 8px 12px; }
+  .mala-heading h2 { font-size: 15px; }
+  .mala-heading .eyebrow { display: none; }
+  .mala-total b { font-size: 24px; }
+  .mala-mats { flex-wrap: wrap; overflow: visible; }
+  .mala-mat { width: 46px; font-size: 9px; }
+  .mala-mat canvas, .mala-mat img { width: 24px; height: 24px; }
+  .mala-tip { display: none; }
+  .mala-side { gap: 5px; }
+  .mala-stat { padding: 4px 2px; }
+  .mala-stat b { font-size: 14px; }
+}
 
 /* ───────── 연등 상세 말풍선 ───────── */
 .wish-pop {
@@ -887,7 +1029,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   .prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 140px); }
   .hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 144px); }
   .wish-pop { bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
-  .mala-stage { width: min(70vw, 280px); }
 }
 
 /* ============================================================

@@ -8,15 +8,18 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.2.4';
+} from './data.js?v=3.2.5';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.2.4';
-import { Sfx } from './audio.js?v=3.2.4';
-import { createMonk } from './avatar.js?v=3.2.4';
-import { createDevotees } from './devotees.js?v=3.2.4';
-import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.2.4';
-import { createLive } from './live.js?v=3.2.4';
+} from './store.js?v=3.2.5';
+import { Sfx } from './audio.js?v=3.2.5';
+import { createMonk } from './avatar.js?v=3.2.5';
+import { createDevotees } from './devotees.js?v=3.2.5';
+import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.2.5';
+import { createLive } from './live.js?v=3.2.5';
+import {
+  createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
+} from './mala.js?v=3.2.5';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -58,6 +61,19 @@ const __temple = {
   get player() { return { x: player.x, y: player.y, z: player.z, rot: player.rot, speed: player.speed }; },
   get cam() { return { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; },
   state, isModalOpen,
+  get mala3d() {
+    return malaView
+      ? { progress: Number(malaView.progress.toFixed(3)), style: malaView.styleKey, running: malaView.running }
+      : null;
+  },
+  malaNudge: (n) => malaNudge(n),
+  malaSet: (p) => {
+    if (!malaView) return;
+    state.mala.progress = clamp(Math.round(Number(p) || 0), 0, BEADS);
+    malaView.setValue(state.mala.progress, false);
+    renderMala();
+    save();
+  },
   get devotees() { return devotees; },
   get cushions() { return world && world.cushions ? world.cushions.list : null; },
   get profile() { return { ...state.profile }; },
@@ -839,43 +855,81 @@ function updateNameLabels() {
 }
 
 /* ───────────── 108 염주 ───────────── */
-const BEADS = 108;
-let beadEls = [];
+const BEADS = MALA_BEADS;
+let malaView = null;
 let malaPopTimer = 0;
 
-function buildBeads() {
-  const g = $('#beadGroup');
-  if (!g) return;
-  const NS = 'http://www.w3.org/2000/svg';
-  const R = 136, cx = 160, cy = 160;
-  g.innerHTML = '';
-  const frag = document.createDocumentFragment();
-  beadEls = [];
-  for (let i = 0; i < BEADS; i++) {
-    const a = -Math.PI / 2 + (i / BEADS) * Math.PI * 2;
-    const c = document.createElementNS(NS, 'circle');
-    c.setAttribute('class', 'bead' + (i % 27 === 0 ? ' marker' : ''));
-    c.setAttribute('data-i', String(i));
-    c.setAttribute('cx', (cx + R * Math.cos(a)).toFixed(2));
-    c.setAttribute('cy', (cy + R * Math.sin(a)).toFixed(2));
-    c.setAttribute('r', i % 27 === 0 ? '5.4' : '3.9');
-    frag.appendChild(c);
-    beadEls.push(c);
-  }
-  g.appendChild(frag);
+const ROUND_ORD = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+function roundLabel(n) {
+  return n <= 10 ? `${ROUND_ORD[n - 1]} 번째 바퀴` : `${n}번째 바퀴`;
 }
 
-function paintBeads() {
-  const p = state.mala.progress;
-  beadEls.forEach((b, i) => {
-    const marker = i % 27 === 0;
-    b.classList.toggle('done', i < p);
-    b.classList.toggle('active', i === p - 1);
-    let r = marker ? 5.4 : 3.9;
-    if (i === p - 1) r = 6.4;
-    else if (i === p) r = 4.8;
-    b.setAttribute('r', String(r));
+function malaStyleKey() {
+  const key = state.mala && state.mala.style;
+  return MALA_STYLES.some((s) => s.key === key) ? key : DEFAULT_STYLE;
+}
+function malaMatKind() {
+  const kind = styleByKey(malaStyleKey()).kind;
+  return (kind === 'jade' || kind === 'amber' || kind === 'amethyst') ? 'stone' : 'wood';
+}
+
+function ensureMalaView() {
+  if (malaView) return malaView;
+  const cv = $('#malaCanvas');
+  if (!cv) return null;
+  malaView = createMalaView(cv, {
+    onCount: (next, prev) => malaCounted(next, prev),
+    onComplete: () => completeMala()
   });
+  malaView.setStyle(malaStyleKey());
+  malaView.setValue(state.mala.progress, false);
+  return malaView;
+}
+
+function renderMaterials() {
+  const wrap = $('#malaMaterials');
+  if (!wrap || !malaView) return;
+  const cur = malaView.styleKey;
+  wrap.innerHTML = '';
+  MALA_STYLES.forEach((st) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mala-mat' + (st.key === cur ? ' is-on' : '');
+    b.dataset.style = st.key;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', st.key === cur ? 'true' : 'false');
+    b.setAttribute('aria-label', `${st.name} 염주`);
+    b.title = st.note;
+    b.appendChild(malaView.thumb(st.key));
+    const sp = document.createElement('span');
+    sp.textContent = st.name;
+    b.appendChild(sp);
+    b.addEventListener('click', () => pickMalaStyle(st.key));
+    wrap.appendChild(b);
+  });
+}
+
+function pickMalaStyle(key) {
+  if (!malaView || malaView.styleKey === key) return;
+  state.mala.style = key;
+  save();
+  malaView.setStyle(key);
+  $$('.mala-mat').forEach((el) => {
+    const on = el.dataset.style === key;
+    el.classList.toggle('is-on', on);
+    el.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  Sfx.uiClick();
+}
+
+function paintVibe() {
+  const btn = $('#malaVibe');
+  if (!btn) return;
+  const on = state.mala.vibe !== false;
+  btn.classList.toggle('is-on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const lbl = $('#malaVibeLabel');
+  if (lbl) lbl.textContent = on ? '진동 켜짐' : '진동 꺼짐';
 }
 
 function renderMala() {
@@ -883,7 +937,8 @@ function renderMala() {
   const mr = $('#malaRounds'); if (mr) mr.textContent = state.mala.rounds;
   const mb = $('#malaBest'); if (mb) mb.textContent = state.mala.best;
   const md = $('#malaBadges'); if (md) md.textContent = state.mala.badges;
-  paintBeads();
+  const rl = $('#malaRoundLabel'); if (rl) rl.textContent = roundLabel(state.mala.rounds + 1);
+  paintVibe();
 }
 
 function showMalaPop(text) {
@@ -894,13 +949,50 @@ function showMalaPop(text) {
   void el.offsetWidth;
   el.classList.add('show');
   clearTimeout(malaPopTimer);
-  malaPopTimer = setTimeout(() => el.classList.remove('show'), 1150);
+  malaPopTimer = setTimeout(() => el.classList.remove('show'), 1300);
+}
+
+function popMalaCount() {
+  const el = $('.mala-total');
+  if (!el) return;
+  el.classList.remove('is-pop');
+  void el.offsetWidth;
+  el.classList.add('is-pop');
+}
+
+/* 염주알이 한 알씩 넘어갈 때 (굴리는 중 매번) */
+function malaCounted(next, prev) {
+  if (!state) return;
+  const n = clamp(next, 0, BEADS);
+  const before = state.mala.progress;
+  if (n === before) return;
+  state.mala.progress = n;
+  if (n > before) {
+    addMerit(n - before);
+    Sfx.malaRoll(n, malaMatKind());
+    if (state.mala.vibe !== false) vibrate(18);
+    popMalaCount();
+    if (n === 1) showMalaPop('첫 알을 돌렸습니다');
+    else if (n % 27 === 0 && n < BEADS) {
+      Sfx.chime(0.1);
+      showMalaPop(`${n}알 — 마음이 한결 고요해집니다`);
+    }
+  }
+  renderMala();
+  updateHud();
+  save();
 }
 
 function openMala() {
   openModal('malaModal');
+  const v = ensureMalaView();
+  if (v) {
+    v.setStyle(malaStyleKey());
+    v.setValue(state.mala.progress, false);
+    v.start();
+  }
+  renderMaterials();
   renderMala();
-  Sfx.uiClick();
   const done = $('#malaDone');
   if (done) {
     if (state.mala.progress >= BEADS) {
@@ -910,36 +1002,22 @@ function openMala() {
       done.hidden = true;
     }
   }
+  Sfx.uiClick();
 }
 
-function malaAdvance() {
-  if (!state) return;
-  if (state.mala.progress >= BEADS) return;
-  state.mala.progress += 1;
-  addMerit(1);
-  Sfx.malaTick(state.mala.progress);
-  vibrate(12);
-  const center = $('#malaCenter');
-  if (center) {
-    center.classList.remove('pulse');
-    void center.offsetWidth;
-    center.classList.add('pulse');
-  }
-  if (state.mala.progress >= BEADS) {
-    completeMala();
-  } else {
-    if (state.mala.progress === 1) showMalaPop('첫 알을 돌렸습니다');
-    else if (state.mala.progress % 27 === 0) {
-      Sfx.chime(0.11);
-      showMalaPop(`${state.mala.progress}알 — 마음이 한결 고요해집니다`);
-    }
-    renderMala();
-    save();
-  }
-  updateHud();
+function closeMala() {
+  if (malaView) malaView.stop();
+  closeModal('malaModal');
+}
+
+/* 키보드 · 보조 조작 */
+function malaNudge(n) {
+  if (!malaView) return;
+  malaView.nudge(n);
 }
 
 function completeMala() {
+  if (state.mala.progress < BEADS) state.mala.progress = BEADS;
   state.mala.rounds += 1;
   state.mala.badges += 1;
   state.mala.best = Math.max(state.mala.best, state.mala.rounds);
@@ -949,8 +1027,9 @@ function completeMala() {
   renderMala();
   updateHud();
   Sfx.malaComplete();
-  vibrate([20, 40, 20, 40, 30]);
-  $('#malaHeart').textContent = pick(MALA_HEARTS);
+  if (state.mala.vibe !== false) vibrate([35, 60, 50]);
+  const heart = $('#malaHeart');
+  if (heart) heart.textContent = pick(MALA_HEARTS);
   const done = $('#malaDone');
   if (done) done.hidden = false;
   showFloater('📿 108염주 완주!', { small: true, dy: 2.0 });
@@ -961,6 +1040,7 @@ function resetMala(silent) {
   save();
   const done = $('#malaDone');
   if (done) done.hidden = true;
+  if (malaView) malaView.setValue(0, false);
   renderMala();
   updateHud();
   if (!silent) toast('염주를 처음 자리로 되돌렸습니다');
@@ -1165,7 +1245,7 @@ async function boot() {
 
   camera = new THREE.PerspectiveCamera(baseFov(), window.innerWidth / window.innerHeight, 0.1, 420);
 
-  buildBeads();
+  ensureMalaView();
   renderTypePicker();
   updateLanternPreview();
   updateCandlePreview();
@@ -1454,10 +1534,18 @@ function bindKeyboard() {
         const mala = $('#malaModal');
         if (mala && !mala.hidden) {
           const done = $('#malaDone');
-          if (done && !done.hidden) done.hidden = true; else mala.hidden = true;
+          if (done && !done.hidden) done.hidden = true; else closeMala();
         }
       }
       return;
+    }
+    // 염주 화면에서는 위/아래 키로 한 알씩
+    const mm = $('#malaModal');
+    if (mm && !mm.hidden) {
+      const doneEl = $('#malaDone');
+      if (doneEl && !doneEl.hidden) return;
+      if (e.code === 'ArrowUp' || e.code === 'Space') { e.preventDefault(); malaNudge(1); return; }
+      if (e.code === 'ArrowDown') { e.preventDefault(); malaNudge(-1); return; }
     }
     if (isModalOpen()) return;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
@@ -1626,15 +1714,17 @@ function bindUI() {
     vol.addEventListener('change', () => save());
   }
 
-  // 108 염주
-  const stage = $('#malaStage');
-  if (stage) {
-    stage.addEventListener('pointerdown', (e) => { e.preventDefault(); malaAdvance(); });
-  }
-  on('#malaClose', () => closeModal('malaModal'));
+  // 108 염주 (캔버스가 직접 스와이프·탭을 받습니다)
+  on('#malaClose', () => closeMala());
   on('#malaReset', () => resetMala(false));
-  on('#malaDoneClose', () => { closeModal('malaModal'); });
+  on('#malaDoneClose', () => { closeMala(); });
   on('#malaDoneAgain', () => resetMala(true));
+  on('#malaVibe', () => {
+    state.mala.vibe = state.mala.vibe === false;
+    save();
+    paintVibe();
+    if (state.mala.vibe !== false) vibrate(18);
+  });
 
   // 첫 사용자 동작에 오디오 깨우기
   document.addEventListener('pointerdown', function onFirst() {

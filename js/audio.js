@@ -190,22 +190,87 @@ export const Sfx = (() => {
     if (n >= 3) bowl(0.08, 392);
   }
 
-  /* 염주알 "톡" */
+  /* 염주알 "톡" — 나무 / 옥·보석 */
   function malaTick(progress = 1) {
+    malaRoll(progress, 'wood');
+  }
+
+  /* 실제 염주알이 부딪히며 넘어가는 소리
+     마찰 "사락"(노이즈 버스트) + 나무 몸통 공명(오실레이터) + 미세 피치 랜덤화 */
+  function malaRoll(progress = 1, material = 'wood') {
     if (!ctx || !enabled) return;
     resume();
     const t = ctx.currentTime;
-    const o = ctx.createOscillator();
-    o.type = 'triangle';
-    const base = 1000 + Math.min(1, progress / 108) * 380;
-    o.frequency.setValueAtTime(base, t);
-    o.frequency.exponentialRampToValueAtTime(base * 0.45, t + 0.05);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.2, t + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    o.connect(g); g.connect(master);
-    o.start(t); o.stop(t + 0.12);
+    const stone = material === 'stone' || material === 'gem';
+    const rnd = (a, b) => a + Math.random() * (b - a);
+
+    /* 1) 구슬끼리 스치는 마찰음 */
+    const src = ctx.createBufferSource();
+    src.buffer = whiteNoise(0.12);
+    src.playbackRate.value = rnd(0.9, 1.15);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(stone ? rnd(3200, 4200) : rnd(1900, 2600), t);
+    bp.frequency.exponentialRampToValueAtTime(stone ? 2500 : 1250, t + 0.055);
+    bp.Q.value = stone ? 1.5 : 1.0;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = stone ? 900 : 480;
+    const g1 = ctx.createGain();
+    g1.gain.setValueAtTime(0.0001, t);
+    g1.gain.linearRampToValueAtTime(stone ? 0.075 : 0.062, t + 0.004);
+    g1.gain.exponentialRampToValueAtTime(0.0001, t + (stone ? 0.085 : 0.06));
+    src.connect(bp); bp.connect(hp); hp.connect(g1); g1.connect(master);
+    src.start(t); src.stop(t + 0.14);
+
+    /* 2) 알 몸통의 맑은 울림 */
+    const base = stone ? rnd(1150, 1320) : rnd(540, 640);
+    const partials = stone
+      ? [[1, 0.12, 0.20], [1.71, 0.075, 0.16], [2.63, 0.05, 0.13], [3.92, 0.032, 0.10]]
+      : [[1, 0.15, 0.115], [1.63, 0.07, 0.075], [2.41, 0.042, 0.055]];
+    partials.forEach(([p, amp, dur]) => {
+      const o = ctx.createOscillator();
+      o.type = stone ? 'sine' : 'triangle';
+      o.frequency.setValueAtTime(base * p, t);
+      o.frequency.exponentialRampToValueAtTime(base * p * 0.94, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.02);
+    });
+
+    /* 3) 목재 특유의 무게감 (짧은 저음) */
+    if (!stone) {
+      const lo = ctx.createOscillator();
+      lo.type = 'sine';
+      lo.frequency.setValueAtTime(rnd(190, 235), t);
+      lo.frequency.exponentialRampToValueAtTime(120, t + 0.07);
+      const lg = ctx.createGain();
+      lg.gain.setValueAtTime(0.0001, t);
+      lg.gain.linearRampToValueAtTime(0.075, t + 0.004);
+      lg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      lo.connect(lg); lg.connect(master);
+      lo.start(t); lo.stop(t + 0.11);
+    }
+
+    /* 4) 살짝 뒤따르는 두 번째 접촉음 (진짜 염주 느낌) */
+    if (Math.random() < 0.5) {
+      const d = t + rnd(0.012, 0.03);
+      const s2 = ctx.createBufferSource();
+      s2.buffer = whiteNoise(0.05);
+      const b2 = ctx.createBiquadFilter();
+      b2.type = 'bandpass';
+      b2.frequency.value = stone ? rnd(2600, 3400) : rnd(1400, 2000);
+      b2.Q.value = 1.2;
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.0001, d);
+      g2.gain.linearRampToValueAtTime(0.028, d + 0.003);
+      g2.gain.exponentialRampToValueAtTime(0.0001, d + 0.035);
+      s2.connect(b2); b2.connect(g2); g2.connect(master);
+      s2.start(d); s2.stop(d + 0.06);
+    }
   }
 
   function flame(vol = 0.07) {
@@ -240,9 +305,12 @@ export const Sfx = (() => {
     bowl(0.09, 587.33);
   }
   function malaComplete() {
-    sparkle(0.12);
-    bowl(0.14, 523.25);
-    chime(0.12);
+    // 맑은 싱잉볼 + 목탁 한 번
+    bowl(0.16, 392);
+    chime(0.13);
+    sparkle(0.11);
+    woodblock(0.2);
+    setTimeout(() => { try { bowl(0.09, 523.25); } catch (e) { /* 무시 */ } }, 180);
   }
   function uiClick() {
     woodblock(0.1);
@@ -622,7 +690,7 @@ export const Sfx = (() => {
   }
 
   return {
-    woodblock, chime, bowl, bell, sparkle, bowStep, malaTick, flame,
+    woodblock, chime, bowl, bell, sparkle, bowStep, malaTick, malaRoll, flame,
     hapjang, lanternPlaced, candlePlaced, malaComplete, uiClick,
     setEnabled, wake,
     setChantTrack, setChantVolume, startChant, stopChant, chantStatus, ambienceStatus,

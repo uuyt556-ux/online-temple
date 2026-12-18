@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.2.4">
-<link rel="stylesheet" href="./styles-live.css?v=3.2.4">
+<link rel="stylesheet" href="./styles.css?v=3.2.5">
+<link rel="stylesheet" href="./styles-live.css?v=3.2.5">
 </head>
 <body>
 <div id="app" class="app">
@@ -389,35 +389,41 @@
   <div id="malaModal" class="mala-modal" hidden>
     <div class="mala-panel" role="dialog" aria-modal="true" aria-labelledby="malaTitle">
       <div class="mala-top">
-        <div>
+        <div class="mala-heading">
           <p class="eyebrow">108 염주</p>
           <h2 id="malaTitle">한 알씩, 마음을 모읍니다</h2>
         </div>
         <button type="button" class="close-btn" id="malaClose" aria-label="닫기">✕</button>
       </div>
 
-      <div class="mala-stage" id="malaStage">
-        <svg class="mala-svg" viewBox="0 0 320 320" aria-hidden="true">
-          <circle class="mala-thread" cx="160" cy="160" r="136"/>
-          <g id="beadGroup"></g>
-          <circle class="mala-thread-in" cx="160" cy="160" r="104"/>
-        </svg>
-        <div class="mala-center" id="malaCenter">
-          <span class="mala-lotus" aria-hidden="true">🪷</span>
-          <span class="mala-count"><b id="malaCount">0</b><i>/ 108</i></span>
-          <span class="mala-hint">탭해서 돌리기</span>
-        </div>
-        <div class="mala-pop" id="malaPop" aria-hidden="true"></div>
+      <div class="mala-countbar">
+        <span class="mala-round" id="malaRoundLabel">첫 번째 바퀴</span>
+        <span class="mala-total"><b id="malaCount">0</b><i>/ 108</i></span>
       </div>
 
-      <p class="mala-sub">염주알을 하나씩 터치하거나 가운데를 눌러 주세요</p>
-      <div class="mala-meta">
-        <div class="mala-stat"><span>오늘 돈 바퀴</span><b id="malaRounds">0</b></div>
-        <div class="mala-stat"><span>최고 기록</span><b id="malaBest">0</b></div>
-        <div class="mala-stat"><span>완주 표창</span><b id="malaBadges">0</b></div>
-      </div>
-      <div class="mala-foot">
-        <button type="button" id="malaReset" class="link-btn">처음부터 다시 돌리기</button>
+      <div class="mala-body">
+        <div class="mala-stage" id="malaStage">
+          <canvas id="malaCanvas" class="mala-canvas" aria-label="108염주 — 쓸어 넘기거나 눌러 한 알씩 굴립니다"></canvas>
+          <p class="mala-pop" id="malaPop" aria-hidden="true"></p>
+        </div>
+
+        <div class="mala-side">
+          <div class="mala-mats" id="malaMaterials" role="radiogroup" aria-label="염주 재질"></div>
+          <div class="mala-tools">
+            <button type="button" class="mala-vibe is-on" id="malaVibe" aria-pressed="true">
+              <span class="mala-vibe-ico" aria-hidden="true">📳</span><span id="malaVibeLabel">진동 켜짐</span>
+            </button>
+            <span class="mala-tip">쓸어 넘기거나 눌러 한 알씩 굴려 보세요</span>
+          </div>
+          <div class="mala-meta">
+            <div class="mala-stat"><span>오늘 돈 바퀴</span><b id="malaRounds">0</b></div>
+            <div class="mala-stat"><span>최고 기록</span><b id="malaBest">0</b></div>
+            <div class="mala-stat"><span>완주 표창</span><b id="malaBadges">0</b></div>
+          </div>
+          <div class="mala-foot">
+            <button type="button" id="malaReset" class="link-btn">처음부터 다시 돌리기</button>
+          </div>
+        </div>
       </div>
 
       <div id="malaDone" class="mala-done" hidden>
@@ -493,6 +499,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.2.4"></script>
+<script type="module" src="./js/game.js?v=3.2.5"></script>
 </body>
 </html>
