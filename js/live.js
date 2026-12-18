@@ -96,6 +96,8 @@ export function createLive(ctx) {
   let elTick = 0;
   let devoteeReplyTimer = 0;
   let ownCids = new Set();
+  let lastWsTry = 0;
+  const _vec = new THREE.Vector3();
   let urlNick = null;            // ?nick= 로 이 화면만 바꾼 접속 이름
   let urlGender = null;
 
@@ -148,12 +150,11 @@ export function createLive(ctx) {
   }
 
   function lay(el, pos, lift) {
-    const v = new THREE.Vector3(pos.x, pos.y + (lift || 0), pos.z);
-    v.project(camera);
-    if (v.z > 1) { el.style.opacity = '0'; return; }
+    _vec.set(pos.x, pos.y + (lift || 0), pos.z).project(camera);
+    if (_vec.z > 1) { el.style.opacity = '0'; return; }
     const w = window.innerWidth, h = window.innerHeight;
-    el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
-    el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+    el.style.left = ((_vec.x * 0.5 + 0.5) * w) + 'px';
+    el.style.top = ((-_vec.y * 0.5 + 0.5) * h) + 'px';
     const s = clamp(1.12 - (pos.d || 0) * 0.018, 0.72, 1.08);
     el.style.transform = `translate(-50%, -100%) scale(${s.toFixed(3)})`;
     el.style.opacity = '1';
@@ -294,6 +295,7 @@ export function createLive(ctx) {
     });
     ws.addEventListener('close', () => {
       connected = false;
+      ws = null;
       if (!started) return;
       // 첫 연결이 아예 안 되면 폴링 모드로 전환
       if (now() - openedAt > 8000) retries = 0;
@@ -316,6 +318,11 @@ export function createLive(ctx) {
 
   async function pollTick() {
     if (!started) return;
+    // 폴링 중에도 가끔 WebSocket 재연결을 시도한다(되면 실시간으로 복귀)
+    if (!connected && !ws && now() - (lastWsTry || 0) > 30000) {
+      lastWsTry = now();
+      connect();
+    }
     try {
       const p = prof();
       await fetch(`${LIVE_API}/pos?room=${LIVE_ROOM}`, {
