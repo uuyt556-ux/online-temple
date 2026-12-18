@@ -8,18 +8,18 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.3.0';
+} from './data.js?v=3.3.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.3.0';
-import { Sfx } from './audio.js?v=3.3.0';
-import { createMonk } from './avatar.js?v=3.3.0';
-import { createDevotees } from './devotees.js?v=3.3.0';
-import { createWorld, MAP, canStand, groundHeightAt, hallAt } from './world.js?v=3.3.0';
-import { createLive } from './live.js?v=3.3.0';
+} from './store.js?v=3.3.1';
+import { Sfx } from './audio.js?v=3.3.1';
+import { createMonk } from './avatar.js?v=3.3.1';
+import { createDevotees } from './devotees.js?v=3.3.1';
+import { createWorld, MAP, canStand, groundHeightAt, hallAt } from './world.js?v=3.3.1';
+import { createLive } from './live.js?v=3.3.1';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.3.0';
+} from './mala.js?v=3.3.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -175,7 +175,7 @@ const TRAVEL_SPOTS = {
   hall1: { x: 0, z: 4.2, yaw: 0.28, pitch: 0.3, dist: 10.4, rot: Math.PI, name: '제1대웅전 앞마당' },
   bridge: { x: 18.9, z: 1.5, yaw: 0, pitch: 0.24, dist: 11.0, rot: Math.PI / 2, name: '전통 아치 다리' },
   hall2: { x: 39, z: 2.0, yaw: 0, pitch: 0.22, dist: 11.6, rot: Math.PI, name: '제2대웅전 삼존불' },
-  statue: { x: 38.2, z: 6.2, yaw: -2.08, pitch: 0.2, dist: 10.5, rot: 1.05, name: '부처님 입상 광장' }
+  statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' }
 };
 let travelBusy = false;
 
@@ -341,10 +341,16 @@ function doBow() {
   if (monk.busy) { stopBow(); return; }
   Sfx.wake();
 
-  // 대응전 안이면 가장 가까운 빈 방석에 자리를 잡고 불상 쪽(-Z)을 바라본다
+  // 대응전 안이면 가장 가까운 빈 방석에, 입상 광장에서는 기도 방석에 자리를 잡고 부처님을 바라본다
   let onCushion = false;
-  if (hallAt(player.x, player.z) > 0 && world && world.cushions) {
-    const seat = nearestCushion(4.0) || world.cushions.at(player.x, player.z, 0.62);
+  const hHere = hallAt(player.x, player.z);
+  if (world && world.cushions) {
+    let seat = null;
+    if (hHere > 0) seat = nearestCushion(4.0) || world.cushions.at(player.x, player.z, 0.62);
+    else {
+      const near = world.cushions.nearest(player.x, player.z, { maxDist: 2.3, freeOnly: true });
+      if (near && near.kind === 'pray') seat = near;
+    }
     if (seat) {
       if (seat.occupied && seat.occupied.kind !== 'player') {
         // 이미 다른 도반이 앉은 자리면 그 자리만 피해 선다
@@ -355,10 +361,16 @@ function doBow() {
         player.z = seat.z;
         player.y = groundHeightAt(seat.x, seat.z);
         onCushion = true;
+        if (seat.kind === 'pray') {
+          player.rot = seat.facing;
+          monk.group.rotation.y = seat.facing;
+        }
       }
     }
-    player.rot = Math.PI;
-    monk.group.rotation.y = Math.PI;
+    if (hHere > 0) {
+      player.rot = Math.PI;
+      monk.group.rotation.y = Math.PI;
+    }
   }
 
   const before = state.bows;
@@ -1430,9 +1442,13 @@ function updatePrompt() {
     }
   } else {
     const dnOut = world && world.donation ? world.donation.nearest(player.x, player.z, 2.6) : null;
+    const nearPray = hNow === 0 && world && world.cushions ? world.cushions.list.find((c) => c.kind === 'pray' && Math.hypot(c.x - player.x, c.z - player.z) < 1.35) : null;
     if (dnOut) {
       text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
       promptAction = openDonateModal;
+    } else if (nearPray) {
+      text = '\u{1F647} 기도의 자리 · 큰절 올리기 (절하기)';
+      promptAction = doBow;
     } else if (hNow !== 2 && Math.hypot(player.x - MAP.bellPos.x, player.z - MAP.bellPos.z) < 4.0) {
       text = '\u{1F514} 범종 울리기';
       promptAction = ringBellByUser;

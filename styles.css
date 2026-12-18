@@ -166,6 +166,29 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   letter-spacing: 0.02em;
 }
 .intro-skip:active { transform: scale(0.97); }
+.intro-maker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 15px 0 0;
+  color: #f2d997;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-shadow: 0 1px 6px rgba(20, 12, 2, 0.45);
+}
+.intro-maker-line {
+  flex: 1 1 auto;
+  max-width: 54px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(242, 214, 140, 0), rgba(242, 214, 140, 0.75));
+}
+.intro-maker-line:last-child { transform: scaleX(-1); }
+.intro-maker-text { white-space: nowrap; }
+.intro-maker-by { margin-right: 5px; font-size: 10.5px; font-weight: 500; letter-spacing: 0.12em; color: rgba(255, 238, 196, 0.72); }
 .intro-error { margin: 14px 0 0; font-size: 13px; color: #ffd6c9; line-height: 1.5; }
 
 /* ───────── HUD 공통 ───────── */
@@ -1142,6 +1165,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .intro-audio-note { margin: 8px 0 0; font-size: 10.5px; color: rgba(255, 246, 224, 0.66); }
 .intro-audio-note b { color: #ffe0a0; }
 .intro-skip { margin-top: 10px; font-size: 11.5px; padding: 7px 14px; opacity: 0.86; }
+.intro-maker { margin-top: 12px; font-size: 12px; gap: 8px; color: #f3dc9c; }
+.intro-maker-line { max-width: 40px; }
 
 /* ── 이름표 말풍선 ── */
 .name-labels, .name-bubble { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
