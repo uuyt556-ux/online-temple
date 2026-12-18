@@ -1146,6 +1146,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .settings-note p { margin: 0 0 6px; }
 .settings-note p:last-child { margin-bottom: 0; }
 .settings-note b { color: var(--gold-ink); }
+.settings-note .audio-credit { font-size: 10.5px; line-height: 1.45; color: var(--ink-2); opacity: .85; }
 
 /* ── 불전함 시트 ── */
 .amount-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

@@ -501,13 +501,15 @@ export const Sfx = (() => {
     chantApplyVolume();
   }
 
-  /* ── 실제 스님 염불 (MP3 · 반야심경 / 천수경) ── */
+  /* ── 실제 스님 염불 (MP3 · 반야심경 / 산사 염불) ──
+     출처: 「염불소리1」 김용배 CC BY 4.0 · 「산_내변산 실상사_염불과 목탁, 새와 매미」
+     (재)전주정보문화산업진흥원 공공누리 제1유형 · 한국저작권위원회 공유마당 (assets/audio/CREDITS.md) */
   const chant = { track: 'banya', volume: 0.5, on: true, playing: false, ready: false };
   let chantEl = null;
   let chantFade = null;
   const CHANT_SRC = {
-    banya: './assets/audio/banya.mp3?v=3.1.0',
-    cheonsu: './assets/audio/cheonsu.mp3?v=3.1.0'
+    banya: './assets/audio/banya.mp3?v=3.2.0',
+    cheonsu: './assets/audio/cheonsu.mp3?v=3.2.0'
   };
 
   function chantElement() {

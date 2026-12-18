@@ -1,5 +1,6 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.1.0) 서비스 워커 · 캐시 online-temple-v3.1.0 */
-const CACHE = 'online-temple-v3.1.0';
+/* 용궁사 — 소원이 이루어지는 절 (v3.2.0) 서비스 워커 · 캐시 online-temple-v3.2.0
+   v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu) */
+const CACHE = 'online-temple-v3.2.0';
 const ASSETS = [
   './',
   './index.html',
