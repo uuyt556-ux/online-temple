@@ -96,10 +96,12 @@ export function createLive(ctx) {
   let elTick = 0;
   let devoteeReplyTimer = 0;
   let ownCids = new Set();
+  let urlNick = null;            // ?nick= 로 이 화면만 바꾼 접속 이름
+  let urlGender = null;
 
   const prof = () => ({
-    nick: (state && state.profile && state.profile.nickname) || '참배객',
-    gender: (state && state.profile && state.profile.gender) === 'female' ? 'female' : 'male'
+    nick: urlNick || (state && state.profile && state.profile.nickname) || '참배객',
+    gender: (urlGender || (state && state.profile && state.profile.gender)) === 'female' ? 'female' : 'male'
   });
 
   /* ───────── 말풍선 · 라벨 ───────── */
@@ -637,22 +639,20 @@ export function createLive(ctx) {
     });
   }
 
-  /* ?nick= · ?gender= 로 이 화면만 다른 참배객으로 들어가기(테스트·시연용, 저장하지 않음) */
+  /* ?nick= · ?gender= 는 이 화면의 접속 이름만 바꾼다(저장하지 않음 · 다른 화면에 영향 없음) */
   function applyUrlProfile() {
     try {
       const p = new URLSearchParams(location.search);
-      const nick = p.get('nick');
+      const nick = (p.get('nick') || '').trim().slice(0, 10);
       const gender = p.get('gender');
-      if (nick && state && state.profile) {
-        state.profile.nickname = nick.trim().slice(0, 10) || state.profile.nickname;
+      if (nick) {
+        urlNick = nick;
         const chip = document.querySelector('#profileName');
-        if (chip) chip.textContent = state.profile.nickname;
+        if (chip) chip.textContent = nick;
         const bn = document.querySelector('#bubbleName');
-        if (bn) bn.textContent = state.profile.nickname;
+        if (bn) bn.textContent = nick;
       }
-      if (gender && state && state.profile) {
-        state.profile.gender = gender === 'female' ? 'female' : 'male';
-      }
+      if (gender === 'female' || gender === 'male') urlGender = gender;
     } catch (e) { /* 무시 */ }
   }
 
