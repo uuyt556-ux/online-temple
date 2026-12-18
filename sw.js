@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.4.0) 서비스 워커 · 캐시 online-temple-v3.4.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.4.1) 서비스 워커 · 캐시 online-temple-v3.4.1
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -17,23 +17,27 @@
            산언덕 제3대웅전(금동불좌상 릴리프·후불 만다라·방석 24석·불전함·연등·촛불) ·
            산언덕 큰 범종각(기단·4기둥·단청 지붕·종대·당목·대형 청동 범종 타종) ·
            이벤트 스팟 3곳(행운의 소원 연못 동전 던지기 · 소원 돌탑 쌓기 · 해돋이 전망 포토존) ·
-           구역 빠른 이동 5곳 추가(소원 연못 · 제3대웅전 · 큰 범종각 · 해돋이 전망 포토존 · 소원 돌탑) */
-const CACHE = 'online-temple-v3.4.0';
+           구역 빠른 이동 5곳 추가(소원 연못 · 제3대웅전 · 큰 범종각 · 해돋이 전망 포토존 · 소원 돌탑)
+   v3.4.1: 산언덕 꼭대기 입구를 2단 석조 기단·굵은 붉은 기둥 4기·단청 들보·맞배 기와지붕·금빛 현판
+           「해탈문」·연꽃 봉오리 장식의 웅장한 대문으로 개편(돌난간 개구부 확장·입구 돌길 확장·
+           안내 표지판·석등 정리) · 제3대웅전 기단 앞으로 넓은 3단 석조 계단(폭 6.4m)을 돌출시켜
+           마당→계단→마루→방석→불전함까지 걸어 들어갈 수 있게 진입 판정·지면 높이 수정 */
+const CACHE = 'online-temple-v3.4.1';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.4.0',
-  './styles-live.css?v=3.4.0',
+  './styles.css?v=3.4.1',
+  './styles-live.css?v=3.4.1',
   './manifest.json',
-  './js/game.js?v=3.4.0',
-  './js/mala.js?v=3.4.0',
-  './js/world.js?v=3.4.0',
-  './js/avatar.js?v=3.4.0',
-  './js/devotees.js?v=3.4.0',
-  './js/live.js?v=3.4.0',
-  './js/audio.js?v=3.4.0',
-  './js/data.js?v=3.4.0',
-  './js/store.js?v=3.4.0',
+  './js/game.js?v=3.4.1',
+  './js/mala.js?v=3.4.1',
+  './js/world.js?v=3.4.1',
+  './js/avatar.js?v=3.4.1',
+  './js/devotees.js?v=3.4.1',
+  './js/live.js?v=3.4.1',
+  './js/audio.js?v=3.4.1',
+  './js/data.js?v=3.4.1',
+  './js/store.js?v=3.4.1',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
