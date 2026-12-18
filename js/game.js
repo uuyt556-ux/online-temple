@@ -192,7 +192,7 @@ const TRAVEL_SPOTS = {
   hill3: { x: 86.2, z: -1.0, yaw: -Math.PI / 2, pitch: 0.14, dist: 11.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
   bell3: { x: 81.8, z: 5.4, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
   lookout: { x: 80.0, z: -4.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
-  tower: { x: 84.77, z: -1.36, yaw: 0.97, pitch: 0.16, dist: 4.0, rot: -2.84, name: '소원 돌탑' }
+  tower: { x: 84.77, z: -1.36, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' }
 };
 let travelBusy = false;
 
