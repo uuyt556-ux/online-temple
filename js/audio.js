@@ -22,6 +22,13 @@ export const Sfx = (() => {
   let ambFade = null;
   let noiseCache = {};
 
+  /* ── v3.4.2: 배경음(BGM) 출력 배율 ──
+     배경 앰비언스 MP3 · 합성 바람/물소리/화음 패드 · 산새 · 풍경 소리가 염불소리를 덮지 않고
+     은은한 배경으로만 깔리도록 출력 단에서 45% 로 낮춘다.
+     localStorage에는 염불 음량(chant.volume)만 저장되므로, 저장된 기본값이 있는 기존 이용자에게도
+     이 배율이 그대로 적용된다. */
+  const BGM_SCALE = 0.45;
+
   function init() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -672,13 +679,13 @@ export const Sfx = (() => {
       if (enabled && amb && ctx) {
         const kind = BIRD_KINDS[Math.floor(Math.random() * BIRD_KINDS.length)];
         const far = Math.random() < 0.35;
-        birdCall(kind, 0.05 + Math.random() * 0.05, (Math.random() - 0.5) * 1.6, far);
+        birdCall(kind, (0.05 + Math.random() * 0.05) * BGM_SCALE, (Math.random() - 0.5) * 1.6, far);
         // 가끔 두세 마리가 잇따라
         if (Math.random() < 0.45) {
           setTimeout(() => {
             if (enabled && amb) {
               birdCall(BIRD_KINDS[Math.floor(Math.random() * BIRD_KINDS.length)],
-                0.035 + Math.random() * 0.04, (Math.random() - 0.5) * 1.7, Math.random() < 0.5);
+                (0.035 + Math.random() * 0.04) * BGM_SCALE, (Math.random() - 0.5) * 1.7, Math.random() < 0.5);
             }
           }, 420 + Math.random() * 900);
         }
@@ -694,7 +701,7 @@ export const Sfx = (() => {
     const bus = ctx.createGain();
     bus.gain.value = 0.0001;
     bus.connect(master);
-    bus.gain.linearRampToValueAtTime(1, t + 3.5);
+    bus.gain.linearRampToValueAtTime(BGM_SCALE, t + 3.5);
 
     // 바람
     const wind = ctx.createBufferSource();
@@ -773,7 +780,7 @@ export const Sfx = (() => {
   /* ── 산사 앰비언스 음원 (산새 · 산바람 · 계곡물 · 풍경) ── */
   let ambEl = null;
   const AMBIENCE_SRC = './assets/audio/temple-ambience.mp3?v=3.1.0';
-  const AMBIENCE_VOL = 0.42;
+  const AMBIENCE_VOL = 0.42 * BGM_SCALE;   // v3.4.2: 0.42 → 0.189 (배경음 45% — 염불소리가 중심에 서도록)
 
   function ambienceElement() {
     if (ambEl) return ambEl;
@@ -824,6 +831,7 @@ export const Sfx = (() => {
     return {
       playing: !!(el && !el.paused),
       volume: el ? Number(el.volume.toFixed(2)) : 0,
+      bgmScale: BGM_SCALE,
       readyState: el ? el.readyState : 0,
       birds: birdCount,
       src: el ? (el.currentSrc || el.src) : ''
@@ -833,13 +841,13 @@ export const Sfx = (() => {
   function scheduleChime() {
     clearTimeout(chimeTimer);
     chimeTimer = setTimeout(() => {
-      if (enabled && amb) { chime(0.085); scheduleChime(); }
+      if (enabled && amb) { chime(0.085 * BGM_SCALE); scheduleChime(); }
     }, 9000 + Math.random() * 11000);
   }
   function scheduleBell() {
     clearTimeout(bellTimer);
     bellTimer = setTimeout(() => {
-      if (enabled && amb) { bell(0.05); scheduleBell(); }
+      if (enabled && amb) { bell(0.05 * BGM_SCALE); scheduleBell(); }
     }, 42000 + Math.random() * 35000);
   }
 
@@ -891,7 +899,8 @@ export const Sfx = (() => {
 
   function chantTarget() {
     if (!enabled || !chant.on || chant.track === 'off') return 0;
-    return Math.max(0, Math.min(1, chant.volume)) * 0.85;
+    // v3.4.2: 배경음(BGM_SCALE 0.45)에 묻히지 않고 중심에 또렷이 서도록 출력 배율을 0.85 → 0.95 로 올림
+    return Math.max(0, Math.min(1, chant.volume)) * 0.95;
   }
 
   function chantApplyVolume(fade = true) {
@@ -976,6 +985,7 @@ export const Sfx = (() => {
     return {
       track: chant.track,
       volume: chant.volume,
+      output: Number(chantTarget().toFixed(3)),
       playing: !!(el && !el.paused),
       currentTime: el ? Number(el.currentTime.toFixed(1)) : 0,
       duration: el && isFinite(el.duration) ? Number(el.duration.toFixed(1)) : 0,

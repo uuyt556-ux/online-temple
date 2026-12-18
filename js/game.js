@@ -8,21 +8,21 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES
-} from './data.js?v=3.4.1';
+} from './data.js?v=3.4.2';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey
-} from './store.js?v=3.4.1';
-import { Sfx } from './audio.js?v=3.4.1';
-import { createMonk } from './avatar.js?v=3.4.1';
-import { createDevotees } from './devotees.js?v=3.4.1';
+} from './store.js?v=3.4.2';
+import { Sfx } from './audio.js?v=3.4.2';
+import { createMonk } from './avatar.js?v=3.4.2';
+import { createDevotees } from './devotees.js?v=3.4.2';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT
-} from './world.js?v=3.4.1';
-import { createLive } from './live.js?v=3.4.1';
+} from './world.js?v=3.4.2';
+import { createLive } from './live.js?v=3.4.2';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.4.1';
+} from './mala.js?v=3.4.2';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));

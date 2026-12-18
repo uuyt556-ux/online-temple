@@ -39,14 +39,22 @@ export function islandR(th) {
 }
 
 /* 제2대웅전 — 삼존불 (제1대웅전보다 아담하지만 웅장한 개방형 법당) */
-export const HALL2 = {
-  cx: 39, cz: -8.5, w: 19, d: 13,
-  floorY: 0.9, frontZ: -2.0, backZ: -15.0,
-  minX: 30.45, maxX: 47.55, minZ: -11.4,
-  steps: { half: 4.4, zTop: -2.0, zBottom: -0.7 },
-  ceilY: 10.6, eaveY: 9.9, apexY: 14.8,
-  columns: [[34.3, -2.25], [43.7, -2.25], [30.0, -5.35], [48.0, -5.35], [30.0, -8.5], [48.0, -8.5], [30.0, -11.65], [48.0, -11.65]]
-};
+export const HALL2 = (() => {
+  const cx = 39, cz = -8.5, platHalfX = 10.5, platHalfZ = 7.7;
+  const frontZ = -2.0;                      // 법당 마루 앞 끝
+  const platFrontZ = cz + platHalfZ;        // 기단 앞면 (z = -0.8)
+  return {
+    cx, cz, w: 19, d: 13,
+    floorY: 0.9, frontZ, backZ: -15.0,
+    minX: 30.45, maxX: 47.55, minZ: -11.4,
+    platHalfX, platHalfZ, platFrontZ,
+    // v3.4.2: 기단 앞면(z −0.8) 밖으로 0.45m×3단 석조 계단이 삐져나온다 (폭 6.4m · zBottom 0.55) — HALL3과 같은 양식
+    //   기도의 자리(최북단 z≈3.2) · 불전함(44.6, −0.15) · 석등(32.2/46.4, 0.6)과 겹치지 않는 중앙 폭 6.4m
+    steps: { half: 3.2, tread: 0.45, rise: 0.225, zBottom: platFrontZ + 1.35 },
+    ceilY: 10.6, eaveY: 9.9, apexY: 14.8,
+    columns: [[34.3, -2.25], [43.7, -2.25], [30.0, -5.35], [48.0, -5.35], [30.0, -8.5], [48.0, -8.5], [30.0, -11.65], [48.0, -11.65]]
+  };
+})();
 
 /* ── v3.4.0 확장: 산언덕 오르막 다리 · 전망대 · 제3대웅전 · 산언덕 큰 범종각 · 이벤트 스팟 ── */
 export const HILL = { cx: 91, cz: 0, Rx: 30, Rz: 22, topRx: 13, topRz: 9.5, H: 10, qP: 13 / 30 };
@@ -110,11 +118,21 @@ export const CUSHION_GRID3 = {
   y: HALL3.floorY
 };
 
-/* 산언덕 큰 범종각 — 기단·4기둥·단청 지붕·종대·당목·대형 청동 범종 */
+/* 산언덕 큰 범종각 — 기단·4기둥·단청 지붕·종대·당목·대형 청동 범종
+   v3.4.2: 종과 당목을 캐릭터 눈높이~가슴 높이로 내렸다.
+     · 종구(밑동) = 기단 위 0.74m (캐릭터 가슴~허리 사이) · 종 꼭대기 = 기단 위 3.19m
+     · 당좌(종을 치는 자리) = 기단 위 1.36m (캐릭터 눈높이 ≈ 1.27m · 머리 끝 1.52m)
+     · 피벗(종대 아래 5.75)은 그대로 두고 종만 drop 만큼 내려 늘어난 현수 사슬로 종대에 건다
+     · 당목은 종대(5.72)에서 줄 길이 4.01m 로 늘어뜨려 통나무 중심이 당좌 높이(1.75)에 오게 한다 */
 export const BELL3 = {
   x: 85.5, z: 5.4, half: 2.5, baseTop: 0.39,
   pillars: [[85.5 - 1.85, 5.4 - 1.85], [85.5 + 1.85, 5.4 - 1.85], [85.5 - 1.85, 5.4 + 1.85], [85.5 + 1.85, 5.4 + 1.85]],
-  pivotY: 5.75
+  pivotY: 5.75,
+  drop: 1.70,          // 종을 내린 거리 (종구 −2.92 → −4.62, 피벗 기준)
+  dangjwaH: 0.62,      // 당좌 높이 (종구 위) — 내려온 종에 맞춰 낮춤
+  strikerY: 5.72,      // 당목 줄을 거는 종대 들보 높이
+  strikerRope: 4.01,   // 당목 줄 길이 (종대 → 통나무 중심)
+  strikeAngle: 0.063   // 타종 때 당목이 흔들리는 최대 각도(rad) — 당좌에 닿는 거리
 };
 
 /* 이벤트 스팟 — 행운의 소원 연못(동전 던지기) · 소원 돌탑 · 용궁 해돋이 전망 포토존 */
@@ -280,10 +298,11 @@ export function groundHeightAt(x, z) {
   if (x >= BRIDGE.x0 && x <= BRIDGE.x1 && Math.abs(z - BRIDGE.z) <= BRIDGE.outerHalf + 0.05) {
     return bridgeHeightAt(x);
   }
-  // 제2대웅전 계단 · 마루
-  if (x >= HALL2.cx - HALL2.steps.half && x <= HALL2.cx + HALL2.steps.half && z >= HALL2.steps.zTop && z <= HALL2.steps.zBottom) {
-    const t = (HALL2.steps.zBottom - z) / (HALL2.steps.zBottom - HALL2.steps.zTop);
-    return HALL2.floorY * Math.max(0, Math.min(1, t));
+  // 제2대웅전 계단 · 마루 (v3.4.2: 기단 앞면 밖으로 삐져나온 3단 석조 계단 — HALL3과 같은 단면 높이)
+  if (x >= HALL2.cx - HALL2.steps.half && x <= HALL2.cx + HALL2.steps.half && z > HALL2.frontZ && z <= HALL2.steps.zBottom + 1e-6) {
+    if (z <= HALL2.platFrontZ) return HALL2.floorY;                        // 기단 앞뜰 (마루 높이)
+    const k = Math.min(3, Math.ceil((z - HALL2.platFrontZ) / HALL2.steps.tread - 1e-6));
+    return HALL2.floorY - HALL2.steps.rise * k;                            // 1단 0.675 · 2단 0.45 · 3단 0.225
   }
   if (x >= HALL2.minX - 0.15 && x <= HALL2.maxX + 0.15 && z >= HALL2.backZ && z <= HALL2.frontZ) {
     return HALL2.floorY + (onCushionAt(x, z) ? CUSHION_TOP_OFFSET : 0);
@@ -402,8 +421,8 @@ export function canStand(x, z) {
       }
       return true;
     }
-    // 제2대웅전 계단
-    if (x >= H2.cx - H2.steps.half && x <= H2.cx + H2.steps.half && z >= H2.frontZ && z <= H2.steps.zBottom + 0.02) return true;
+    // 제2대웅전 계단 (기단 앞뜰 + 기단 앞면 밖으로 삐져나온 3단 석조 계단 — v3.4.2)
+    if (x >= H2.cx - H2.steps.half && x <= H2.cx + H2.steps.half && z >= H2.frontZ && z <= H2.steps.zBottom + 0.05) return true;
     // 다리에서 섬으로 내려서는 자리
     if (x <= 27.0 && z >= BR.z - BR.half && z <= BR.z + BR.half) {
       const r0 = Math.hypot(x - ISLAND.cx, z - ISLAND.cz), th0 = Math.atan2(z - ISLAND.cz, x - ISLAND.cx);
@@ -3499,10 +3518,16 @@ export function createWorld(THREE, renderer) {
     floor2.position.set(cx, 0.868, cz); floor2.receiveShadow = true; hall2.add(floor2);
     const stepMat2 = new THREE.MeshStandardMaterial({ map: texStone.clone(), roughness: 0.95, color: 0xd8d2c2 });
     stepMat2.map.wrapS = stepMat2.map.wrapT = THREE.RepeatWrapping; stepMat2.map.repeat.set(3, 0.4); stepMat2.map.needsUpdate = true;
+    // 계단 3단 (정면) — v3.4.2: 기단 앞면(z −0.8) 밖으로 폭 6.4m × 깊이 1.35m 돌출 (HALL3과 같은 양식)
+    const stepW2 = H2.steps.half * 2, stepD2 = H2.steps.tread, front2 = H2.platFrontZ;
     makeInst(UNIT_BOX, stepMat2, [
-      { p: [cx, 0.675 / 2, -1.79], s: [8.8, 0.675, 0.42] },
-      { p: [cx, 0.45 / 2, -1.37], s: [8.8, 0.45, 0.42] },
-      { p: [cx, 0.225 / 2, -0.95], s: [8.8, 0.225, 0.42] }
+      { p: [cx, 0.675 / 2, front2 + stepD2 * 0.5], s: [stepW2, 0.675, stepD2] },
+      { p: [cx, 0.45 / 2, front2 + stepD2 * 1.5], s: [stepW2, 0.45, stepD2] },
+      { p: [cx, 0.225 / 2, front2 + stepD2 * 2.5], s: [stepW2, 0.225, stepD2] },
+      // 단 끝선 돌눈금 띠 (시각적 단 구분)
+      { p: [cx, 0.675 - 0.02, front2 + stepD2 - 0.05], s: [stepW2, 0.045, 0.09] },
+      { p: [cx, 0.45 - 0.02, front2 + stepD2 * 2 - 0.05], s: [stepW2, 0.045, 0.09] },
+      { p: [cx, 0.225 - 0.02, front2 + stepD2 * 3 - 0.05], s: [stepW2, 0.045, 0.09] }
     ], hall2);
 
     // 기둥 12개 (인스턴스 4콜)
@@ -4156,62 +4181,78 @@ export function createWorld(THREE, renderer) {
       const plqB = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.58, 0.1), pmB); plqB.position.set(-2.08, 5.58, 0); plqB.rotation.y = -Math.PI / 2; bellPav3.add(plqB);
     }
 
-    // ── 대형 청동 범종 (피벗 = 종대 아래) ──
+    // ── 대형 청동 범종 (피벗 = 종대 아래) — v3.4.2: 캐릭터 눈높이로 내려 당목과 함께 진짜 종을 치는 느낌 ──
     const pivot = new THREE.Group();
     pivot.position.set(0, BELL3.pivotY, 0);
     bellPav3.add(pivot);
     bigBellState.pivot = pivot;
-    const chainB = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 8), M.woodDark); chainB.position.y = -0.16; pivot.add(chainB);
-    const yong = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 8, 20, Math.PI), M.bronze); yong.position.y = -0.36; pivot.add(yong);
-    const eumtong = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.bronze); eumtong.position.set(0, -0.14, 0.26); eumtong.rotation.x = 0.35; pivot.add(eumtong);
+    const bellDrop = BELL3.drop;
+    const bellBaseY = -2.92 - bellDrop;            // 종구(밑동) 높이 (피벗 기준)
+    const hangerLen = 0.36 + bellDrop;             // 종대 → 종 꼭지까지 늘어난 현수 사슬 길이
+    const chainB = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, hangerLen, 8), M.woodDark);
+    chainB.position.y = -hangerLen / 2 + 0.01; pivot.add(chainB);
+    // 쇠사슬 고리 장식 — 늘어난 현수 사슬을 따라 엇갈려 달아 공중에 뜨지 않게 한다
+    for (let i = 0; i < 6; i++) {
+      const link = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.028, 6, 12), M.goldDark);
+      link.rotation.y = i % 2 ? Math.PI / 2 : 0;
+      link.position.y = -0.16 - (hangerLen - 0.34) * (i / 5);
+      pivot.add(link);
+    }
+    const yong = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 8, 20, Math.PI), M.bronze); yong.position.y = bellBaseY + 2.56; pivot.add(yong);
+    const eumtong = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.42, 8), M.bronze); eumtong.position.set(0, bellBaseY + 2.78, 0.26); eumtong.rotation.x = 0.35; pivot.add(eumtong);
     // 종신 (라테 곡선 · 큰 종)
     const profB = [
       [0.03, 0.0], [0.92, 0.0], [0.99, 0.14], [0.96, 0.42], [0.92, 0.95],
       [0.86, 1.5], [0.77, 1.95], [0.6, 2.22], [0.38, 2.36], [0.2, 2.42], [0.03, 2.45]
     ].map(([r, y]) => new THREE.Vector2(r, y));
     const bellBody = new THREE.Mesh(new THREE.LatheGeometry(profB, 28), M.bronze);
-    bellBody.position.y = -2.92; bellBody.castShadow = true; pivot.add(bellBody);
+    bellBody.position.y = bellBaseY; bellBody.castShadow = true; pivot.add(bellBody);
     // 금빛 띠 (종구·종복)
     [[0.945, 0.14], [0.935, 0.44], [0.66, 2.08]].forEach(([rr, yy]) => {
       const band = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.035, 8, 36), M.goldDark);
-      band.rotation.x = Math.PI / 2; band.position.y = -2.92 + yy; pivot.add(band);
+      band.rotation.x = Math.PI / 2; band.position.y = bellBaseY + yy; pivot.add(band);
     });
     // 종복 돌기 문양 (인스턴스 1콜) — 24기
     const bosses = [];
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
-      bosses.push({ p: [Math.cos(a) * 0.855, -2.92 + 1.22, Math.sin(a) * 0.855], s: 0.085 });
+      bosses.push({ p: [Math.cos(a) * 0.855, bellBaseY + 1.22, Math.sin(a) * 0.855], s: 0.085 });
     }
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2 + 0.2;
-      bosses.push({ p: [Math.cos(a) * 0.80, -2.92 + 1.72, Math.sin(a) * 0.80], s: 0.08 });
+      bosses.push({ p: [Math.cos(a) * 0.80, bellBaseY + 1.72, Math.sin(a) * 0.80], s: 0.08 });
     }
     makeInst(UNIT_SPH, M.goldDark, bosses, pivot);
-    // 당좌 (서쪽 · 당목이 닿는 둥근 문양 자리)
+    // 당좌 (서쪽 · 당목이 닿는 둥근 문양 자리) — v3.4.2: 내려온 종의 캐릭터 눈높이에 맞춰 종구 위 0.62m 로 낮춤
+    const dangjwaY = bellBaseY + BELL3.dangjwaH;
     const dangjwa = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.75, roughness: 0.35, emissive: 0x3a2606, emissiveIntensity: 0.3, side: THREE.DoubleSide }));
-    dangjwa.position.set(-0.905, -2.92 + 1.12, 0); dangjwa.rotation.y = -Math.PI / 2; pivot.add(dangjwa);
-    const dangjwaRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 26), M.goldDark); dangjwaRing.position.set(-0.905, -2.92 + 1.12, 0); dangjwaRing.rotation.y = Math.PI / 2; pivot.add(dangjwaRing);
-    // 터치 판정 (큰 종)
-    const hitB = new THREE.Mesh(new THREE.SphereGeometry(1.35, 10, 8), lanternHitMat);
-    hitB.position.y = -1.6; hitB.userData = { kind: 'bell3', id: 'bell3' };
+    dangjwa.position.set(-0.94, dangjwaY, 0); dangjwa.rotation.y = -Math.PI / 2; pivot.add(dangjwa);
+    const dangjwaRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 26), M.goldDark); dangjwaRing.position.set(-0.94, dangjwaY, 0); dangjwaRing.rotation.y = Math.PI / 2; pivot.add(dangjwaRing);
+    // 터치 판정 (큰 종) — 충돌 반경도 내려온 종 위치에 맞춘다
+    const hitB = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), lanternHitMat);
+    hitB.position.y = bellBaseY + 1.225; hitB.userData = { kind: 'bell3', id: 'bell3' };
     pivot.add(hitB); hitMeshes.push(hitB);
 
-    // ── 당목 (종을 치는 통나무 · 줄에 매달려 흔들린다) ──
+    // ── 당목 (종을 치는 통나무 · 줄에 매달려 흔들린다) — v3.4.2: 내려온 종의 당좌 높이에 맞춰 줄을 길게 늘였다 ──
+    const ropeLen = BELL3.strikerRope;
+    // 당목 걸이 나무 (종대 들보에 건너질러 두 줄을 건다)
+    const hangerBar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 1.5), M.woodDark);
+    hangerBar.position.set(-1.35, 5.79, 0); bellPav3.add(hangerBar);
     const striker = new THREE.Group();
-    striker.position.set(-1.85, 5.95, 0);
+    striker.position.set(-1.85, BELL3.strikerY, 0);
     bellPav3.add(striker);
     bigBellState.striker = striker;
     const ropeMat3 = new THREE.MeshStandardMaterial({ color: 0x6b5535, roughness: 0.9 });
     [-0.55, 0.55].forEach((rz) => {
-      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.3, 6), ropeMat3);
-      rope.position.set(0.5, -1.15, rz); striker.add(rope);
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, ropeLen, 6), ropeMat3);
+      rope.position.set(0.5, -ropeLen / 2, rz); striker.add(rope);
     });
     const logMat3 = new THREE.MeshStandardMaterial({ color: 0x7b4a24, roughness: 0.75 });
     const log = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 2.3, 12), logMat3);
-    log.rotation.x = Math.PI / 2; log.position.set(0.5, -2.3, 0); log.castShadow = true; striker.add(log);
+    log.rotation.x = Math.PI / 2; log.position.set(0.5, -ropeLen, 0); log.castShadow = true; striker.add(log);
     [[-0.9], [0.9]].forEach(([lz]) => {
       const bandL = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.03, 6, 16), M.goldDark);
-      bandL.position.set(0.5, -2.3, lz); striker.add(bandL);
+      bandL.position.set(0.5, -ropeLen, lz); striker.add(bandL);
     });
   }
 
@@ -5162,21 +5203,22 @@ export function createWorld(THREE, renderer) {
       bellPivot.rotation.x *= 0.9; bellPivot.rotation.z *= 0.9;
     }
 
-    // 산언덕 큰 범종 — 당목 스윙 + 종 흔들림 (v3.4.0)
+    // 산언덕 큰 범종 — 당목 스윙 + 종 흔들림 (v3.4.0 · v3.4.2 내려온 종·당목에 맞춰 각도 조율)
     if (bigBellT < 8) {
       bigBellT += dt;
       const t = bigBellT;
       const st = bigBellState.striker, pv = bigBellState.pivot;
+      const A = BELL3.strikeAngle;
       if (st) {
         // 0~0.2s: 앞으로 가속해 종을 침 → 이후 감쇄 왕복
-        const th = t < 0.2 ? 0.17 * Math.pow(t / 0.2, 2) : 0.17 * Math.exp(-(t - 0.2) * 2.4) * Math.cos((t - 0.2) * 8.0);
-        st.rotation.z = Math.max(-0.04, th);
+        const th = t < 0.2 ? A * Math.pow(t / 0.2, 2) : A * Math.exp(-(t - 0.2) * 2.4) * Math.cos((t - 0.2) * 8.0);
+        st.rotation.z = Math.max(-A * 0.25, th);
       }
       if (pv) {
         const tau = t - 0.2;
         if (tau > 0) {
-          pv.rotation.z = 0.06 * Math.exp(-tau * 0.75) * Math.sin(tau * 5.2);
-          pv.rotation.x = 0.018 * Math.exp(-tau * 0.9) * Math.sin(tau * 4.1 + 0.5);
+          pv.rotation.z = 0.045 * Math.exp(-tau * 0.75) * Math.sin(tau * 5.2);
+          pv.rotation.x = 0.014 * Math.exp(-tau * 0.9) * Math.sin(tau * 4.1 + 0.5);
         }
       }
     } else if (bigBellState.striker) {
