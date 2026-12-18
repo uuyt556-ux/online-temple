@@ -5,7 +5,7 @@
    좌석(방석 슬롯) · 아바타 · 상태를 분리해 두었다.
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.2.5';
+import { createDevotee } from './avatar.js?v=3.3.0';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -15,7 +15,8 @@ const WALK_PATHS = [
   { y: 0, points: [[-6.6, 9.4], [6.6, 9.4], [6.6, 1.4], [-6.6, 1.4]] },          // 마당 한 바퀴
   { y: 0, points: [[-4.2, 11.6], [-1.0, 8.0], [3.6, 10.6], [7.0, 6.2]] },          // 마당 사선
   { y: 0.9, points: [[0, -6.5], [-0.9, -10.0], [0.6, -14.2], [0, -9.0]] },          // 법당 중앙 통로
-  { y: 0, points: [[0, 16.4], [0, 6.0], [1.6, 3.0], [-1.4, 8.4]] }                 // 산책로 → 마당
+  { y: 0, points: [[0, 16.4], [0, 6.0], [1.6, 3.0], [-1.4, 8.4]] },                 // 산책로 → 마당
+  { y: 0, points: [[24.6, 1.5], [28.0, 2.3], [30.0, 4.0], [30.5, 6.5], [33.0, 7.4], [30.0, 4.6], [27.0, 2.8]] } // 섬 광장 → 제2대웅전 앞
 ];
 
 /**
@@ -73,7 +74,7 @@ export function createDevotees(THREE, world, opts = {}) {
       person.tempo = rand(0.85, 1.15);
       if (world.cushions.occupy) world.cushions.occupy(slot.id, { kind: 'ai', name });
     } else {
-      const path = WALK_PATHS[(i - seatIndexes.length + walkerCount) % WALK_PATHS.length];
+      const path = WALK_PATHS[(i - seatIndexes.length + walkerCount) % (WALK_PATHS.length - 1)];
       person.kind = 'walk';
       person.path = path;
       person.wp = Math.floor(rand(0, path.points.length));
@@ -152,6 +153,35 @@ export function createDevotees(THREE, world, opts = {}) {
     person.phase += dt * person.speed * 6.2;
     person.walkAmt += (1 - person.walkAmt) * Math.min(1, dt * 6);
     return { kneel: 0, fold: 0, hapj: 0, extend: 0, walkPhase: person.phase, walkAmt: person.walkAmt, time };
+  }
+
+  /* ── v3.3.0: 제2대웅전(삼존불) 방석 도반 4명 + 섬 광장 산책 도반 1명 ── */
+  {
+    const seat2 = cushions.filter((c) => c.id.startsWith('cushion2'));
+    [1, 6, 10, 13].forEach((idx) => {
+      const slot = seat2[idx];
+      if (!slot) return;
+      const name = nextName();
+      const gender = list.length % 2 === 0 ? 'male' : 'female';
+      const dev = createDevotee(THREE, { gender });
+      const person = { name, gender, obj: dev, kind: 'seated', state: 'idle', t: 0, seat: slot, group: dev.group };
+      dev.group.position.set(slot.x, slot.y + 0.1425, slot.z);
+      dev.group.rotation.y = Math.PI;          // 삼존불(-Z)을 바라보고 앉는다
+      person.cycle = rand(12, 20); person.t = rand(0, person.cycle); person.tempo = rand(0.85, 1.15);
+      if (world.cushions.occupy) world.cushions.occupy(slot.id, { kind: 'ai', name });
+      list.push(person);
+      root.add(dev.group);
+    });
+    const path2 = WALK_PATHS[WALK_PATHS.length - 1];
+    const name = nextName();
+    const dev = createDevotee(THREE, { gender: list.length % 2 === 0 ? 'male' : 'female' });
+    const person = {
+      name, gender: dev.gender, obj: dev, kind: 'walk', state: 'idle', t: 0, path: path2, wp: 0,
+      group: dev.group, speed: rand(0.55, 0.85), pause: rand(0, 2), phase: rand(0, Math.PI * 2), walkAmt: 0, rot: 0
+    };
+    dev.group.position.set(path2.points[0][0], 0, path2.points[0][1]);
+    list.push(person);
+    root.add(dev.group);
   }
 
   list.forEach((p) => { p.phase0 = rand(0, Math.PI * 2); });

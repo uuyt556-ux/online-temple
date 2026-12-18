@@ -8,18 +8,18 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.2.5';
+} from './data.js?v=3.3.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.2.5';
-import { Sfx } from './audio.js?v=3.2.5';
-import { createMonk } from './avatar.js?v=3.2.5';
-import { createDevotees } from './devotees.js?v=3.2.5';
-import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.2.5';
-import { createLive } from './live.js?v=3.2.5';
+} from './store.js?v=3.3.0';
+import { Sfx } from './audio.js?v=3.3.0';
+import { createMonk } from './avatar.js?v=3.3.0';
+import { createDevotees } from './devotees.js?v=3.3.0';
+import { createWorld, MAP, canStand, groundHeightAt, hallAt } from './world.js?v=3.3.0';
+import { createLive } from './live.js?v=3.3.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.2.5';
+} from './mala.js?v=3.3.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -90,6 +90,8 @@ const __temple = {
   donate: () => placeDonation(),
   counts: () => (world ? world.counts() : null),
   teleport: (x, z) => { if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
+  travelTo: (key) => travelTo(key),
+  hallAt: (x, z) => hallAt(x, z),
   setCam: (yaw, pitch, dist) => { if (yaw != null) cam.yaw = yaw; if (pitch != null) cam.pitch = pitch; if (dist != null) cam.dist = dist; },
   frame: 0
 };
@@ -166,6 +168,42 @@ function resetInput() {
   const knob = $('#joyKnob'); if (knob) knob.style.transform = 'translate(0,0)';
   $('#joy') && $('#joy').classList.remove('is-active');
   joyPid = null;
+}
+
+/* ───────────── 빠른 이동 (제1대웅전 ↔ 다리 ↔ 제2대웅전 ↔ 부처님 입상) ───────────── */
+const TRAVEL_SPOTS = {
+  hall1: { x: 0, z: 4.2, yaw: 0.28, pitch: 0.3, dist: 10.4, rot: Math.PI, name: '제1대웅전 앞마당' },
+  bridge: { x: 18.9, z: 1.5, yaw: 0, pitch: 0.24, dist: 11.0, rot: Math.PI / 2, name: '전통 아치 다리' },
+  hall2: { x: 39, z: 2.0, yaw: 0, pitch: 0.22, dist: 11.6, rot: Math.PI, name: '제2대웅전 삼존불' },
+  statue: { x: 38.2, z: 6.2, yaw: -2.08, pitch: 0.2, dist: 10.5, rot: 1.05, name: '부처님 입상 광장' }
+};
+let travelBusy = false;
+
+function travelTo(key) {
+  const s = TRAVEL_SPOTS[key];
+  if (!s || !introDone || travelBusy) return false;
+  if (monk && monk.busy) stopBow();
+  travelBusy = true;
+  const fade = $('#fade');
+  if (fade) fade.classList.add('is-on');
+  const menu = $('#travelMenu'); if (menu) menu.hidden = true;
+  const tg = $('#btnTravel'); if (tg) tg.setAttribute('aria-expanded', 'false');
+  setTimeout(() => {
+    player.x = s.x; player.z = s.z; player.y = groundHeightAt(s.x, s.z); player.rot = s.rot; player.speed = 0;
+    cam.yaw = s.yaw; cam.pitch = s.pitch; cam.dist = s.dist; cam.curDist = s.dist;
+    cam.target.set(player.x, player.y + 1.45, player.z);
+    if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+    updateCamera(0.016, true);
+    __temple.lastTravel = key;
+    setTimeout(() => {
+      if (fade) fade.classList.remove('is-on');
+      travelBusy = false;
+      toast(`${s.name}으로 이동했습니다`, 1600);
+    }, 130);
+  }, 190);
+  try { Sfx.uiClick(); } catch (e) { /* 무시 */ }
+  vibrate(10);
+  return true;
 }
 
 /* ───────────── HUD ───────────── */
@@ -305,7 +343,7 @@ function doBow() {
 
   // 대응전 안이면 가장 가까운 빈 방석에 자리를 잡고 불상 쪽(-Z)을 바라본다
   let onCushion = false;
-  if (player.z < -4.6 && world && world.cushions) {
+  if (hallAt(player.x, player.z) > 0 && world && world.cushions) {
     const seat = nearestCushion(4.0) || world.cushions.at(player.x, player.z, 0.62);
     if (seat) {
       if (seat.occupied && seat.occupied.kind !== 'player') {
@@ -592,7 +630,7 @@ function openPay(kind) {
   } else if (kind === 'donate') {
     $('#payTitle').textContent = '불전 올리기';
     $('#payTypeLabel').textContent = '불전 · 시주';
-    $('#payTypeSub').textContent = `${num(donateValue)}원 · 대응전 불전함에 올림`;
+    $('#payTypeSub').textContent = `${num(donateValue)}원 · 불전함에 올림`;
     $('#payThumb').textContent = '💰';
     $('#payTest').textContent = '테스트로 올리기';
     const price = document.querySelector('.pay-price');
@@ -793,7 +831,7 @@ function placeDonation() {
   addMerit(donationMerit(donateValue));
   award('donate');
   save();
-  if (world && world.donation) world.donation.burst();
+  if (world && world.donation) world.donation.burst(player.x, player.z);
   boost = 1;
   if (wishEl) wishEl.value = '';
   closeModal('donateModal');
@@ -1281,7 +1319,9 @@ function nextFrame() {
 const _tmpTarget = new THREE.Vector3();
 function updateCamera(dt, snap) {
   if (!camera) return;
-  const inside = player.z < -4.55;
+  const inside1 = player.x < 20 && player.z < -4.55;
+  const inside2 = hallAt(player.x, player.z) === 2;
+  const inside = inside1 || inside2;
   const maxDist = inside ? 13.2 : 12.0;
   const minDist = inside ? 3.0 : 3.4;
   if (cam.dist < minDist) cam.dist = minDist;
@@ -1299,14 +1339,19 @@ function updateCamera(dt, snap) {
   let cy = cam.target.y + sp * cam.curDist;
   let cz = cam.target.z + Math.cos(cam.yaw) * cp * cam.curDist;
 
-  if (inside) {
+  if (inside1) {
     cx = clamp(cx, -10.3, 10.3);
     cz = clamp(cz, -20.2, 40);
     cy = clamp(cy, 2.3, 10.9);
+  } else if (inside2) {
+    cx = clamp(cx, 31.2, 46.8);
+    cz = clamp(cz, -14.3, 60);
+    cy = clamp(cy, 2.3, 9.4);
   } else {
     const g = groundHeightAt(cx, cz);
     if (cy < g + 0.55) cy = g + 0.55;
     if (cz < -4.55 && Math.abs(cx) < 11.8) cy = Math.min(cy, 10.9);
+    if (cx > 28.6 && cx < 49.4 && cz > -16.2 && cz < -0.8) cy = Math.min(cy, 9.4);
   }
   camera.position.set(cx, cy, cz);
   camera.lookAt(cam.target);
@@ -1370,9 +1415,10 @@ function updatePrompt() {
   if (!el) return;
   if (!introDone || isModalOpen() || MENU_OPEN) { el.hidden = true; promptAction = null; return; }
   let text = null;
-  if (player.z < -4.6) {
-    const dp = world && world.donation ? world.donation.pos : null;
-    if (dp && Math.hypot(player.x - dp.x, player.z - dp.z) < 2.5) {
+  const hNow = hallAt(player.x, player.z);
+  if (hNow === 1) {
+    const dp = world && world.donation ? world.donation.nearest(player.x, player.z, 2.5) : null;
+    if (dp) {
       text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
       promptAction = openDonateModal;
     } else if (player.z < -8.0) {
@@ -1382,9 +1428,15 @@ function updatePrompt() {
       text = '\u{1F3EE} 법당 천장 · 소원 연등 달기 (3,000원)';
       promptAction = openLanternModal;
     }
-  } else if (Math.hypot(player.x - MAP.bellPos.x, player.z - MAP.bellPos.z) < 4.0) {
-    text = '\u{1F514} 범종 울리기';
-    promptAction = ringBellByUser;
+  } else {
+    const dnOut = world && world.donation ? world.donation.nearest(player.x, player.z, 2.6) : null;
+    if (dnOut) {
+      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
+      promptAction = openDonateModal;
+    } else if (hNow !== 2 && Math.hypot(player.x - MAP.bellPos.x, player.z - MAP.bellPos.z) < 4.0) {
+      text = '\u{1F514} 범종 울리기';
+      promptAction = ringBellByUser;
+    }
   }
   if (text) {
     if (el.textContent !== text) el.textContent = text;
@@ -1469,7 +1521,7 @@ function bindStageControls() {
     }
     if (dragId === e.pointerId && isModalOpen() === false) {
       cam.yaw -= dx * 0.0056;
-      cam.pitch = clamp(cam.pitch - dy * 0.0042, 0.13, 1.12);
+      cam.pitch = clamp(cam.pitch - dy * 0.0042, -0.3, 1.12);
     }
   });
 
@@ -1565,6 +1617,17 @@ function bindUI() {
 
   on('#btnHapjang', doHapjang);
   on('#btnBow', doBow);
+  on('#btnTravel', () => {
+    const menu = $('#travelMenu');
+    const tg = $('#btnTravel');
+    if (!menu) return;
+    menu.hidden = !menu.hidden;
+    if (tg) tg.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+    Sfx.uiClick();
+  });
+  $$('#travelMenu [data-tp]').forEach((b) => {
+    b.addEventListener('click', () => travelTo(b.dataset.tp));
+  });
   on('#btnMala', () => { Sfx.wake(); openMala(); });
   on('#btnLantern', () => { Sfx.wake(); openLanternModal(); });
   on('#btnCandle', () => { Sfx.wake(); openCandleModal(); });
