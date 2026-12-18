@@ -42,11 +42,13 @@ export function createFigure(THREE, opts = {}) {
     robeLight: new THREE.MeshStandardMaterial({ color: C.robeLight, roughness: 0.88 }),
     sash: new THREE.MeshStandardMaterial({ color: C.sash, roughness: 0.7, emissive: C.sashDark, emissiveIntensity: 0.16 }),
     belt: new THREE.MeshStandardMaterial({ color: C.belt, roughness: 0.75 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0xf7cfa8, roughness: 0.72 }),
-    cheek: new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0xff9f9f : 0xffa79c, roughness: 0.8, transparent: true, opacity: gender === 'female' ? 0.8 : 0.62 }),
+    skin: new THREE.MeshStandardMaterial({ color: 0xfbd2ab, roughness: 0.7, emissive: 0x3a1c0e, emissiveIntensity: 0.16 }),
+    skinNose: new THREE.MeshStandardMaterial({ color: 0xf3b991, roughness: 0.75, emissive: 0x3a1c0e, emissiveIntensity: 0.12 }),
+    cheek: new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0xff9a94 : 0xff9f92, roughness: 0.85, transparent: true, opacity: gender === 'female' ? 0.72 : 0.5, depthWrite: false }),
+    brow: new THREE.MeshStandardMaterial({ color: 0x4b3527, roughness: 0.8 }),
     hair: new THREE.MeshStandardMaterial({ color: C.hair, roughness: 0.85 }),
-    eye: new THREE.MeshStandardMaterial({ color: 0x211c19, roughness: 0.35 }),
-    mouth: new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0xc4565f : 0x8a3a30, roughness: 0.7 }),
+    eye: new THREE.MeshStandardMaterial({ color: 0x2c211b, roughness: 0.3 }),
+    mouth: new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0xc85c63 : 0x9a473a, roughness: 0.72 }),
     shoe: new THREE.MeshStandardMaterial({ color: C.shoe, roughness: 0.85 }),
     gold: new THREE.MeshStandardMaterial({ color: C.accent, roughness: 0.32, metalness: 0.55, emissive: 0x6a4408, emissiveIntensity: 0.35 }),
     beads: new THREE.MeshStandardMaterial({ color: 0x6b3f1d, roughness: 0.6 })
@@ -135,25 +137,38 @@ export function createFigure(THREE, opts = {}) {
   head.position.set(0, 0.58, 0);
   body.add(head);
 
-  add(head, new THREE.CylinderGeometry(0.095, 0.11, 0.12, low ? 8 : 12), mat.skin, 0, 0.0, 0);
-  const headBall = add(head, new THREE.SphereGeometry(0.26, low ? 16 : 26, low ? 12 : 20), mat.skin, 0, 0.22, 0);
-  headBall.scale.set(1, 1.02, 0.96);
+  const HEAD_Y = 0.22;
+  const SK_X = 0.26, SK_Y = 0.265, SK_Z = 0.25;     // 얼굴(타원체) 반지름
+  // 얼굴 표면 위의 z — 이목구비를 피부 표면에 딱 맞춰 얹는다
+  const faceZ = (x, y) => SK_Z * Math.sqrt(Math.max(0, 1 - (x / SK_X) ** 2 - ((y - HEAD_Y) / SK_Y) ** 2));
 
+  add(head, new THREE.CylinderGeometry(0.095, 0.11, 0.12, low ? 8 : 12), mat.skin, 0, 0.0, 0);
+  const headBall = add(head, new THREE.SphereGeometry(0.26, low ? 16 : 26, low ? 12 : 20), mat.skin, 0, HEAD_Y, 0);
+  headBall.scale.set(1, SK_Y / SK_X, SK_Z / SK_X);
+
+  /* 머리카락 — 뒤로 젖힌 캡이라 이마·눈·볼을 절대 가리지 않는다.
+     (앞머리선: 이마 위 y≈0.35 · 뒷머리: 목덜미까지) */
   if (gender === 'male') {
-    // 동자승 — 짧게 깎은 머리
-    const hairGeo = new THREE.SphereGeometry(0.268, low ? 16 : 26, low ? 10 : 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
-    const hairCap = add(head, hairGeo, mat.hair, 0, 0.22, -0.005);
-    hairCap.rotation.x = 0.42;
+    // 동자승 — 단정한 짧은 머리 (앞머리선이 눈썹 위로 올라가 얼굴이 온전히 드러난다)
+    const hairCap = add(head, new THREE.SphereGeometry(0.268, low ? 14 : 28, low ? 10 : 18, 0, Math.PI * 2, 0, 1.6), mat.hair, 0, HEAD_Y, -0.004);
+    hairCap.rotation.x = -0.62;
+    // 귀 위 옆머리 — 얼굴 앞쪽으로 나오지 않게 뒤쪽에만 붙인다
+    const sideGeo = new THREE.SphereGeometry(0.085, low ? 8 : 12, low ? 6 : 8);
+    [1, -1].forEach((sx) => {
+      const s = add(head, sideGeo, mat.hair, sx * 0.205, 0.245, -0.075);
+      s.scale.set(0.5, 0.95, 1.2);
+    });
   } else {
-    // 단정한 쪽진 머리 — 앞머리 · 쪽머리 · 비녀
-    const hairCap = add(head, new THREE.SphereGeometry(0.272, low ? 16 : 26, low ? 12 : 18, 0, Math.PI * 2, 0, Math.PI * 0.66), mat.hair, 0, 0.215, -0.008);
-    hairCap.rotation.x = 0.16;
-    const fringe = add(head, new THREE.SphereGeometry(0.2, low ? 12 : 18, low ? 8 : 12), mat.hair, 0, 0.36, 0.08);
-    fringe.scale.set(1.12, 0.52, 0.9);
-    const fringeL = add(head, new THREE.SphereGeometry(0.11, low ? 8 : 12, low ? 6 : 10), mat.hair, 0.2, 0.28, 0.14);
-    fringeL.scale.set(0.6, 0.75, 0.6);
-    const fringeR = add(head, new THREE.SphereGeometry(0.11, low ? 8 : 12, low ? 6 : 10), mat.hair, -0.2, 0.28, 0.14);
-    fringeR.scale.set(0.6, 0.75, 0.6);
+    // 단아한 쪽머리 — 이마 위로 올린 앞머리선 + 갈라진 앞머리 + 옆머리 + 쪽머리 + 비녀
+    const hairCap = add(head, new THREE.SphereGeometry(0.272, low ? 14 : 28, low ? 10 : 18, 0, Math.PI * 2, 0, 1.62), mat.hair, 0, HEAD_Y, -0.006);
+    hairCap.rotation.x = -0.52;
+    // 앞머리 — 이마 위쪽에만 얇게 얹어 눈썹을 가리지 않는다 (가운데가 살짝 갈라진 온화한 앞머리)
+    const fringeGeo = new THREE.SphereGeometry(0.1, low ? 8 : 14, low ? 6 : 10);
+    [1, -1].forEach((sx) => {
+      const f = add(head, fringeGeo, mat.hair, sx * 0.108, 0.368, 0.16);
+      f.scale.set(0.95, 0.56, 0.62);
+      f.rotation.z = sx * -0.3;
+    });
     // 쪽머리 (뒤통수)
     const bun = add(head, new THREE.SphereGeometry(0.115, low ? 10 : 16, low ? 8 : 12), mat.hair, 0, 0.2, -0.26);
     bun.scale.set(1.12, 1, 0.86);
@@ -161,10 +176,10 @@ export function createFigure(THREE, opts = {}) {
     const pin = add(head, new THREE.CylinderGeometry(0.011, 0.011, 0.28, 6), mat.gold, 0, 0.215, -0.27);
     pin.rotation.z = Math.PI / 2;
     pin.rotation.y = 0.18;
-    const pinTip = add(head, new THREE.SphereGeometry(0.026, 8, 6), mat.gold, 0.15, 0.215, -0.265);
-    // 귀밑머리
+    add(head, new THREE.SphereGeometry(0.026, 8, 6), mat.gold, 0.15, 0.215, -0.265);
+    // 귀밑머리 — 볼 옆을 따라 단정하게
     [1, -1].forEach((sx) => {
-      const lock = add(head, new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), mat.hair, sx * 0.235, 0.11, 0.06);
+      const lock = add(head, new THREE.CapsuleGeometry(0.042, 0.16, 4, 8), mat.hair, sx * 0.238, 0.11, 0.045);
       lock.rotation.z = sx * 0.16;
     });
   }
@@ -174,33 +189,52 @@ export function createFigure(THREE, opts = {}) {
   const earL = add(head, earGeo, mat.skin, 0.252, 0.2, 0); earL.scale.set(0.55, 1, 0.8);
   const earR = add(head, earGeo, mat.skin, -0.252, 0.2, 0); earR.scale.set(0.55, 1, 0.8);
 
-  // 눈
-  const eyeR0 = gender === 'female' ? 0.035 : 0.032;
-  const eyeGeo = new THREE.SphereGeometry(eyeR0, low ? 8 : 12, low ? 6 : 10);
-  const eyeL = add(head, eyeGeo, mat.eye, 0.095, 0.235, 0.232); eyeL.scale.set(1, gender === 'female' ? 1.4 : 1.25, 0.5);
-  const eyeRr = add(head, eyeGeo, mat.eye, -0.095, 0.235, 0.232); eyeRr.scale.set(1, gender === 'female' ? 1.4 : 1.25, 0.5);
-  if (!low) {
-    const glintGeo = new THREE.SphereGeometry(0.011, 8, 6);
-    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    add(head, glintGeo, glintMat, 0.103, 0.25, 0.246);
-    add(head, glintGeo, glintMat, -0.087, 0.25, 0.246);
-  }
+  // 눈 — 맑고 부드러운 눈매 (바깥쪽이 살짝 올라간 온화한 반달형)
+  const eyeY = 0.232, eyeX = 0.094;
+  const eyeR = gender === 'female' ? 0.034 : 0.031;
+  const eyeGeo = new THREE.SphereGeometry(eyeR, low ? 8 : 14, low ? 6 : 12);
+  const glintGeo = new THREE.SphereGeometry(0.0105, 8, 6);
+  const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  [1, -1].forEach((sx) => {
+    const ex = sx * eyeX;
+    const ez = faceZ(ex, eyeY) - 0.002;
+    const eye = add(head, eyeGeo, mat.eye, ex, eyeY, ez);
+    eye.scale.set(1.1, gender === 'female' ? 1.32 : 1.22, 0.42);
+    eye.rotation.z = sx * -0.1;
+    // 눈망울 반짝임 (위쪽 큰 점 + 아래 작은 점)
+    add(head, glintGeo, glintMat, ex + 0.011, eyeY + 0.012, ez + eyeR * 0.4 + 0.005);
+    const g2 = add(head, glintGeo, glintMat, ex - 0.008, eyeY - 0.011, ez + eyeR * 0.4 + 0.004);
+    g2.scale.setScalar(0.55);
+  });
 
-  // 눈썹
-  const browGeo = new THREE.BoxGeometry(0.065, 0.014, 0.02);
-  const browL = add(head, browGeo, mat.hair, 0.095, 0.3, 0.226); browL.rotation.z = -0.18;
-  const browR = add(head, browGeo, mat.hair, -0.095, 0.3, 0.226); browR.rotation.z = 0.18;
+  // 눈썹 — 부드러운 둥근 호 (머리색보다 한 톤 밝은 갈색)
+  const browGeo = new THREE.CapsuleGeometry(0.0072, 0.05, 4, 8);
+  [1, -1].forEach((sx) => {
+    const bx = sx * 0.095, by = 0.302;
+    const brow = add(head, browGeo, mat.brow, bx, by, faceZ(bx, by) + 0.003);
+    brow.rotation.z = Math.PI / 2 + sx * 0.14;
+    brow.scale.set(1, 1, 0.55);
+  });
 
-  // 볼
-  const cheekGeo = new THREE.SphereGeometry(0.05, low ? 8 : 10, 6);
-  const cheekL = add(head, cheekGeo, mat.cheek, 0.15, 0.15, 0.212); cheekL.scale.set(1, 0.62, 0.3);
-  const cheekR2 = add(head, cheekGeo, mat.cheek, -0.15, 0.15, 0.212); cheekR2.scale.set(1, 0.62, 0.3);
+  // 볼터치 — 은은한 살구빛 홍조
+  const cheekGeo = new THREE.SphereGeometry(0.048, low ? 8 : 12, 8);
+  [1, -1].forEach((sx) => {
+    const cx = sx * 0.148, cy = 0.158;
+    const cheek = add(head, cheekGeo, mat.cheek, cx, cy, faceZ(cx, cy) + 0.0005);
+    cheek.scale.set(1.12, 0.64, 0.2);
+    cheek.rotation.y = sx * 0.5;
+  });
 
-  // 미소
-  const smile = add(head, new THREE.TorusGeometry(gender === 'female' ? 0.036 : 0.045, 0.012, 6, low ? 10 : 14, Math.PI), mat.mouth, 0, 0.145, 0.236);
-  smile.rotation.z = Math.PI;
-  // 이마 점 (백호)
-  add(head, new THREE.SphereGeometry(0.015, 8, 6), mat.gold, 0, 0.3, 0.24);
+  // 작은 코
+  const nose = add(head, new THREE.SphereGeometry(0.021, low ? 6 : 10, low ? 5 : 8), mat.skinNose, 0, 0.19, faceZ(0, 0.19) + 0.004);
+  nose.scale.set(0.9, 0.8, 0.72);
+
+  // 온화한 미소
+  const smileR = gender === 'female' ? 0.034 : 0.038;
+  const smile = add(head, new THREE.TorusGeometry(smileR, 0.0082, 6, low ? 10 : 16, Math.PI * 0.9), mat.mouth, 0, 0.15, faceZ(0, 0.15) + 0.004);
+  smile.rotation.z = Math.PI * 1.05;
+  // 이마 점 (백호) — 눈썹 사이 이마 표면 위에 작게
+  add(head, new THREE.SphereGeometry(0.009, 8, 6), mat.gold, 0, 0.278, faceZ(0, 0.278) + 0.005);
 
   /* ── 바닥 이펙트 링 ── */
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -292,20 +326,21 @@ export function createMonk(THREE, opts = {}) {
     legR.rotation.x = -sw + 1.15 * p.kneel;
     legL.rotation.z = 0.28 * p.kneel;
     legR.rotation.z = -0.28 * p.kneel;
-    // 몸통 — 엉덩이를 뒤로 빼고 상체를 깊이 숙여 이마가 방석에 닿는다
-    rig.position.y = -0.34 * p.kneel;
-    body.position.y = 0.46 - 0.06 * p.kneel;
-    body.position.z = -0.16 * p.fold;
-    body.rotation.x = 1.86 * p.fold + 0.05 * p.kneel;
+    // 몸통 — 무릎은 방석 위에, 엉덩이를 뒤로 빼고 상체를 숙여 이마·손바닥이 방석 윗면에 닿는다
+    // (root y = 방석 윗면. 모든 관절 높이를 방석 위로 보정해 머리·몸통·팔이 바닥 아래로 파묻히지 않는다)
+    rig.position.y = -0.155 * p.kneel;
+    body.position.y = 0.46 - 0.02 * p.kneel + 0.035 * p.fold;
+    body.position.z = -0.06 * p.kneel - 0.44 * p.fold;
+    body.rotation.x = 1.50 * p.fold + 0.05 * p.kneel;
     body.rotation.z = 0;
     // 머리 — 합장할 때 살짝 숙이고, 엎드릴 때 이마가 방석에 닿도록
-    head.rotation.x = 0.32 * p.hapj + 0.12 * p.fold + 0.06 * p.kneel;
+    head.rotation.x = 0.32 * p.hapj + 0.18 * p.fold + 0.06 * p.kneel;
     head.rotation.y = Math.sin(elapsedTime * 0.55) * 0.08 * (1 - walk) * (1 - p.fold) * (1 - p.kneel);
-    // 팔 — 합장 → 앞으로 뻗어 바닥 짚기
+    // 팔 — 합장 → 앞으로 뻗어 손바닥을 방석에 짚기 (몸통이 누운 각도에 맞춰 팔 각도 보정)
     const armX = clamp01(p.hapj) === 0 && p.extend === 0
       ? 0.13
-      : lerp(lerp(0.13, -1.28, p.hapj), -2.05, p.extend);
-    const armZ = lerp(lerp(0.13, -0.5, p.hapj), -0.34, p.extend);
+      : lerp(lerp(0.13, -1.28, p.hapj), -0.62, p.extend);
+    const armZ = lerp(lerp(0.13, -0.5, p.hapj), -0.30, p.extend);
     armL.rotation.x = armX + (p.kneel > 0.05 && p.fold === 0 && p.extend === 0 ? 0 : -sw * 0.85 * (1 - p.kneel));
     armR.rotation.x = armX + (p.kneel > 0.05 && p.fold === 0 && p.extend === 0 ? 0 : sw * 0.85 * (1 - p.kneel));
     armL.rotation.z = armZ;
@@ -421,12 +456,13 @@ export function createDevotee(THREE, opts = {}) {
     const sw = Math.sin(p.walkPhase || 0) * 0.66 * (p.walkAmt || 0);
     legL.rotation.set(sw + 1.15 * kneel, 0, 0.28 * kneel);
     legR.rotation.set(-sw + 1.15 * kneel, 0, -0.28 * kneel);
-    rig.position.y = -0.34 * kneel + Math.abs(Math.sin(p.walkPhase || 0)) * 0.04 * (p.walkAmt || 0);
-    body.position.set(0, 0.46 - 0.06 * kneel, -0.16 * fold);
-    body.rotation.set(1.86 * fold + 0.05 * kneel + 0.04 * (p.walkAmt || 0), 0, 0);
-    head.rotation.set(0.3 * hapj + 0.12 * fold + 0.06 * kneel + Math.sin((p.time || 0) * 1.1) * 0.02, 0, 0);
-    const armX = lerp(lerp(0.13, -1.28, hapj), -2.05, extend);
-    const armZ = lerp(lerp(0.13, -0.5, hapj), -0.34, extend);
+    // 큰절 자세 높이 보정 — 무릎·몸통·머리·손이 방석 윗면(root y=0) 아래로 파묻히지 않게
+    rig.position.y = -0.155 * kneel + Math.abs(Math.sin(p.walkPhase || 0)) * 0.04 * (p.walkAmt || 0);
+    body.position.set(0, 0.46 - 0.02 * kneel + 0.035 * fold, -0.06 * kneel - 0.44 * fold);
+    body.rotation.set(1.50 * fold + 0.05 * kneel + 0.04 * (p.walkAmt || 0), 0, 0);
+    head.rotation.set(0.3 * hapj + 0.18 * fold + 0.06 * kneel + Math.sin((p.time || 0) * 1.1) * 0.02, 0, 0);
+    const armX = lerp(lerp(0.13, -1.28, hapj), -0.62, extend);
+    const armZ = lerp(lerp(0.13, -0.5, hapj), -0.30, extend);
     armL.rotation.set(armX - sw * 0.8, 0, armZ);
     armR.rotation.set(armX + sw * 0.8, 0, -armZ);
   }

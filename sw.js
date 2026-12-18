@@ -1,12 +1,13 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.2.0) 서비스 워커 · 캐시 online-temple-v3.2.0
-   v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu) */
-const CACHE = 'online-temple-v3.2.0';
+/* 용궁사 — 소원이 이루어지는 절 (v3.2.1) 서비스 워커 · 캐시 online-temple-v3.2.1
+   v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
+   v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경 */
+const CACHE = 'online-temple-v3.2.1';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.1.0',
+  './styles.css?v=3.2.1',
   './manifest.json',
-  './js/game.js?v=3.1.0',
+  './js/game.js?v=3.2.1',
   './js/world.js',
   './js/avatar.js',
   './js/devotees.js',
@@ -16,6 +17,9 @@ const ASSETS = [
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
+  './assets/buddha-v321.webp?v=3.2.1',
+  './assets/buddha-v321-normal.webp?v=3.2.1',
+  './assets/buddha-v321-height.png?v=3.2.1',
   './assets/audio/temple-ambience.mp3?v=3.1.0',
   './icons/icon-192.png',
   './icons/icon-512.png',

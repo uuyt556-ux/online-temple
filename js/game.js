@@ -8,14 +8,14 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.1.0';
+} from './data.js?v=3.2.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.1.0';
-import { Sfx } from './audio.js?v=3.1.0';
-import { createMonk } from './avatar.js?v=3.1.0';
-import { createDevotees } from './devotees.js?v=3.1.0';
-import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.1.0';
+} from './store.js?v=3.2.1';
+import { Sfx } from './audio.js?v=3.2.1';
+import { createMonk } from './avatar.js?v=3.2.1';
+import { createDevotees } from './devotees.js?v=3.2.1';
+import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.2.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));

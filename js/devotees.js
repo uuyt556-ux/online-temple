@@ -5,7 +5,7 @@
    좌석(방석 슬롯) · 아바타 · 상태를 분리해 두었다.
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.1.0';
+import { createDevotee } from './avatar.js?v=3.2.1';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -66,7 +66,7 @@ export function createDevotees(THREE, world, opts = {}) {
       person.kind = 'seated';
       person.seat = slot;
       person.group = dev.group;
-      dev.group.position.set(slot.x, slot.y + 0.06, slot.z);
+      dev.group.position.set(slot.x, slot.y + 0.1425, slot.z);
       dev.group.rotation.y = Math.PI; // 불상 쪽(-Z)을 바라보고 앉는다
       person.cycle = rand(11, 19);
       person.t = rand(0, person.cycle);
@@ -167,7 +167,7 @@ export function createDevotees(THREE, world, opts = {}) {
       person.obj.pose(pose);
       if (person.kind === 'seated') {
         // 앉은 채로 아주 조금씩 몸을 흔들어 살아 있는 느낌
-        person.group.position.y = (person.seat ? person.seat.y + 0.06 : 0.9)
+        person.group.position.y = (person.seat ? person.seat.y + 0.1425 : 0.9)
           + Math.sin(time * 0.9 + person.phase0) * 0.006;
       }
     }
