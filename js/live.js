@@ -10,7 +10,7 @@
 import { createDevotee } from './avatar.js?v=3.2.4';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
-export const LIVE_ROOM = 'main';
+export const LIVE_ROOM = 'lobby';
 export const MEET_DIST = 4.5;
 
 const CHAT_MAX = 80;
