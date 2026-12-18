@@ -45,17 +45,17 @@ async def main():
     check("CORS 다른 출처 차단", st == 403, f"HTTP {st}")
 
     # 2) /state 폴백
-    st, hd, js = http("GET", "/state?room=main")
+    st, hd, js = http("GET", "/state?room=qa")
     check("state 폴백", st == 200 and js.get("ok") is True, f"HTTP {st}")
 
     # 3) 두 참배객 WebSocket
     a_msgs, b_msgs = [], []
-    async with websockets.connect(f"{WS}?room=main&nick=%ED%85%8C%EC%8A%A4%ED%8A%B81&gender=male&x=1.5&z=4.0",
+    async with websockets.connect(f"{WS}?room=qa&nick=%ED%85%8C%EC%8A%A4%ED%8A%B81&gender=male&x=1.5&z=4.0",
                                   additional_headers={"Origin": ORIGIN}) as a:
         wa = json.loads(await asyncio.wait_for(a.recv(), 10))
         check("A welcome", wa.get("t") == "welcome" and wa.get("you", {}).get("nick") == "테스트1", str(wa.get("you")))
 
-        async with websockets.connect(f"{WS}?room=main&nick=%ED%85%8C%EC%8A%A4%ED%8A%B82&gender=female&x=2.2&z=5.1",
+        async with websockets.connect(f"{WS}?room=qa&nick=%ED%85%8C%EC%8A%A4%ED%8A%B82&gender=female&x=2.2&z=5.1",
                                       additional_headers={"Origin": ORIGIN}) as b:
             wb = json.loads(await asyncio.wait_for(b.recv(), 10))
             check("B welcome", wb.get("t") == "welcome" and wb.get("you", {}).get("nick") == "테스트2")
@@ -169,7 +169,7 @@ async def main():
             check("A가 B 답장 수신", reply is not None and reply["m"]["text"] == "네, 반가워요!")
 
             # 히스토리 30개 제한 · /state 확인
-            st, hd, js = http("GET", "/state?room=main")
+            st, hd, js = http("GET", "/state?room=qa")
             hist = js.get("chat", [])
             check("히스토리 ≤ 30", st == 200 and 0 < len(hist) <= 30, f"{len(hist)}개")
             check("히스토리 최신순 끝", hist and hist[-1]["text"] == "네, 반가워요!")
