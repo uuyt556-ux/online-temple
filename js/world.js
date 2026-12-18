@@ -2854,7 +2854,7 @@ export function createWorld(THREE, renderer) {
     // 연화대좌 (돌 단 → 황금 연꽃)
     const ped = new THREE.Group();
     ped.position.set(44, 0, 9.5); ped.rotation.y = -1.98;
-    root.add(ped);
+    statuePlaza.add(ped);
     const stonePedMat = new THREE.MeshStandardMaterial({ map: texRock, color: 0xd9d0bc, roughness: 0.95 });
     const ped1 = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 3.25, 0.3, 40), stonePedMat); ped1.position.y = 0.15; ped1.receiveShadow = true; ped.add(ped1);
     const ped2 = new THREE.Mesh(new THREE.CylinderGeometry(2.78, 3.0, 0.28, 40), M.stonePlain); ped2.position.y = 0.44; ped.add(ped2);
