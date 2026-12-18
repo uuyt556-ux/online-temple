@@ -227,7 +227,7 @@ export function createLive(ctx) {
     return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}`;
   }
 
-  function addLog({ nick, text, ts, mine, devotee, sys }) {
+  function addLog({ nick, text, ts, mine, devotee, sys, silent }) {
     if (!els.log) return;
     const row = document.createElement('div');
     row.className = 'live-msg' + (mine ? ' is-me' : '') + (devotee ? ' is-devotee' : '') + (sys ? ' is-sys' : '');
@@ -237,7 +237,7 @@ export function createLive(ctx) {
     els.log.appendChild(row);
     while (els.log.children.length > LOG_MAX) els.log.removeChild(els.log.firstChild);
     els.log.scrollTop = els.log.scrollHeight;
-    if (!panelOpen && !mine && !sys) {
+    if (!panelOpen && !mine && !sys && !silent) {
       unread += 1;
       if (els.dot) { els.dot.hidden = false; els.dot.textContent = unread > 9 ? '9+' : String(unread); }
     }
@@ -360,7 +360,7 @@ export function createLive(ctx) {
       (m.users || []).forEach((u) => addPeer(u));
       if (els.log) els.log.textContent = '';
       (m.chat || []).slice(-14).forEach((c) => {
-        addLog({ nick: c.nick, text: c.text, ts: c.ts, mine: !!(me && c.author === me.id) });
+        addLog({ nick: c.nick, text: c.text, ts: c.ts, mine: !!(me && c.author === me.id), silent: true });
       });
       if (els.chat) els.chat.hidden = false;
       updateRosterCount();
