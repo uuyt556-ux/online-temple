@@ -236,6 +236,107 @@ export const Sfx = (() => {
     src.start(t);
   }
 
+  /* ── 산언덕 큰 범종 (v3.4.0) — 깊고 은은한 장중한 울림 · 전용 fx 버스로 출력 ──
+     배경음(enabled)과 염주 소리(malaOn) 토글과 무관하게, 사용자가 종을 칠 때는 반드시 울린다.
+     낮은 기본음의 배음끼리 살짝 어긋나게(맥놀이) 길게 울려 은은한 여운을 낸다. */
+  let bigBellCount = 0, bigBellLastAt = 0, bigBellPeak = 0;
+  function bigBell(vol = 0.5) {
+    if (!init()) return;
+    resume();
+    bigBellCount += 1; bigBellLastAt = Date.now();
+    if (ctx.state === 'closed') return;
+    const out = fx || master;
+    const t = ctx.currentTime + 0.16;          // 당목이 종에 닿는 순간에 맞춘다
+    const base = 72.5;                          // 큰 범종의 낮은 기본음
+    const partials = [
+      [1.0, 0.5, 11.0], [1.0026, 0.34, 10.2], [2.02, 0.2, 7.6], [2.68, 0.16, 5.8],
+      [3.42, 0.1, 4.4], [4.31, 0.07, 3.4], [5.65, 0.045, 2.6], [7.9, 0.025, 1.8]
+    ];
+    partials.forEach(([p, g0, dur], i) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = base * p * (1 + (Math.random() - 0.5) * 0.002);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * g0, t + 0.02 + i * 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + dur + 0.1);
+    });
+    // 타격음 — 당목이 청동을 때리는 낮은 '둥'
+    const thump = ctx.createOscillator();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(118, t);
+    thump.frequency.exponentialRampToValueAtTime(52, t + 0.22);
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.0001, t);
+    tg.gain.linearRampToValueAtTime(vol * 0.55, t + 0.008);
+    tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    thump.connect(tg); tg.connect(out); thump.start(t); thump.stop(t + 0.65);
+    // 나무 당목 부딪힘 소음
+    const src = ctx.createBufferSource(); src.buffer = whiteNoise(0.12);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(vol * 0.5, t);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    src.connect(lp); lp.connect(ng); ng.connect(out); src.start(t);
+    setTimeout(sampleFxLevel, 320);
+    setTimeout(() => { if (fxAnalyser) { try { sampleFxLevel(); if (bigBellPeak < fxPeak) bigBellPeak = fxPeak; } catch (e) { /* 무시 */ } } }, 900);
+  }
+
+  /* ── 행운의 소원 연못 — 동전 '풍덩' + 작은 반짝임 (v3.4.0 · fx 버스) ── */
+  function coinPlop(vol = 0.4, delay = 0) {
+    if (!init()) return;
+    resume();
+    if (ctx.state === 'closed') return;
+    const out = fx || master;
+    const t = ctx.currentTime + Math.max(0, delay);
+    // 풍덩 — 뚝 떨어지는 낮은 물소리
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(620, t);
+    o.frequency.exponentialRampToValueAtTime(170, t + 0.16);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol * 0.75, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3);
+    // 물보라 — 대역 제한 노이즈
+    const src = ctx.createBufferSource(); src.buffer = whiteNoise(0.3);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(1500, t); bp.frequency.exponentialRampToValueAtTime(700, t + 0.25); bp.Q.value = 0.8;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.linearRampToValueAtTime(vol * 0.55, t + 0.02);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    src.connect(bp); bp.connect(ng); ng.connect(out); src.start(t); src.stop(t + 0.34);
+    // 반짝 — 금빛 동전의 작은 풍경
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 1568;
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.0001, t + 0.05);
+    g2.gain.linearRampToValueAtTime(vol * 0.12, t + 0.07);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o2.connect(g2); g2.connect(out); o2.start(t + 0.05); o2.stop(t + 0.95);
+    setTimeout(sampleFxLevel, Math.round((delay + 0.1) * 1000));
+  }
+
+  /* ── 소원 돌탑 — 돌이 딱 맞물리는 '톡' (v3.4.0 · fx 버스) ── */
+  function stoneClack(vol = 0.3) {
+    if (!init()) return;
+    resume();
+    if (ctx.state === 'closed') return;
+    const out = fx || master;
+    const t = ctx.currentTime + 0.01;
+    [880, 1340, 2090].forEach((f, i) => {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.04);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol / (i * 1.1 + 1), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09 - i * 0.015);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.12);
+    });
+    setTimeout(sampleFxLevel, 30);
+  }
+
   /* 큰절 내려앉는 소리 (목탁 + 낮은 울림) */
   function bowStep(n = 1) {
     if (!ctx || !enabled) return;
@@ -488,7 +589,10 @@ export const Sfx = (() => {
       fxLimited,
       fxNow: +fxNow.toFixed(4),
       fxPeak: +fxPeak.toFixed(4),
-      fxPeakAgeMs: fxPeakAt ? Date.now() - fxPeakAt : -1
+      fxPeakAgeMs: fxPeakAt ? Date.now() - fxPeakAt : -1,
+      bigBellCount,
+      bigBellAgeMs: bigBellLastAt ? Date.now() - bigBellLastAt : -1,
+      bigBellPeak: +bigBellPeak.toFixed(4)
     };
   }
 
@@ -881,7 +985,7 @@ export const Sfx = (() => {
   }
 
   return {
-    woodblock, chime, bowl, bell, sparkle, bowStep, malaTick, malaRoll, malaChime, flame,
+    woodblock, chime, bowl, bell, bigBell, coinPlop, stoneClack, sparkle, bowStep, malaTick, malaRoll, malaChime, flame,
     hapjang, lanternPlaced, candlePlaced, malaComplete, uiClick,
     setEnabled, wake, unlock, setMalaSound, audioStatus,
     setChantTrack, setChantVolume, startChant, stopChant, chantStatus, ambienceStatus,

@@ -7,19 +7,22 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
-  NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.3.3';
+  NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES
+} from './data.js?v=3.4.0';
 import {
-  store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.3.3';
-import { Sfx } from './audio.js?v=3.3.3';
-import { createMonk } from './avatar.js?v=3.3.3';
-import { createDevotees } from './devotees.js?v=3.3.3';
-import { createWorld, MAP, canStand, groundHeightAt, hallAt } from './world.js?v=3.3.3';
-import { createLive } from './live.js?v=3.3.3';
+  store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey
+} from './store.js?v=3.4.0';
+import { Sfx } from './audio.js?v=3.4.0';
+import { createMonk } from './avatar.js?v=3.4.0';
+import { createDevotees } from './devotees.js?v=3.4.0';
+import {
+  createWorld, MAP, canStand, groundHeightAt, hallAt,
+  hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT
+} from './world.js?v=3.4.0';
+import { createLive } from './live.js?v=3.4.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.3.3';
+} from './mala.js?v=3.4.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -29,6 +32,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const vibrate = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 무시 */ } };
+const hallName = (h) => (h === 3 ? '제3대웅전' : h === 2 ? '제2대웅전' : '제1대웅전');
+const hallSpotName = (h) => (h === 3 ? '제3대웅전 불단' : h === 2 ? '제2대웅전 불단' : '불상 앞 제단');
 
 /* ───────────── 전역 상태 ───────────── */
 const ERRS = [];
@@ -93,6 +98,12 @@ const __temple = {
   teleport: (x, z) => { if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
   travelTo: (key) => travelTo(key),
   hallAt: (x, z) => hallAt(x, z),
+  get bigBell() { return { tolls: world && world.bell3 ? world.bell3.state.tolls : 0, lastAt: world && world.bell3 ? world.bell3.state.lastAt : 0, anim: !!(world && world.bell3 && world.bell3.state.pivot) }; },
+  get cine() { return { active: cine.active, t: Number(cine.t.toFixed(2)), dur: cine.dur }; },
+  get eventSpots() {
+    if (!world || !world.eventSpots) return null;
+    return { coins: state.coins || 0, tower: world.eventSpots.towerCount, coinFxT: world.eventSpots.coinState.t, photoDay: state.photoDay || '', petDay: state.petDay || '' };
+  },
   setCam: (yaw, pitch, dist) => { if (yaw != null) cam.yaw = yaw; if (pitch != null) cam.pitch = pitch; if (dist != null) cam.dist = dist; },
   frame: 0
 };
@@ -171,12 +182,17 @@ function resetInput() {
   joyPid = null;
 }
 
-/* ───────────── 빠른 이동 (제1대웅전 ↔ 다리 ↔ 제2대웅전 ↔ 부처님 입상) ───────────── */
+/* ───────────── 빠른 이동 (제1대웅전 ↔ 다리 ↔ 제2대웅전 ↔ 부처님 입상 ↔ 이벤트 스팟 ↔ 산언덕) ───────────── */
 const TRAVEL_SPOTS = {
   hall1: { x: 0, z: 4.2, yaw: 0.28, pitch: 0.3, dist: 10.4, rot: Math.PI, name: '제1대웅전 앞마당' },
   bridge: { x: 18.9, z: 1.5, yaw: 0, pitch: 0.24, dist: 11.0, rot: Math.PI / 2, name: '전통 아치 다리' },
   hall2: { x: 39, z: 2.0, yaw: 0, pitch: 0.22, dist: 11.6, rot: Math.PI, name: '제2대웅전 삼존불' },
-  statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' }
+  statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' },
+  pond: { x: 50.0, z: 7.6, yaw: 0.0, pitch: 0.34, dist: 7.0, rot: Math.PI, name: '행운의 소원 연못' },
+  hill3: { x: 86.2, z: -1.0, yaw: -Math.PI / 2, pitch: 0.14, dist: 11.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
+  bell3: { x: 81.8, z: 5.4, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
+  lookout: { x: 80.0, z: -4.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
+  tower: { x: 84.77, z: -1.36, yaw: 0.97, pitch: 0.16, dist: 4.0, rot: -2.84, name: '소원 돌탑' }
 };
 let travelBusy = false;
 
@@ -369,8 +385,10 @@ function doBow() {
       }
     }
     if (hHere > 0) {
-      player.rot = Math.PI;
-      monk.group.rotation.y = Math.PI;
+      // 제3대웅전은 서쪽을 향해 서 있으므로 부처님이 계신 +x(동쪽)를 바라본다
+      const faceRot = hHere === 3 ? Math.PI / 2 : Math.PI;
+      player.rot = faceRot;
+      monk.group.rotation.y = faceRot;
     }
   }
 
@@ -427,13 +445,13 @@ function showLanternDetail(id) {
     const t = LANTERN_TYPES[item.color] || LANTERN_TYPES.pink;
     showWishPop({
       ico: '🏮',
-      type: `${t.label} · ${fmtDate(item.ts)} 점등 · ${item.hall === 2 ? '제2대웅전 천장' : '법당 천장'}`,
+      type: `${t.label} · ${fmtDate(item.ts)} 점등 · ${hallName(item.hall)} 천장`,
       name: `${item.name} 님의 소원`,
       wish: `“${item.wish}”`
     });
     Sfx.chime(0.07);
   } else if (rec) {
-    showWishPop({ ico: '🏮', type: `${rec.hall === 2 ? '제2대웅전' : '법당'}의 기본 연등`, name: '은은한 등불', wish: WEIGHT_MESSAGES.defaultLantern });
+    showWishPop({ ico: '🏮', type: `${hallName(rec.hall)}의 기본 연등`, name: '은은한 등불', wish: WEIGHT_MESSAGES.defaultLantern });
   }
 }
 
@@ -443,7 +461,7 @@ function showCandleDetail(id) {
   if (item) {
     showWishPop({
       ico: '🕯️',
-      type: `수능 · 합격 기원 촛불 · ${fmtDate(item.ts)} 점화 · ${item.hall === 2 ? '제2대웅전 불단' : '불상 앞 제단'}`,
+      type: `수능 · 합격 기원 촛불 · ${fmtDate(item.ts)} 점화 · ${hallSpotName(item.hall)}`,
       name: `${item.name} 님의 기원`,
       wish: `“${item.wish}”`
     });
@@ -463,6 +481,73 @@ function ringBellByUser() {
   vibrate([20, 30, 20]);
   showFloater('🔔', { dy: 2.4 });
   toast(WEIGHT_MESSAGES.bell, 2800);
+}
+
+/* ───────────── 산언덕 큰 범종 타종 (v3.4.0) ───────────── */
+function ringBigBellByUser() {
+  if (bellCd > 0) return;
+  bellCd = 1.7;
+  Sfx.unlock();              // 모바일 터치 제스처 안에서 오디오 잠금 해제
+  Sfx.wake();
+  world.ringBigBell();
+  Sfx.bigBell(0.5);          // 전용 fx 버스 · 깊고 은은한 큰 범종
+  vibrate([30, 40, 30, 50, 70]);
+  addMerit(30); save(); updateHud();
+  showFloater('🔔 큰 범종 +30 공덕', { dy: 2.8 });
+  toast('산언덕 큰 범종이 깊이 울립니다 — 한 소리에 백팔 번뇌가 가신다 합니다 🙏', 3000);
+}
+
+/* ───────────── 이벤트 스팟 ① 행운의 소원 연못 — 동전 던지기 ───────────── */
+function throwCoinByUser() {
+  if (bellCd > 0) return;
+  bellCd = 0.9;
+  Sfx.unlock();
+  world.eventSpots.throwCoin(player.x, player.z);
+  Sfx.coinPlop(0.42, 0.78);   // 동전이 물에 닿는 순간에 맞춰 '풍덩'
+  vibrate(15);
+  state.coins = (state.coins || 0) + 1;
+  addMerit(20); save(); updateHud();
+  const msg = pick(POND_LUCK);
+  setTimeout(() => { toast(`🪙 ${msg}`, 3200); showFloater('🪙 +20 공덕', { small: true, dy: 1.6 }); }, 700);
+}
+
+/* ───────────── 이벤트 스팟 ② 소원 돌탑 — 돌 하나 올리기 ───────────── */
+function stackStoneByUser() {
+  if (bellCd > 0) return;
+  bellCd = 0.35;
+  Sfx.unlock();
+  let n = (state.stoneTower || 0) + 1;
+  let complete = false;
+  if (n > STONE_TOWER.max) { n = 1; }
+  state.stoneTower = n;
+  world.eventSpots.addStoneTowerStone(n);
+  Sfx.stoneClack(0.3);
+  vibrate(18);
+  const bonus = n === STONE_TOWER.max ? 40 : 0;
+  addMerit(10 + bonus); save(); updateHud();
+  showFloater(`🪨 +${10 + bonus} 공덕`, { small: true, dy: 1.5 });
+  if (n === STONE_TOWER.max) {
+    complete = true;
+    Sfx.bowl(0.12, 523.25, true);
+    toast(`소원 돌탑이 ${n}층으로 완성되었습니다 — 소원이 정성껏 쌓였습니다 🙏 (공덕 +50)`, 3200);
+  } else if (n === 1) {
+    toast('새 돌탑의 첫 돌을 올렸습니다 — 돌 하나에 소원 하나 🙏', 2200);
+  } else {
+    toast(`${n}층 돌을 올렸습니다 — 소원 ${n}번째 (공덕 +10)`, 1800);
+  }
+  return complete;
+}
+
+/* ───────────── 이벤트 스팟 ③ 용궁 해돋이 전망 포토존 — 전경 감상 ───────────── */
+function enjoyPhotoSpot() {
+  if (!startCine()) return;
+  const today = dayKey();
+  const first = state.photoDay !== today;
+  if (first) { state.photoDay = today; addMerit(30); save(); updateHud(); }
+  setTimeout(() => {
+    toast(`🌅 ${pick(PHOTO_LINES)}${first ? ' (오늘의 전경 감상 공덕 +30)' : ''}`, 3400);
+    if (first) showFloater('🌅 +30 공덕', { small: true, dy: 1.6 });
+  }, 900);
 }
 
 /* ───────────── 연등 작성 시트 ───────────── */
@@ -637,8 +722,8 @@ function openPay(kind) {
     const t = LANTERN_TYPES[currentType];
     $('#payTitle').textContent = '소원 연등 달기';
     $('#payTypeLabel').textContent = t.label;
-    const payHall = hallAt(player.x, player.z) === 2 ? 2 : 1;
-    $('#payTypeSub').textContent = `1등 · 이름과 소원 축원표 포함 · ${payHall === 2 ? '제2대웅전' : '제1대웅전'} 천장 점등`;
+    const payHall = hallAt(player.x, player.z) || 1;
+    $('#payTypeSub').textContent = `1등 · 이름과 소원 축원표 포함 · ${hallName(payHall)} 천장 점등`;
     $('#payThumb').innerHTML = `<i class="mini-lamp" style="${lampStyle(currentType)}"></i>`;
     $('#payTest').textContent = '테스트로 달기';
   } else if (kind === 'donate') {
@@ -659,8 +744,8 @@ function openPay(kind) {
     if (nt1) nt1.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
     $('#payTitle').textContent = '수능기원 촛불 올리기';
     $('#payTypeLabel').textContent = '수능 · 합격 기원 촛불';
-    const payHallC = hallAt(player.x, player.z) === 2 ? 2 : 1;
-    $('#payTypeSub').textContent = `1개 · 이름과 기원 명패 포함 · ${payHallC === 2 ? '제2대웅전 불단' : '불상 앞 제단'} 점화`;
+    const payHallC = hallAt(player.x, player.z) || 1;
+    $('#payTypeSub').textContent = `1개 · 이름과 기원 명패 포함 · ${hallSpotName(payHallC)} 점화`;
     $('#payThumb').innerHTML = `<i class="mini-candle"><b></b></i>`;
     $('#payTest').textContent = '테스트로 점화';
   }
@@ -672,8 +757,8 @@ function placeLantern() {
   const nameEl = $('#lanternName'), wishEl = $('#lanternWish');
   const name = nameEl.value.trim();
   const wish = wishEl.value.trim();
-  // 지금 서 있는 법당(제1·제2대웅전)의 천장에 매단다 (v3.3.3)
-  const hall = hallAt(player.x, player.z) === 2 ? 2 : 1;
+  // 지금 서 있는 법당(제1·제2·제3대웅전)의 천장에 매단다 (v3.4.0)
+  const hall = hallAt(player.x, player.z) || 1;
   const item = {
     id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name, wish, color: currentType, ts: Date.now(), hall
@@ -692,7 +777,7 @@ function placeLantern() {
   updateHud();
   Sfx.lanternPlaced();
   vibrate([15, 30, 15]);
-  toast(`${name} 님의 소원 연등이 ${hall === 2 ? '제2대웅전' : '제1대웅전'} 천장에 걸렸습니다 🏮`, 2800);
+  toast(`${name} 님의 소원 연등이 ${hallName(hall)} 천장에 걸렸습니다 🏮`, 2800);
   showFloater('🏮 +100 공덕', { small: true, dy: 1.4 });
   setTimeout(() => showLanternDetail(item.id), 1000);
 }
@@ -701,8 +786,8 @@ function placeCandle() {
   const nameEl = $('#candleName'), wishEl = $('#candleWish');
   const name = nameEl.value.trim();
   const wish = wishEl.value.trim();
-  // 지금 서 있는 법당(제1·제2대웅전)의 불단에 올린다 (v3.3.3)
-  const hall = hallAt(player.x, player.z) === 2 ? 2 : 1;
+  // 지금 서 있는 법당(제1·제2·제3대웅전)의 불단에 올린다 (v3.4.0)
+  const hall = hallAt(player.x, player.z) || 1;
   const item = {
     id: 'C' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name, wish, ts: Date.now(), hall
@@ -721,7 +806,7 @@ function placeCandle() {
   updateHud();
   Sfx.candlePlaced();
   vibrate([15, 30, 15]);
-  toast(`${name} 님의 기원 촛불이 ${hall === 2 ? '제2대웅전 불단' : '부처님 앞'}에 켜졌습니다 🕯️`, 2800);
+  toast(`${name} 님의 기원 촛불이 ${hallSpotName(hall)}에 켜졌습니다 🕯️`, 2800);
   showFloater('🕯️ +100 공덕', { small: true, dy: 1.4 });
   setTimeout(() => showCandleDetail(item.id), 1000);
 }
@@ -1305,6 +1390,8 @@ async function boot() {
     rec.spot = 0;
     rec.group.scale.setScalar(rec.scaleTo || 1);
   });
+  // 소원 돌탑 복원 (v3.4.0)
+  if (world && world.eventSpots && state.stoneTower) world.eventSpots.setStoneTower(state.stoneTower);
 
   setIntro(84, '캐릭터와 도반을 법당에 모시는 중');
   await nextFrame();
@@ -1357,11 +1444,49 @@ function nextFrame() {
 
 /* ───────────── 카메라 · 이동 ───────────── */
 const _tmpTarget = new THREE.Vector3();
+/* 해돋이 전망 포토존의 시네마틱 카메라 (v3.4.0) */
+const cine = { active: false, t: 0, dur: 6.4, moveIn: 1.4, moveOut: 1.2, fromPos: new THREE.Vector3(), fromQuat: new THREE.Quaternion(), fov0: 64 };
+const _cinePos = new THREE.Vector3(86.4, 15.0, -0.8);
+const _cineLook = new THREE.Vector3(47.0, 6.2, 1.5);
+const _cineObj = new THREE.PerspectiveCamera();   // 카메라 시선(-z) 기준으로 목표 구도를 계산한다
+function startCine() {
+  if (cine.active || !camera) return false;
+  cine.active = true; cine.t = 0;
+  cine.fromPos.copy(camera.position); cine.fromQuat.copy(camera.quaternion); cine.fov0 = camera.fov;
+  document.body.classList.add('is-cine');
+  const cap = $('#cineCaption'); if (cap) cap.classList.add('is-on');
+  Sfx.chime(0.08);
+  return true;
+}
+function stopCine() {
+  if (!cine.active) return;
+  cine.active = false;
+  if (camera) { camera.fov = baseFov(); camera.updateProjectionMatrix(); }
+  document.body.classList.remove('is-cine');
+  const cap = $('#cineCaption'); if (cap) cap.classList.remove('is-on');
+}
 function updateCamera(dt, snap) {
   if (!camera) return;
+  if (cine.active) {
+    cine.t += Math.max(0.001, Math.min(dt, 0.1));
+    const t = cine.t;
+    const kIn = Math.min(1, t / cine.moveIn), eIn = kIn * kIn * (3 - 2 * kIn);
+    const kOut = Math.min(1, Math.max(0, (t - (cine.dur - cine.moveOut)) / cine.moveOut)), eOut = kOut * kOut * (3 - 2 * kOut);
+    const w = eIn * (1 - eOut);
+    camera.position.lerpVectors(cine.fromPos, _cinePos, w);
+    _cineObj.position.copy(camera.position); _cineObj.lookAt(_cineLook);
+    camera.quaternion.slerpQuaternions(cine.fromQuat, _cineObj.quaternion, w);
+    const fovWant = Math.min(78, baseFov() + 6);
+    const fov = cine.fov0 + (fovWant - cine.fov0) * w;
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    if (t >= cine.dur) stopCine();
+    return;
+  }
   const inside1 = player.x < 20 && player.z < -4.55;
-  const inside2 = hallAt(player.x, player.z) === 2;
-  const inside = inside1 || inside2;
+  const hInside = hallAt(player.x, player.z);
+  const inside2 = hInside === 2;
+  const inside3 = hInside === 3;
+  const inside = inside1 || inside2 || inside3;
   const maxDist = inside ? 13.2 : 12.0;
   const minDist = inside ? 3.0 : 3.4;
   if (cam.dist < minDist) cam.dist = minDist;
@@ -1387,11 +1512,18 @@ function updateCamera(dt, snap) {
     cx = clamp(cx, 31.2, 46.8);
     cz = clamp(cz, -14.3, 60);
     cy = clamp(cy, 2.3, 9.4);
+  } else if (inside3) {
+    // 제3대웅전 안 — 회전된 법당 경계에 맞춰 카메라를 가둔다
+    cx = clamp(cx, 89.4, 100.6);
+    cz = clamp(cz, -7.3, 5.3);
+    cy = clamp(cy, HALL3.floorY + 1.35, HALL3.floorY + 7.8);
   } else {
     const g = groundHeightAt(cx, cz);
     if (cy < g + 0.55) cy = g + 0.55;
     if (cz < -4.55 && Math.abs(cx) < 11.8) cy = Math.min(cy, 10.9);
     if (cx > 28.6 && cx < 49.4 && cz > -16.2 && cz < -0.8) cy = Math.min(cy, 9.4);
+    // 제3대웅전 처마·지붕 아래로는 카메라가 지붕을 뚫지 않도록
+    if (cx > 88.6 && cx < 102.4 && cz > -9.4 && cz < 7.4) cy = Math.min(cy, HILL.H + 9.1);
   }
   camera.position.set(cx, cy, cz);
   camera.lookAt(cam.target);
@@ -1409,7 +1541,7 @@ function updatePlayer(dt) {
   if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
 
   const actionLock = !!(monk && monk.busy);
-  if (!introDone || MENU_OPEN || isModalOpen() || actionLock) { ix = 0; iz = 0; mag = 0; }
+  if (!introDone || MENU_OPEN || isModalOpen() || actionLock || cine.active) { ix = 0; iz = 0; mag = 0; }
 
   const fwdX = -Math.sin(cam.yaw), fwdZ = -Math.cos(cam.yaw);
   const rightX = Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
@@ -1453,7 +1585,7 @@ let promptAction = null;
 function updatePrompt() {
   const el = $('#prompt');
   if (!el) return;
-  if (!introDone || isModalOpen() || MENU_OPEN) { el.hidden = true; promptAction = null; return; }
+  if (!introDone || isModalOpen() || MENU_OPEN || cine.active) { el.hidden = true; promptAction = null; return; }
   let text = null;
   const hNow = hallAt(player.x, player.z);
   if (hNow === 1) {
@@ -1468,6 +1600,20 @@ function updatePrompt() {
       text = '\u{1F3EE} 법당 천장 · 소원 연등 달기 (3,000원)';
       promptAction = openLanternModal;
     }
+  } else if (hNow === 3) {
+    // 제3대웅전 (산언덕) — 불전함 · 촛불 · 연등
+    const dp3 = world && world.donation ? world.donation.nearest(player.x, player.z, 2.5) : null;
+    const l3 = hall3Local(player.x, player.z);
+    if (dp3) {
+      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
+      promptAction = openDonateModal;
+    } else if (l3.lz < 2.4) {
+      text = '\u{1F56F}\uFE0F 제3대웅전 불단 · 수능기원 촛불 올리기 (3,000원)';
+      promptAction = openCandleModal;
+    } else {
+      text = '\u{1F3EE} 제3대웅전 천장 · 소원 연등 달기 (3,000원)';
+      promptAction = openLanternModal;
+    }
   } else {
     const dnOut = world && world.donation ? world.donation.nearest(player.x, player.z, 2.6) : null;
     const nearPray = hNow === 0 && world && world.cushions ? world.cushions.list.find((c) => c.kind === 'pray' && Math.hypot(c.x - player.x, c.z - player.z) < 1.35) : null;
@@ -1480,6 +1626,19 @@ function updatePrompt() {
     } else if (hNow === 2) {
       text = '\u{1F3EE} 제2대웅전 천장 · 소원 연등 달기 (3,000원)';
       promptAction = openLanternModal;
+    } else if (Math.hypot(player.x - PHOTO_SPOT.x, player.z - PHOTO_SPOT.z) < 2.0) {
+      text = '\u{1F304} 용궁 해돋이 전망 포토존 · 전경 감상';
+      promptAction = enjoyPhotoSpot;
+    } else if (Math.hypot(player.x - STONE_TOWER.x, player.z - STONE_TOWER.z) < 2.3) {
+      const nT = (state.stoneTower || 0);
+      text = nT >= STONE_TOWER.max ? '\u{1FAA8} 완성된 소원 돌탑 · 새 탑 쌓기' : `\u{1FAA8} 소원 돌탑 · 돌 하나 올리기 (${Math.min(nT + 1, STONE_TOWER.max)}/${STONE_TOWER.max}층)`;
+      promptAction = stackStoneByUser;
+    } else if (Math.hypot(player.x - BELL3.x, player.z - BELL3.z) < 4.2) {
+      text = '\u{1F514} 산언덕 큰 범종 울리기 (타종)';
+      promptAction = ringBigBellByUser;
+    } else if (Math.hypot(player.x - COIN_POND.x, player.z - COIN_POND.z) < 4.4) {
+      text = '\u{1FA99} 행운의 소원 연못 · 동전 던지기 (공덕 +20)';
+      promptAction = throwCoinByUser;
     } else if (hNow !== 2 && Math.hypot(player.x - MAP.bellPos.x, player.z - MAP.bellPos.z) < 4.0) {
       text = '\u{1F514} 범종 울리기';
       promptAction = ringBellByUser;
@@ -1617,6 +1776,10 @@ function onTap(clientX, clientY) {
   if (ud.kind === 'lantern') showLanternDetail(ud.id);
   else if (ud.kind === 'candle') showCandleDetail(ud.id);
   else if (ud.kind === 'bell') ringBellByUser();
+  else if (ud.kind === 'bell3') ringBigBellByUser();
+  else if (ud.kind === 'coinpond') throwCoinByUser();
+  else if (ud.kind === 'stonetower') stackStoneByUser();
+  else if (ud.kind === 'photospot') enjoyPhotoSpot();
   else if (ud.kind === 'donation') openDonateModal();
 }
 

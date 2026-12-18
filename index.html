@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.3.3">
-<link rel="stylesheet" href="./styles-live.css?v=3.3.3">
+<link rel="stylesheet" href="./styles.css?v=3.4.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.4.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -159,7 +159,7 @@
     <!-- 다가가면 나타나는 안내 버튼 -->
     <button type="button" id="prompt" class="prompt" hidden></button>
 
-    <!-- 빠른 이동 (제1대웅전 ↔ 아치 다리 ↔ 제2대웅전 ↔ 부처님 입상) -->
+    <!-- 빠른 이동 (제1대웅전 ↔ 아치 다리 ↔ 제2대웅전 ↔ 부처님 입상 ↔ 이벤트 스팟 ↔ 산언덕) -->
     <div id="travel" class="travel">
       <button type="button" id="btnTravel" class="travel-toggle" aria-expanded="false" aria-controls="travelMenu" aria-label="구역 빠른 이동">🧭 구역 이동</button>
       <div id="travelMenu" class="travel-menu" hidden role="menu" aria-label="이동할 구역">
@@ -167,7 +167,19 @@
         <button type="button" class="travel-item" data-tp="bridge" role="menuitem"><span>🌉</span>아치 다리</button>
         <button type="button" class="travel-item" data-tp="hall2" role="menuitem"><span>🏯</span>제2대웅전</button>
         <button type="button" class="travel-item" data-tp="statue" role="menuitem"><span>🧘</span>부처님 입상</button>
+        <button type="button" class="travel-item" data-tp="pond" role="menuitem"><span>🪙</span>행운의 소원 연못</button>
+        <button type="button" class="travel-item" data-tp="hill3" role="menuitem"><span>⛩️</span>제3대웅전(산언덕)</button>
+        <button type="button" class="travel-item" data-tp="bell3" role="menuitem"><span>🔔</span>산언덕 큰 범종각</button>
+        <button type="button" class="travel-item" data-tp="lookout" role="menuitem"><span>🌄</span>해돋이 전망 포토존</button>
+        <button type="button" class="travel-item" data-tp="tower" role="menuitem"><span>🪨</span>소원 돌탑</button>
       </div>
+    </div>
+
+    <!-- 해돋이 전망 포토존 시네마틱 자막 (v3.4.0) -->
+    <div id="cineCaption" class="cine-caption" aria-live="polite">
+      <p class="cine-eyebrow">龍宮 海日出 · 용궁 해돋이 전망 포토존</p>
+      <p class="cine-title">동해 바다와 용궁사 전경이 한눈에</p>
+      <p class="cine-sub">잠시 숨을 고르며 오늘의 소원을 떠올려 보세요</p>
     </div>
 
     <!-- 첫 방문 조작 안내 -->
@@ -519,6 +531,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.3.3"></script>
+<script type="module" src="./js/game.js?v=3.4.0"></script>
 </body>
 </html>
