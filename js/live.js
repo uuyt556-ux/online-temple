@@ -379,14 +379,16 @@ export function createLive(ctx) {
     }
     if (m.t === 'chat' && m.m) {
       const c = m.m;
-      const mine = !!(me && c.author === me.id) || !!(c.cid && ownCids.has(c.cid));
+      // 내가 보낸 메시지는 화면에 이미 올렸다 — 서버가 되돌려 주는 것은 건너뛴다
+      const isEcho = !!(c.cid && ownCids.has(c.cid)) || !!(me && c.author === me.id);
       if (c.cid) ownCids.delete(c.cid);
-      addLog({ nick: mine ? '나' : c.nick, text: c.text, ts: c.ts, mine });
-      if (c.author) {
-        addPeer({ id: c.author, nick: c.nick, gender: c.gender, x: c.x, z: c.z });
-        showBubble('peer', c.author, c.text);
+      if (!isEcho) {
+        addLog({ nick: c.nick, text: c.text, ts: c.ts, mine: false });
+        if (c.author) {
+          addPeer({ id: c.author, nick: c.nick, gender: c.gender, x: c.x, z: c.z });
+          showBubble('peer', c.author, c.text);
+        }
       }
-      if (mine) showBubble('self', 'me', c.text);
       return;
     }
     if (m.t === 'rename') {
