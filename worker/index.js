@@ -253,7 +253,7 @@ export class Room {
         }
         this.broadcast({
           t: 'pos',
-          u: { id, x: num(body.x, -60, 60), z: num(body.z, -60, 60), rot: num(body.rot, -10, 10), action: body.action ? String(body.action).slice(0, 12) : null }
+          u: { id, nick: body.nick ? cleanNick(body.nick) : null, x: num(body.x, -60, 60), z: num(body.z, -60, 60), rot: num(body.rot, -10, 10), action: body.action ? String(body.action).slice(0, 12) : null }
         }, id);
       }
       return json({ ok: true, users: this.peerList(now) }, 200, origin);
@@ -288,12 +288,12 @@ export class Room {
         info.lastBcast = now;
         this.broadcast({
           t: m.t === 'pos' ? 'pos' : 'hb',
-          u: { id: info.id, x: info.x, z: info.z, rot: info.rot, action: info.action || null }
+          u: { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, action: info.action || null }
         }, info.id);
       } else if (m.t === 'pos') {
         this.broadcast({
           t: 'pos',
-          u: { id: info.id, x: info.x, z: info.z, rot: info.rot, action: info.action || null }
+          u: { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, action: info.action || null }
         }, info.id);
       }
       return;
