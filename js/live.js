@@ -625,6 +625,16 @@ export function createLive(ctx) {
         wsSend({ t: 'rename', nick: p.nick });
       }
     }, 2000);
+
+    // 다른 탭·앱으로 가 있거나 화면이 꺼져도 서버에는 서 있는 참배객으로 남긴다
+    setInterval(() => { if (document.hidden) wsSend({ t: 'hb' }); }, 4000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        wsSend({ t: 'pos', x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: currentAction() });
+      } else if (!connected && !pollMode) {
+        connect();
+      }
+    });
   }
 
   /* ?nick= · ?gender= 로 이 화면만 다른 참배객으로 들어가기(테스트·시연용, 저장하지 않음) */
