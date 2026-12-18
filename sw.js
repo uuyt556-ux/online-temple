@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.3.2) 서비스 워커 · 캐시 online-temple-v3.3.2
+/* 용궁사 — 소원이 이루어지는 절 (v3.3.3) 서비스 워커 · 캐시 online-temple-v3.3.3
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -10,23 +10,25 @@
            입장 화면 하단 '원철프로그램연구소' 제작 표기
    v3.3.2: 다리 건너 입상 광장의 부처님 동상을 대표님이 보내주신 석조 부처님 입상 사진의
            입체 릴리프(높이맵·노멀맵·석조 뒷면 볼륨·2단 연꽃 대좌 복원)로 교체 ·
-           새 석상 비율에 맞춰 햇살 광배·빛기둥 크기/밝기 조율 */
-const CACHE = 'online-temple-v3.3.2';
+           새 석상 비율에 맞춰 햇살 광배·빛기둥 크기/밝기 조율
+   v3.3.3: 108염주 알 소리 보강(재질별 나무/옥 음색 · 전용 fx 버스 · 모바일 제스처 오디오 잠금 해제 ·
+           '소리 켜짐/꺼짐' 토글) · 제2대웅전 천장 연등 자리와 불단 촛불 자리 추가(법당에 맞게 배치) */
+const CACHE = 'online-temple-v3.3.3';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.3.2',
-  './styles-live.css?v=3.3.2',
+  './styles.css?v=3.3.3',
+  './styles-live.css?v=3.3.3',
   './manifest.json',
-  './js/game.js?v=3.3.2',
-  './js/mala.js?v=3.3.2',
-  './js/world.js?v=3.3.2',
-  './js/avatar.js?v=3.3.2',
-  './js/devotees.js?v=3.3.2',
-  './js/live.js?v=3.3.2',
-  './js/audio.js?v=3.3.2',
-  './js/data.js?v=3.3.2',
-  './js/store.js?v=3.3.2',
+  './js/game.js?v=3.3.3',
+  './js/mala.js?v=3.3.3',
+  './js/world.js?v=3.3.3',
+  './js/avatar.js?v=3.3.3',
+  './js/devotees.js?v=3.3.3',
+  './js/live.js?v=3.3.3',
+  './js/audio.js?v=3.3.3',
+  './js/data.js?v=3.3.3',
+  './js/store.js?v=3.3.3',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',

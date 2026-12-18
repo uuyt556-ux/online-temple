@@ -321,6 +321,8 @@ export function createMalaView(canvas, hooks = {}) {
   const ctx = canvas.getContext('2d', { alpha: true });
   const onCount = typeof hooks.onCount === 'function' ? hooks.onCount : () => {};
   const onComplete = typeof hooks.onComplete === 'function' ? hooks.onComplete : () => {};
+  // 모든 입력(탭 · 스와이프 · 키보드) 순간에 호출 — 모바일 AudioContext 잠금 해제용 (v3.3.3)
+  const onGesture = typeof hooks.onGesture === 'function' ? hooks.onGesture : () => {};
 
   let dpr = 1, W = 0, H = 0;
   let style = styleByKey(DEFAULT_STYLE);
@@ -629,6 +631,7 @@ export function createMalaView(canvas, hooks = {}) {
 
   /* ── 조작 ── */
   function nudge(n) {
+    onGesture();
     if (!running) return;
     if (n > 0) {
       const base = Math.max(target, offset);
@@ -640,6 +643,7 @@ export function createMalaView(canvas, hooks = {}) {
   }
 
   function onDown(e) {
+    onGesture(e);
     if (!running) return;
     dragging = true;
     dragStartY = e.clientY;
@@ -656,6 +660,7 @@ export function createMalaView(canvas, hooks = {}) {
 
   function onMove(e) {
     if (!dragging) return;
+    onGesture(e);
     const dy = dragStartY - e.clientY;
     moved = Math.max(moved, Math.abs(dy));
     offset = Math.max(0, Math.min(MALA_BEADS, dragStartOffset + dy / pitchPx));
@@ -694,6 +699,8 @@ export function createMalaView(canvas, hooks = {}) {
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
+  // 포인터 이벤트보다 먼저 도착할 수 있는 터치 시작에서도 오디오를 깨운다
+  canvas.addEventListener('touchstart', () => { onGesture(); }, { passive: true });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   let ro = null;

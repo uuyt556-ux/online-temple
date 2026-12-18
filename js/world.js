@@ -1813,6 +1813,7 @@ export function createWorld(THREE, renderer) {
 
   const lanternRoot = new THREE.Group();
   hall.add(lanternRoot);
+  const lanternRoot2 = new THREE.Group();   // 제2대웅전 천장 연등 (v3.3.3 · hall2 그룹에 붙인다)
   const lanterns = new Map(); // id -> record
   const lanternList = [];
   let UID = 0;
@@ -1916,7 +1917,8 @@ export function createWorld(THREE, renderer) {
     rec.baseX = slot.x; rec.baseY = slot.y; rec.baseZ = slot.z;
     rec.pop = isDefault ? 0 : 1; // 새로 생성되면 팝 애니메이션
     rec.spot = 1;
-    lanternRoot.add(rec.group);
+    rec.hall = slot.hall === 2 ? 2 : 1;
+    (rec.hall === 2 ? lanternRoot2 : lanternRoot).add(rec.group);
     rec.id = item.id || ('D' + (UID++));
     rec.isDefault = isDefault;
     rec.item = item;
@@ -1949,9 +1951,40 @@ export function createWorld(THREE, renderer) {
       rec.pop = 0; rec.spot = 0;
       rec.id = 'default-' + i;
       rec.isDefault = true;
+      rec.hall = 1;
       rec.item = { id: rec.id, name: '기본 연등', wish: '', color: d.color, ts: Date.now(), isDefault: true };
       rec.hit.userData.id = rec.id;
       lanternRoot.add(rec.group);
+      lanterns.set(rec.id, rec);
+      lanternList.push(rec);
+    });
+  })();
+
+  // 제2대웅전 천장 기본 연등 (v3.3.3) — 천장 들보(z = -3.6 … -10.85) 아래에 매단다
+  // 가운데·중간 열은 사용자 연등 자리로 비워 둔다 (앞줄 기본 연등이 새 연등을 가리지 않도록)
+  const DEFAULT_LANTERNS2 = [
+    { x: 39 - 4.6, y: 8.8, z: -3.6, color: 'pink' },
+    { x: 39 + 4.6, y: 8.8, z: -3.6, color: 'gold' },
+    { x: 39 - 7.0, y: 8.8, z: -5.05, color: 'blue' },
+    { x: 39 + 7.0, y: 8.8, z: -5.05, color: 'white' },
+    { x: 39 - 7.0, y: 8.8, z: -7.95, color: 'gold' },
+    { x: 39 + 7.0, y: 8.8, z: -7.95, color: 'pink' }
+  ];
+  (function seedDefaults2() {
+    DEFAULT_LANTERNS2.forEach((d, i) => {
+      const rec = makeLantern(d.color, { isDefault: true });
+      rec.baseScale = LANTERN_SCALE;
+      rec.group.scale.setScalar(LANTERN_SCALE);
+      rec.group.position.set(d.x, d.y, d.z);
+      rec.phase = Math.random() * Math.PI * 2;
+      rec.baseX = d.x; rec.baseY = d.y; rec.baseZ = d.z;
+      rec.pop = 0; rec.spot = 0;
+      rec.id = 'default2-' + i;
+      rec.isDefault = true;
+      rec.hall = 2;
+      rec.item = { id: rec.id, name: '기본 연등', wish: '', color: d.color, ts: Date.now(), isDefault: true };
+      rec.hit.userData.id = rec.id;
+      lanternRoot2.add(rec.group);
       lanterns.set(rec.id, rec);
       lanternList.push(rec);
     });
@@ -1974,15 +2007,44 @@ export function createWorld(THREE, renderer) {
     LANTERN_SLOTS.push({ x: -7.2, y: 9.78, z: -4.3 });
     LANTERN_SLOTS.push({ x: 7.2, y: 9.78, z: -4.3 });
   }
-  function lanternSlotAt(i) {
+
+  // 제2대웅전 천장 사용자 연등 자리 (v3.3.3) — 세계 좌표 · 기본 연등 자리는 비운다
+  const LANTERN_SLOTS2 = [];
+  {
+    const cx2 = HALL2.cx;
+    // 앞줄(z=-3.6)보다 안쪽 들보 자리부터 채워 새 연등과 소원패가 화면에 잘 보이도록 한다
+    const order2 = [-6.5, -7.95, -9.4, -10.85, -5.05, -3.6];
+    const offs2 = [-2.3, 2.3, -4.6, 4.6, -7.0, 7.0];   // 가운데 열은 삼존불 얼굴을 가리지 않도록 비운다 · 화면 한가운데 줄부터 채운다
+    const taken2 = new Set(['-3.6:-4.6', '-3.6:4.6', '-5.05:-7.0', '-5.05:7.0', '-7.95:-7.0', '-7.95:7.0']);
+    order2.forEach((rz) => offs2.forEach((o) => {
+      if (taken2.has(`${rz}:${o}`)) return;
+      LANTERN_SLOTS2.push({ x: cx2 + o, y: 8.8, z: rz, hall: 2 });
+    }));
+  }
+
+  function lanternSlotAt(i, hall = 1) {
+    if (hall === 2) {
+      const n2 = LANTERN_SLOTS2.length;
+      const base2 = LANTERN_SLOTS2[i % n2];
+      const lap2 = Math.floor(i / n2);
+      return { x: base2.x, y: Math.max(6.6, base2.y - lap2 * 0.22), z: base2.z + (lap2 % 2 ? 0.4 : 0), hall: 2 };
+    }
     const n = LANTERN_SLOTS.length;
     const base = LANTERN_SLOTS[i % n];
     const lap = Math.floor(i / n);
-    return { x: base.x, y: Math.max(6.6, base.y - lap * 0.22), z: base.z + (lap % 2 ? 0.5 : 0) };
+    return { x: base.x, y: Math.max(6.6, base.y - lap * 0.22), z: base.z + (lap % 2 ? 0.5 : 0), hall: 1 };
+  }
+
+  function userLanternCount(hall) {
+    let n = 0;
+    for (const rec of lanternList) if (!rec.isDefault && (rec.hall === 2 ? 2 : 1) === hall) n++;
+    return n;
   }
 
   function addUserLantern(item, index) {
-    const slot = lanternSlotAt(index);
+    const hall = item && item.hall === 2 ? 2 : 1;
+    const idx = (typeof index === 'number' && index >= 0) ? index : userLanternCount(hall);
+    const slot = lanternSlotAt(idx, hall);
     const rec = makeLantern(item.color, { name: item.name, id: item.id });
     rec.baseScale = LANTERN_SCALE;
     rec.group.position.set(slot.x, slot.y, slot.z);
@@ -1993,8 +2055,9 @@ export function createWorld(THREE, renderer) {
     rec.spot = 0;
     rec.id = item.id;
     rec.isDefault = false;
+    rec.hall = hall;
     rec.item = item;
-    lanternRoot.add(rec.group);
+    (hall === 2 ? lanternRoot2 : lanternRoot).add(rec.group);
     lanterns.set(rec.id, rec);
     lanternList.push(rec);
     rec.popActive = true;
@@ -2005,7 +2068,7 @@ export function createWorld(THREE, renderer) {
   function removeLanternMesh(id) {
     const rec = lanterns.get(id);
     if (!rec || rec.isDefault) return;
-    lanternRoot.remove(rec.group);
+    (rec.hall === 2 ? lanternRoot2 : lanternRoot).remove(rec.group);
     const hi = hitMeshes.indexOf(rec.hit);
     if (hi >= 0) hitMeshes.splice(hi, 1);
     lanterns.delete(id);
@@ -2013,12 +2076,14 @@ export function createWorld(THREE, renderer) {
     if (li >= 0) lanternList.splice(li, 1);
   }
 
-  // 연등을 내린 뒤 남은 연등들이 자리(슬롯)를 빈틈없이 다시 채우도록
+  // 연등을 내린 뒤 남은 연등들이 자리(슬롯)를 빈틈없이 다시 채우도록 (제1·제2대웅전 각각)
   function reflowLanterns(items) {
-    (items || []).forEach((item, i) => {
+    const cnt = { 1: 0, 2: 0 };
+    (items || []).forEach((item) => {
       const rec = lanterns.get(item.id);
       if (!rec || rec.isDefault) return;
-      const slot = lanternSlotAt(i);
+      const hall = item.hall === 2 ? 2 : 1;
+      const slot = lanternSlotAt(cnt[hall]++, hall);
       rec.baseX = slot.x; rec.baseY = slot.y; rec.baseZ = slot.z;
       rec.group.position.set(slot.x, slot.y, slot.z);
     });
@@ -2028,6 +2093,7 @@ export function createWorld(THREE, renderer) {
   const candleHitGeo = new THREE.SphereGeometry(0.5, 8, 6);
   const candleRoot = new THREE.Group();
   hall.add(candleRoot);
+  const candleRoot2 = new THREE.Group();   // 제2대웅전 촛불 (v3.3.3 · hall2 그룹에 붙인다)
   const candleRecs = new Map();
   const candleList = [];
 
@@ -2090,6 +2156,7 @@ export function createWorld(THREE, renderer) {
     rec.id = 'default-candle-' + (sx > 0 ? 'r' : 'l');
     rec.hit.userData.id = rec.id;
     rec.isDefault = true;
+    rec.hall = 1;
     rec.item = { id: rec.id, name: '기본 등불', wish: '', ts: Date.now(), isDefault: true };
     rec.base = rec.group.position.clone();
     candleRoot.add(rec.group);
@@ -2104,27 +2171,53 @@ export function createWorld(THREE, renderer) {
     xs.forEach((x) => CANDLE_SLOTS.push({ x, y: 2.14, z: -18.55 }));
     xs.slice().reverse().forEach((x) => CANDLE_SLOTS.push({ x, y: 2.14, z: -19.2 }));
   }
-  function candleSlotAt(i) {
+  // 제2대웅전 사용자 촛불 자리 (v3.3.3) — 삼존불 앞 수미단의 붉은 앞단(top y 1.24) 위
+  const CANDLE_SLOTS2 = [];
+  {
+    const cx2 = HALL2.cx;
+    [-4.4, -3.6, -2.8, -2.0, -1.2, 1.2, 2.0, 2.8, 3.6, 4.4].forEach((o) => {
+      CANDLE_SLOTS2.push({ x: cx2 + o, y: 1.242, z: -11.55, hall: 2 });
+    });
+    [-4.0, -3.2, -2.4, -1.6, 1.6, 2.4, 3.2, 4.0].forEach((o) => {
+      CANDLE_SLOTS2.push({ x: cx2 + o, y: 1.242, z: -11.78, hall: 2 });
+    });
+  }
+  function candleSlotAt(i, hall = 1) {
+    if (hall === 2) {
+      const n2 = CANDLE_SLOTS2.length;
+      const base2 = CANDLE_SLOTS2[i % n2];
+      const lap2 = Math.floor(i / n2);
+      return { x: base2.x + (lap2 % 2 ? 0.1 : -0.1), y: base2.y, z: base2.z + lap2 * 0.02, hall: 2 };
+    }
     const n = CANDLE_SLOTS.length;
     const base = CANDLE_SLOTS[i % n];
     const lap = Math.floor(i / n);
-    return { x: base.x + (lap % 2 ? 0.1 : -0.1), y: base.y, z: base.z - lap * 0.02 };
+    return { x: base.x + (lap % 2 ? 0.1 : -0.1), y: base.y, z: base.z - lap * 0.02, hall: 1 };
+  }
+
+  function userCandleCount(hall) {
+    let n = 0;
+    for (const rec of candleList) if (!rec.isDefault && (rec.hall === 2 ? 2 : 1) === hall) n++;
+    return n;
   }
 
   function addUserCandle(item, index) {
-    const slot = candleSlotAt(index);
+    const hall = item && item.hall === 2 ? 2 : 1;
+    const idx = (typeof index === 'number' && index >= 0) ? index : userCandleCount(hall);
+    const slot = candleSlotAt(idx, hall);
     const rec = makeCandle({ name: item.name, id: item.id });
     rec.group.position.set(slot.x, slot.y, slot.z);
     rec.group.rotation.y = (Math.random() - 0.5) * 0.4;
     rec.group.scale.setScalar(0.01);
-    rec.scaleTo = 1.5;
+    rec.scaleTo = hall === 2 ? 1.15 : 1.5;
     rec.popActive = true;
     rec.spot = 1.0;
     rec.id = item.id;
     rec.isDefault = false;
+    rec.hall = hall;
     rec.item = item;
     rec.base = rec.group.position.clone();
-    candleRoot.add(rec.group);
+    (hall === 2 ? candleRoot2 : candleRoot).add(rec.group);
     candleRecs.set(rec.id, rec);
     candleList.push(rec);
     return rec;
@@ -2133,7 +2226,7 @@ export function createWorld(THREE, renderer) {
   function removeCandleMesh(id) {
     const rec = candleRecs.get(id);
     if (!rec || rec.isDefault) return;
-    candleRoot.remove(rec.group);
+    (rec.hall === 2 ? candleRoot2 : candleRoot).remove(rec.group);
     const hi = hitMeshes.indexOf(rec.hit);
     if (hi >= 0) hitMeshes.splice(hi, 1);
     candleRecs.delete(id);
@@ -2142,10 +2235,12 @@ export function createWorld(THREE, renderer) {
   }
 
   function reflowCandles(items) {
-    (items || []).forEach((item, i) => {
+    const cnt = { 1: 0, 2: 0 };
+    (items || []).forEach((item) => {
       const rec = candleRecs.get(item.id);
       if (!rec || rec.isDefault) return;
-      const slot = candleSlotAt(i);
+      const hall = item.hall === 2 ? 2 : 1;
+      const slot = candleSlotAt(cnt[hall]++, hall);
       rec.base.set(slot.x, slot.y, slot.z);
       rec.group.position.set(slot.x, slot.y, slot.z);
     });
@@ -2729,6 +2824,8 @@ export function createWorld(THREE, renderer) {
   const H2 = HALL2;
   const hall2 = new THREE.Group();
   root.add(hall2);
+  hall2.add(lanternRoot2);          // 제2대웅전 천장 연등 (v3.3.3)
+  hall2.add(candleRoot2);           // 제2대웅전 수능 촛불 (v3.3.3)
   const triadInfo = { main: null, left: null, right: null, relief: false };
   {
     const cx = H2.cx, cz = H2.cz;
@@ -3857,8 +3954,12 @@ export function createWorld(THREE, renderer) {
   function counts() {
     return {
       lanterns: lanternList.filter((r) => !r.isDefault).length,
+      lanterns1: lanternList.filter((r) => !r.isDefault && r.hall !== 2).length,
+      lanterns2: lanternList.filter((r) => !r.isDefault && r.hall === 2).length,
       candles: candleList.filter((r) => !r.isDefault).length,
+      candles2: candleList.filter((r) => !r.isDefault && r.hall === 2).length,
       defaultLanterns: lanternList.filter((r) => r.isDefault).length,
+      defaultLanterns2: lanternList.filter((r) => r.isDefault && r.hall === 2).length,
       defaultCandles: candleList.filter((r) => r.isDefault).length,
       hitMeshes: hitMeshes.length,
       cushions1: cushionSlots.filter((c) => c.id.startsWith('cushion-')).length,

@@ -5,6 +5,14 @@
 
 export const Sfx = (() => {
   let ctx = null, master = null;
+  let fx = null;                 // 염주 효과음 전용 버스 (배경 염불·산새 소리와 독립 · v3.3.3)
+  let fxLimited = false;         // fx 버스 뒤에 리미터가 붙었는지
+  let fxAnalyser = null;         // 실제로 소리가 나오는지 레벨 확인용 (검증)
+  let fxPeak = 0, fxPeakAt = 0;
+  let unlocked = false;          // 모바일 오디오 잠금 해제용 무음 버퍼를 한 번 재생했는지
+  let malaOn = true;             // 염주 소리 켜짐/꺼짐 (배경음과 별개 토글)
+  let malaRolls = 0;             // 실제로 재생한 염주 소리 횟수 (검증용)
+  let malaLastAt = -1;
   let amb = null;
   let enabled = true;
   let chimeTimer = null;
@@ -23,6 +31,29 @@ export const Sfx = (() => {
       master = ctx.createGain();
       master.gain.value = 0;
       master.connect(ctx.destination);
+      /* 염주 소리 전용 버스: master(배경음·일반 효과음)와 따로 나가므로
+         사용자가 배경음을 꺼 두어도 염주 소리는 그대로 들린다. */
+      fx = ctx.createGain();
+      fx.gain.value = 1.0;
+      try {
+        const lim = ctx.createDynamicsCompressor();
+        lim.threshold.value = -4;
+        lim.knee.value = 3;
+        lim.ratio.value = 16;
+        lim.attack.value = 0.001;
+        lim.release.value = 0.1;
+        fx.connect(lim);
+        try {
+          fxAnalyser = ctx.createAnalyser();
+          fxAnalyser.fftSize = 1024;
+          lim.connect(fxAnalyser);
+          fxAnalyser.connect(ctx.destination);
+        } catch (e2) { lim.connect(ctx.destination); }
+        fxLimited = true;
+      } catch (e) {
+        fx.connect(ctx.destination);
+        fxLimited = false;
+      }
     } catch (e) { ctx = null; }
     return ctx;
   }
@@ -53,12 +84,42 @@ export const Sfx = (() => {
   }
 
   function resume() {
-    if (ctx && ctx.state === 'suspended') ctx.resume();
+    if (!ctx) return;
+    if (ctx.state !== 'running') {
+      try { ctx.resume(); } catch (e) { /* 무시 */ }
+    }
+  }
+
+  /* 모바일 브라우저(삼성 인터넷 · Android Chrome · iOS)는 '사용자 제스처' 안에서
+     AudioContext 가 running 이어야 소리가 난다. pointerdown · touchstart · click 핸들러에서
+     곧바로 이 함수를 불러 컨텍스트를 깨우고(무음 버퍼 1틱 재생) 잠금을 풀어 준다. */
+  function unlock() {
+    if (!init()) return false;
+    resume();
+    if (!unlocked) {
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        unlocked = true;
+      } catch (e) { /* 무시 */ }
+    }
+    return ctx.state === 'running';
+  }
+
+  /* 일반 효과음은 enabled(전체 소리) · forceFx(염주 소리)는 malaOn(염주 소리)으로 문을 연다 */
+  function busFor(forceFx) {
+    if (!ctx) return null;
+    if (forceFx) return malaOn ? (fx || master) : null;
+    return enabled ? master : null;
   }
 
   /* 목탁 "똑" */
-  function woodblock(vol = 0.5) {
-    if (!ctx || !enabled) return;
+  function woodblock(vol = 0.5, forceFx = false) {
+    const out = busFor(forceFx);
+    if (!out) return;
     resume();
     const t = ctx.currentTime;
     const o = ctx.createOscillator();
@@ -73,7 +134,7 @@ export const Sfx = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol * 0.9, t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-    o.connect(bp); bp.connect(g); g.connect(master);
+    o.connect(bp); bp.connect(g); g.connect(out);
     o.start(t); o.stop(t + 0.22);
 
     const src = ctx.createBufferSource();
@@ -83,13 +144,14 @@ export const Sfx = (() => {
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(vol * 0.35, t);
     ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-    src.connect(hp); hp.connect(ng); ng.connect(master);
+    src.connect(hp); hp.connect(ng); ng.connect(out);
     src.start(t);
   }
 
   /* 풍경 (바람 종) */
-  function chime(vol = 0.14) {
-    if (!ctx || !enabled) return;
+  function chime(vol = 0.14, forceFx = false) {
+    const out = busFor(forceFx);
+    if (!out) return;
     resume();
     const t = ctx.currentTime + 0.01;
     const base = 1046 * (0.97 + Math.random() * 0.06);
@@ -101,14 +163,15 @@ export const Sfx = (() => {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(vol / (i + 1.3), t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4 + i * 0.5);
-      o.connect(g); g.connect(master);
+      o.connect(g); g.connect(out);
       o.start(t); o.stop(t + 3.4);
     });
   }
 
   /* 맑은 종소리 (합장·공양) */
-  function bowl(vol = 0.12, base = 523) {
-    if (!ctx || !enabled) return;
+  function bowl(vol = 0.12, base = 523, forceFx = false) {
+    const out = busFor(forceFx);
+    if (!out) return;
     resume();
     const t = ctx.currentTime + 0.01;
     [1, 2.0, 2.76, 4.1].forEach((p, i) => {
@@ -119,14 +182,15 @@ export const Sfx = (() => {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(vol / (i * 1.4 + 1), t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8 + i);
-      o.connect(g); g.connect(master);
+      o.connect(g); g.connect(out);
       o.start(t); o.stop(t + 4.2);
     });
   }
 
   /* 은은한 상승 아르페지오 (연등·촛불 공양 직후) */
-  function sparkle(vol = 0.1) {
-    if (!ctx || !enabled) return;
+  function sparkle(vol = 0.1, forceFx = false) {
+    const out = busFor(forceFx);
+    if (!out) return;
     resume();
     const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
     notes.forEach((f, i) => {
@@ -138,7 +202,7 @@ export const Sfx = (() => {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(vol / (i * 0.35 + 1), t + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-      o.connect(g); g.connect(master);
+      o.connect(g); g.connect(out);
       o.start(t); o.stop(t + 1.6);
     });
   }
@@ -190,87 +254,163 @@ export const Sfx = (() => {
     if (n >= 3) bowl(0.08, 392);
   }
 
+  /* ── 108염주 알 소리 (v3.3.3 보강) ──
+     모바일 스피커(삼성 인터넷 · Android Chrome)에서도 또렷하게 들리도록
+     에너지를 700Hz~5kHz 대역에 싣고, 어택은 2~3ms 로 짧게 · 몸통 공명은 30~240ms 로 울린다.
+     배경 염불/산새 소리(master)와 별개의 fx 버스로 나가므로 배경음을 꺼 두어도 소리는 난다. */
+  const MALA_VOICE = {
+    /* 원목 — 따뜻하고 단단한 나무 부딪힘 "탁" */
+    wood: {
+      kind: 'wood', base: [520, 640],
+      body: [[1, 0.36, 0.13], [1.74, 0.20, 0.085], [2.68, 0.14, 0.058], [3.9, 0.08, 0.036]],
+      knock: [165, 235, 0.24, 0.10],
+      strike: [2250, 3550, 0.34, 0.050], strikeQ: 1.2, hp: 700,
+      knock2: [0.26, 1400, 2300], second: 0.62
+    },
+    /* 흑단 — 더 단단하고 밀도 높은 검은 나무 "똑" */
+    ebony: {
+      kind: 'wood', base: [610, 730],
+      body: [[1, 0.36, 0.10], [1.86, 0.22, 0.062], [2.92, 0.15, 0.044], [4.2, 0.08, 0.030]],
+      knock: [185, 260, 0.26, 0.078],
+      strike: [2700, 4200, 0.36, 0.040], strikeQ: 1.35, hp: 800,
+      knock2: [0.25, 1700, 2800], second: 0.6
+    },
+    /* 백단향 — 상아빛의 가볍고 맑은 나무 "톡" */
+    sandal: {
+      kind: 'wood', base: [720, 880],
+      body: [[1, 0.32, 0.11], [1.62, 0.18, 0.066], [2.5, 0.12, 0.046], [3.6, 0.07, 0.030]],
+      knock: [215, 300, 0.17, 0.080],
+      strike: [2100, 3300, 0.28, 0.052], strikeQ: 1.15, hp: 760,
+      knock2: [0.22, 1500, 2500], second: 0.62
+    },
+    /* 비취 — 맑고 영롱한 옥구슬 "칭" */
+    jade: {
+      kind: 'stone', base: [1980, 2320],
+      body: [[1, 0.32, 0.24], [1.48, 0.18, 0.17], [2.36, 0.13, 0.115], [3.71, 0.08, 0.078], [5.2, 0.045, 0.050]],
+      knock: null,
+      strike: [3200, 5200, 0.30, 0.030], strikeQ: 1.5, hp: 1500,
+      knock2: [0.17, 2800, 4200], second: 0.7
+    },
+    /* 호박 — 따뜻한 금빛 보석의 둥근 "또롱" */
+    amber: {
+      kind: 'stone', base: [1420, 1680],
+      body: [[1, 0.34, 0.20], [1.52, 0.18, 0.14], [2.42, 0.12, 0.095], [3.9, 0.06, 0.060]],
+      knock: [240, 320, 0.12, 0.070],
+      strike: [2400, 4000, 0.26, 0.036], strikeQ: 1.4, hp: 1000,
+      knock2: [0.17, 2100, 3300], second: 0.66
+    },
+    /* 자수정 — 보랏빛 수정의 맑은 "칭" */
+    amethyst: {
+      kind: 'stone', base: [1720, 2040],
+      body: [[1, 0.32, 0.22], [1.62, 0.18, 0.15], [2.71, 0.13, 0.10], [4.3, 0.075, 0.065], [5.9, 0.04, 0.040]],
+      knock: null,
+      strike: [2900, 4800, 0.30, 0.030], strikeQ: 1.5, hp: 1400,
+      knock2: [0.17, 2500, 4000], second: 0.68
+    }
+  };
+
   /* 염주알 "톡" — 나무 / 옥·보석 */
-  function malaTick(progress = 1) {
-    malaRoll(progress, 'wood');
+  function malaTick(progress = 1, material = 'wood') {
+    malaRoll(progress, material);
   }
 
-  /* 실제 염주알이 부딪히며 넘어가는 소리
-     마찰 "사락"(노이즈 버스트) + 나무 몸통 공명(오실레이터) + 미세 피치 랜덤화 */
+  /* 실제 염주알이 부딪히며 넘어가는 소리 (v3.3.3)
+     ① 짧고 단단한 어택(노이즈 버스트) ② 알 몸통의 공명(오실레이터 파셜)
+     ③ 나무의 낮은 울림 ④ 살짝 뒤따르는 두 번째 접촉음(또르르) */
   function malaRoll(progress = 1, material = 'wood') {
-    if (!ctx || !enabled) return;
+    if (!ctx || !malaOn || ctx.state === 'closed') return;
     resume();
-    const t = ctx.currentTime;
-    const stone = material === 'stone' || material === 'gem';
+    const now = ctx.currentTime;
+    // 빠르게 쓸어 넘길 때 한 프레임에 여러 알이 몰려 소리가 뭉치지 않도록 아주 짧은 간격만 솎아 낸다
+    if (ctx.state === 'running' && now - malaLastAt < 0.016) return;
+    malaLastAt = now;
+    const out = fx || master;
+    const t = now + 0.004;
     const rnd = (a, b) => a + Math.random() * (b - a);
+    const v = MALA_VOICE[material]
+      || (material === 'stone' || material === 'gem' ? MALA_VOICE.jade : MALA_VOICE.wood);
+    const stone = v.kind === 'stone';
 
-    /* 1) 구슬끼리 스치는 마찰음 */
+    /* 1) 어택 — 구슬이 맞부딪히는 짧고 선명한 "탁/칭" */
     const src = ctx.createBufferSource();
     src.buffer = whiteNoise(0.12);
-    src.playbackRate.value = rnd(0.9, 1.15);
+    src.playbackRate.value = rnd(0.92, 1.12);
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(stone ? rnd(3200, 4200) : rnd(1900, 2600), t);
-    bp.frequency.exponentialRampToValueAtTime(stone ? 2500 : 1250, t + 0.055);
-    bp.Q.value = stone ? 1.5 : 1.0;
+    bp.frequency.setValueAtTime(rnd(v.strike[0], v.strike[1]), t);
+    bp.frequency.exponentialRampToValueAtTime(Math.max(600, v.strike[0] * 0.62), t + v.strike[3]);
+    bp.Q.value = v.strikeQ;
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
-    hp.frequency.value = stone ? 900 : 480;
+    hp.frequency.value = v.hp;
     const g1 = ctx.createGain();
     g1.gain.setValueAtTime(0.0001, t);
-    g1.gain.linearRampToValueAtTime(stone ? 0.075 : 0.062, t + 0.004);
-    g1.gain.exponentialRampToValueAtTime(0.0001, t + (stone ? 0.085 : 0.06));
-    src.connect(bp); bp.connect(hp); hp.connect(g1); g1.connect(master);
+    g1.gain.linearRampToValueAtTime(v.strike[2], t + 0.0025);
+    g1.gain.exponentialRampToValueAtTime(0.0001, t + v.strike[3]);
+    src.connect(bp); bp.connect(hp); hp.connect(g1); g1.connect(out);
     src.start(t); src.stop(t + 0.14);
 
-    /* 2) 알 몸통의 맑은 울림 */
-    const base = stone ? rnd(1150, 1320) : rnd(540, 640);
-    const partials = stone
-      ? [[1, 0.12, 0.20], [1.71, 0.075, 0.16], [2.63, 0.05, 0.13], [3.92, 0.032, 0.10]]
-      : [[1, 0.15, 0.115], [1.63, 0.07, 0.075], [2.41, 0.042, 0.055]];
-    partials.forEach(([p, amp, dur]) => {
+    /* 2) 알 몸통의 공명 — 나무는 둥근 삼각파, 옥·보석은 맑은 사인파 */
+    const base = rnd(v.base[0], v.base[1]);
+    v.body.forEach(([p, amp, dur]) => {
       const o = ctx.createOscillator();
       o.type = stone ? 'sine' : 'triangle';
       o.frequency.setValueAtTime(base * p, t);
-      o.frequency.exponentialRampToValueAtTime(base * p * 0.94, t + dur);
+      o.frequency.exponentialRampToValueAtTime(base * p * 0.965, t + dur);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(amp, t + 0.003);
+      g.gain.linearRampToValueAtTime(amp, t + 0.0025);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(master);
+      o.connect(g); g.connect(out);
       o.start(t); o.stop(t + dur + 0.02);
     });
 
     /* 3) 목재 특유의 무게감 (짧은 저음) */
-    if (!stone) {
+    if (v.knock) {
+      const [k0, k1, kamp, kdur] = v.knock;
       const lo = ctx.createOscillator();
       lo.type = 'sine';
-      lo.frequency.setValueAtTime(rnd(190, 235), t);
-      lo.frequency.exponentialRampToValueAtTime(120, t + 0.07);
+      lo.frequency.setValueAtTime(rnd(k0, k1), t);
+      lo.frequency.exponentialRampToValueAtTime(k0 * 0.62, t + kdur);
       const lg = ctx.createGain();
       lg.gain.setValueAtTime(0.0001, t);
-      lg.gain.linearRampToValueAtTime(0.075, t + 0.004);
-      lg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-      lo.connect(lg); lg.connect(master);
-      lo.start(t); lo.stop(t + 0.11);
+      lg.gain.linearRampToValueAtTime(kamp, t + 0.003);
+      lg.gain.exponentialRampToValueAtTime(0.0001, t + kdur);
+      lo.connect(lg); lg.connect(out);
+      lo.start(t); lo.stop(t + kdur + 0.02);
     }
 
-    /* 4) 살짝 뒤따르는 두 번째 접촉음 (진짜 염주 느낌) */
-    if (Math.random() < 0.5) {
-      const d = t + rnd(0.012, 0.03);
+    /* 4) 살짝 뒤따르는 두 번째 접촉음 (진짜 염주 "또르르" 느낌) */
+    if (Math.random() < v.second) {
+      const d = t + rnd(0.020, 0.040);
       const s2 = ctx.createBufferSource();
       s2.buffer = whiteNoise(0.05);
+      s2.playbackRate.value = rnd(0.95, 1.1);
       const b2 = ctx.createBiquadFilter();
       b2.type = 'bandpass';
-      b2.frequency.value = stone ? rnd(2600, 3400) : rnd(1400, 2000);
+      b2.frequency.value = rnd(v.knock2[1], v.knock2[2]);
       b2.Q.value = 1.2;
       const g2 = ctx.createGain();
       g2.gain.setValueAtTime(0.0001, d);
-      g2.gain.linearRampToValueAtTime(0.028, d + 0.003);
-      g2.gain.exponentialRampToValueAtTime(0.0001, d + 0.035);
-      s2.connect(b2); b2.connect(g2); g2.connect(master);
+      g2.gain.linearRampToValueAtTime(v.knock2[0], d + 0.002);
+      g2.gain.exponentialRampToValueAtTime(0.0001, d + 0.032);
+      s2.connect(b2); b2.connect(g2); g2.connect(out);
       s2.start(d); s2.stop(d + 0.06);
+
+      const o2 = ctx.createOscillator();
+      o2.type = stone ? 'sine' : 'triangle';
+      o2.frequency.setValueAtTime(base * 1.03, d);
+      const g3 = ctx.createGain();
+      g3.gain.setValueAtTime(0.0001, d);
+      g3.gain.linearRampToValueAtTime(stone ? 0.10 : 0.12, d + 0.002);
+      g3.gain.exponentialRampToValueAtTime(0.0001, d + (stone ? 0.07 : 0.05));
+      o2.connect(g3); g3.connect(out);
+      o2.start(d); o2.stop(d + 0.09);
     }
+    malaRolls += 1;
+    setTimeout(sampleFxLevel, 15);
+    setTimeout(sampleFxLevel, 45);
+    setTimeout(sampleFxLevel, 90);
   }
 
   function flame(vol = 0.07) {
@@ -304,13 +444,64 @@ export const Sfx = (() => {
     flame(0.08);
     bowl(0.09, 587.33);
   }
+  /* 염주 소리와 함께 울리는 27·54·81알 고요한 풍경 (v3.3.3 — 배경음과 무관하게 염주 소리 토글로 동작) */
+  function malaChime(vol = 0.1) {
+    chime(vol, true);
+    setTimeout(sampleFxLevel, 80);
+  }
+
+  /* 108알 완주 — 맑은 싱잉볼과 은방울 종소리 (염주 소리 토글로 동작 · 배경음과 독립) */
   function malaComplete() {
-    // 맑은 싱잉볼 + 목탁 한 번
-    bowl(0.16, 392);
-    chime(0.13);
-    sparkle(0.11);
-    woodblock(0.2);
-    setTimeout(() => { try { bowl(0.09, 523.25); } catch (e) { /* 무시 */ } }, 180);
+    if (!ctx || !malaOn) return;
+    resume();
+    bowl(0.46, 523.25, true);      // 맑은 종소리 (도)
+    chime(0.20, true);             // 은은한 풍경
+    sparkle(0.22, true);           // 밝게 올라가는 아르페지오
+    woodblock(0.28, true);         // 마무리 목탁 "똑"
+    setTimeout(() => { try { bowl(0.34, 783.99, true); } catch (e) { /* 무시 */ } }, 220);
+    setTimeout(sampleFxLevel, 60);
+    setTimeout(sampleFxLevel, 320);
+  }
+
+  /* 염주 소리 토글 (배경 염불·산새 소리와 따로 켜고 끈다) */
+  function setMalaSound(on) {
+    malaOn = !!on;
+  }
+
+  function audioStatus() {
+    let fxNow = 0;
+    if (fxAnalyser) {
+      try {
+        const buf = new Float32Array(fxAnalyser.fftSize);
+        fxAnalyser.getFloatTimeDomainData(buf);
+        for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > fxNow) fxNow = v; }
+        if (fxNow > fxPeak) { fxPeak = fxNow; fxPeakAt = Date.now(); }
+      } catch (e) { /* 무시 */ }
+    }
+    return {
+      ctxState: ctx ? ctx.state : 'none',
+      sampleRate: ctx ? ctx.sampleRate : 0,
+      unlocked,
+      enabled,
+      malaOn,
+      malaRolls,
+      fxLimited,
+      fxNow: +fxNow.toFixed(4),
+      fxPeak: +fxPeak.toFixed(4),
+      fxPeakAgeMs: fxPeakAt ? Date.now() - fxPeakAt : -1
+    };
+  }
+
+  /* 재생 직후 fx 버스 출력 레벨을 재서 실제로 소리가 나는지 기록 (검증용) */
+  function sampleFxLevel() {
+    if (!fxAnalyser || !ctx || ctx.state !== 'running') return;
+    try {
+      const buf = new Float32Array(fxAnalyser.fftSize);
+      fxAnalyser.getFloatTimeDomainData(buf);
+      let m = 0;
+      for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > m) m = v; }
+      if (m > fxPeak) { fxPeak = m; fxPeakAt = Date.now(); }
+    } catch (e) { /* 무시 */ }
   }
   function uiClick() {
     woodblock(0.1);
@@ -562,7 +753,7 @@ export const Sfx = (() => {
 
   function wake() {
     if (!init()) return;
-    resume();
+    unlock();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.4);
     if (enabled) { startAmbient(); startAmbienceTrack(); }
@@ -690,9 +881,9 @@ export const Sfx = (() => {
   }
 
   return {
-    woodblock, chime, bowl, bell, sparkle, bowStep, malaTick, malaRoll, flame,
+    woodblock, chime, bowl, bell, sparkle, bowStep, malaTick, malaRoll, malaChime, flame,
     hapjang, lanternPlaced, candlePlaced, malaComplete, uiClick,
-    setEnabled, wake,
+    setEnabled, wake, unlock, setMalaSound, audioStatus,
     setChantTrack, setChantVolume, startChant, stopChant, chantStatus, ambienceStatus,
     chant,
     get ready() { return !!ctx; }

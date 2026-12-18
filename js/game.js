@@ -8,18 +8,18 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.3.2';
+} from './data.js?v=3.3.3';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.3.2';
-import { Sfx } from './audio.js?v=3.3.2';
-import { createMonk } from './avatar.js?v=3.3.2';
-import { createDevotees } from './devotees.js?v=3.3.2';
-import { createWorld, MAP, canStand, groundHeightAt, hallAt } from './world.js?v=3.3.2';
-import { createLive } from './live.js?v=3.3.2';
+} from './store.js?v=3.3.3';
+import { Sfx } from './audio.js?v=3.3.3';
+import { createMonk } from './avatar.js?v=3.3.3';
+import { createDevotees } from './devotees.js?v=3.3.3';
+import { createWorld, MAP, canStand, groundHeightAt, hallAt } from './world.js?v=3.3.3';
+import { createLive } from './live.js?v=3.3.3';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.3.2';
+} from './mala.js?v=3.3.3';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -80,6 +80,7 @@ const __temple = {
   get chant() { return Sfx.chantStatus(); },
   get ambience() { return Sfx.ambienceStatus(); },
   get sfxReady() { return Sfx.ready; },
+  get audio() { return Sfx.audioStatus(); },
   get bow() { return { busy: !!(monk && monk.busy), action: monk ? monk.action : null, seat: bowSeat }; },
   setGender: (g) => setProfile({ gender: g }),
   setNickname: (n) => setProfile({ nickname: n }),
@@ -426,13 +427,13 @@ function showLanternDetail(id) {
     const t = LANTERN_TYPES[item.color] || LANTERN_TYPES.pink;
     showWishPop({
       ico: '🏮',
-      type: `${t.label} · ${fmtDate(item.ts)} 점등 · 법당 천장`,
+      type: `${t.label} · ${fmtDate(item.ts)} 점등 · ${item.hall === 2 ? '제2대웅전 천장' : '법당 천장'}`,
       name: `${item.name} 님의 소원`,
       wish: `“${item.wish}”`
     });
     Sfx.chime(0.07);
   } else if (rec) {
-    showWishPop({ ico: '🏮', type: '법당의 기본 연등', name: '은은한 등불', wish: WEIGHT_MESSAGES.defaultLantern });
+    showWishPop({ ico: '🏮', type: `${rec.hall === 2 ? '제2대웅전' : '법당'}의 기본 연등`, name: '은은한 등불', wish: WEIGHT_MESSAGES.defaultLantern });
   }
 }
 
@@ -442,7 +443,7 @@ function showCandleDetail(id) {
   if (item) {
     showWishPop({
       ico: '🕯️',
-      type: `수능 · 합격 기원 촛불 · ${fmtDate(item.ts)} 점화 · 불상 앞 제단`,
+      type: `수능 · 합격 기원 촛불 · ${fmtDate(item.ts)} 점화 · ${item.hall === 2 ? '제2대웅전 불단' : '불상 앞 제단'}`,
       name: `${item.name} 님의 기원`,
       wish: `“${item.wish}”`
     });
@@ -636,7 +637,8 @@ function openPay(kind) {
     const t = LANTERN_TYPES[currentType];
     $('#payTitle').textContent = '소원 연등 달기';
     $('#payTypeLabel').textContent = t.label;
-    $('#payTypeSub').textContent = '1등 · 이름과 소원 축원표 포함 · 법당 천장 점등';
+    const payHall = hallAt(player.x, player.z) === 2 ? 2 : 1;
+    $('#payTypeSub').textContent = `1등 · 이름과 소원 축원표 포함 · ${payHall === 2 ? '제2대웅전' : '제1대웅전'} 천장 점등`;
     $('#payThumb').innerHTML = `<i class="mini-lamp" style="${lampStyle(currentType)}"></i>`;
     $('#payTest').textContent = '테스트로 달기';
   } else if (kind === 'donate') {
@@ -657,7 +659,8 @@ function openPay(kind) {
     if (nt1) nt1.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
     $('#payTitle').textContent = '수능기원 촛불 올리기';
     $('#payTypeLabel').textContent = '수능 · 합격 기원 촛불';
-    $('#payTypeSub').textContent = '1개 · 이름과 기원 명패 포함 · 불상 앞 제단 점화';
+    const payHallC = hallAt(player.x, player.z) === 2 ? 2 : 1;
+    $('#payTypeSub').textContent = `1개 · 이름과 기원 명패 포함 · ${payHallC === 2 ? '제2대웅전 불단' : '불상 앞 제단'} 점화`;
     $('#payThumb').innerHTML = `<i class="mini-candle"><b></b></i>`;
     $('#payTest').textContent = '테스트로 점화';
   }
@@ -669,15 +672,17 @@ function placeLantern() {
   const nameEl = $('#lanternName'), wishEl = $('#lanternWish');
   const name = nameEl.value.trim();
   const wish = wishEl.value.trim();
+  // 지금 서 있는 법당(제1·제2대웅전)의 천장에 매단다 (v3.3.3)
+  const hall = hallAt(player.x, player.z) === 2 ? 2 : 1;
   const item = {
     id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    name, wish, color: currentType, ts: Date.now()
+    name, wish, color: currentType, ts: Date.now(), hall
   };
   state.lanterns.push(item);
   addMerit(100);
   award('lantern');
   save();
-  world.lanterns.add(item, state.lanterns.length - 1);
+  world.lanterns.add(item);
   boost = 1;
 
   wishEl.value = '';
@@ -687,7 +692,7 @@ function placeLantern() {
   updateHud();
   Sfx.lanternPlaced();
   vibrate([15, 30, 15]);
-  toast(`${name} 님의 소원 연등이 법당 천장에 걸렸습니다 🏮`, 2800);
+  toast(`${name} 님의 소원 연등이 ${hall === 2 ? '제2대웅전' : '제1대웅전'} 천장에 걸렸습니다 🏮`, 2800);
   showFloater('🏮 +100 공덕', { small: true, dy: 1.4 });
   setTimeout(() => showLanternDetail(item.id), 1000);
 }
@@ -696,15 +701,17 @@ function placeCandle() {
   const nameEl = $('#candleName'), wishEl = $('#candleWish');
   const name = nameEl.value.trim();
   const wish = wishEl.value.trim();
+  // 지금 서 있는 법당(제1·제2대웅전)의 불단에 올린다 (v3.3.3)
+  const hall = hallAt(player.x, player.z) === 2 ? 2 : 1;
   const item = {
     id: 'C' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    name, wish, ts: Date.now()
+    name, wish, ts: Date.now(), hall
   };
   state.candles.push(item);
   addMerit(100);
   award('candle');
   save();
-  world.candles.add(item, state.candles.length - 1);
+  world.candles.add(item);
   boost = 1;
 
   wishEl.value = '';
@@ -714,7 +721,7 @@ function placeCandle() {
   updateHud();
   Sfx.candlePlaced();
   vibrate([15, 30, 15]);
-  toast(`${name} 님의 기원 촛불이 부처님 앞에 켜졌습니다 🕯️`, 2800);
+  toast(`${name} 님의 기원 촛불이 ${hall === 2 ? '제2대웅전 불단' : '부처님 앞'}에 켜졌습니다 🕯️`, 2800);
   showFloater('🕯️ +100 공덕', { small: true, dy: 1.4 });
   setTimeout(() => showCandleDetail(item.id), 1000);
 }
@@ -929,7 +936,8 @@ function ensureMalaView() {
   if (!cv) return null;
   malaView = createMalaView(cv, {
     onCount: (next, prev) => malaCounted(next, prev),
-    onComplete: () => completeMala()
+    onComplete: () => completeMala(),
+    onGesture: () => { Sfx.unlock(); }
   });
   malaView.setStyle(malaStyleKey());
   malaView.setValue(state.mala.progress, false);
@@ -982,6 +990,20 @@ function paintVibe() {
   if (lbl) lbl.textContent = on ? '진동 켜짐' : '진동 꺼짐';
 }
 
+/* 염주알 소리 토글 (배경 염불·산새 소리와 따로 켜고 끈다 · v3.3.3) */
+function paintMalaSound() {
+  const on = state.mala.sound !== false;
+  Sfx.setMalaSound(on);
+  const btn = $('#malaSound');
+  if (!btn) return;
+  btn.classList.toggle('is-on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const ico = $('#malaSoundIco');
+  if (ico) ico.textContent = on ? '🔊' : '🔇';
+  const lbl = $('#malaSoundLabel');
+  if (lbl) lbl.textContent = on ? '소리 켜짐' : '소리 꺼짐';
+}
+
 function renderMala() {
   const mc = $('#malaCount'); if (mc) mc.textContent = state.mala.progress;
   const mr = $('#malaRounds'); if (mr) mr.textContent = state.mala.rounds;
@@ -989,6 +1011,7 @@ function renderMala() {
   const md = $('#malaBadges'); if (md) md.textContent = state.mala.badges;
   const rl = $('#malaRoundLabel'); if (rl) rl.textContent = roundLabel(state.mala.rounds + 1);
   paintVibe();
+  paintMalaSound();
 }
 
 function showMalaPop(text) {
@@ -1019,12 +1042,13 @@ function malaCounted(next, prev) {
   state.mala.progress = n;
   if (n > before) {
     addMerit(n - before);
-    Sfx.malaRoll(n, malaMatKind());
+    // 염주 재질별 소리(원목·흑단·백단향 = 나무 탁/똑 · 비취·호박·자수정 = 옥/보석 칭)와 진동을 한 알마다 함께
+    Sfx.malaRoll(n, malaStyleKey());
     if (state.mala.vibe !== false) vibrate(18);
     popMalaCount();
     if (n === 1) showMalaPop('첫 알을 돌렸습니다');
     else if (n % 27 === 0 && n < BEADS) {
-      Sfx.chime(0.1);
+      Sfx.malaChime(0.1);
       showMalaPop(`${n}알 — 마음이 한결 고요해집니다`);
     }
   }
@@ -1034,6 +1058,9 @@ function malaCounted(next, prev) {
 }
 
 function openMala() {
+  // 모달을 여는 순간(사용자 제스처 안) 오디오를 깨워 둔다
+  Sfx.unlock();
+  Sfx.setMalaSound(state.mala.sound !== false);
   openModal('malaModal');
   const v = ensureMalaView();
   if (v) {
@@ -1063,6 +1090,7 @@ function closeMala() {
 /* 키보드 · 보조 조작 */
 function malaNudge(n) {
   if (!malaView) return;
+  Sfx.unlock();
   malaView.nudge(n);
 }
 
@@ -1265,17 +1293,17 @@ async function boot() {
   await nextFrame();
 
   // 저장된 연등 · 촛불 복원
-  state.lanterns.forEach((item, i) => {
-    const rec = world.lanterns.add(item, i);
+  state.lanterns.forEach((item) => {
+    const rec = world.lanterns.add(item);
     rec.popActive = false;
     rec.spot = 0;
-    rec.group.scale.setScalar(1);
+    rec.group.scale.setScalar(rec.baseScale || 1);
   });
-  state.candles.forEach((item, i) => {
-    const rec = world.candles.add(item, i);
+  state.candles.forEach((item) => {
+    const rec = world.candles.add(item);
     rec.popActive = false;
     rec.spot = 0;
-    rec.group.scale.setScalar(1);
+    rec.group.scale.setScalar(rec.scaleTo || 1);
   });
 
   setIntro(84, '캐릭터와 도반을 법당에 모시는 중');
@@ -1449,6 +1477,9 @@ function updatePrompt() {
     } else if (nearPray) {
       text = '\u{1F647} 기도의 자리 · 큰절 올리기 (절하기)';
       promptAction = doBow;
+    } else if (hNow === 2) {
+      text = '\u{1F3EE} 제2대웅전 천장 · 소원 연등 달기 (3,000원)';
+      promptAction = openLanternModal;
     } else if (hNow !== 2 && Math.hypot(player.x - MAP.bellPos.x, player.z - MAP.bellPos.z) < 4.0) {
       text = '\u{1F514} 범종 울리기';
       promptAction = ringBellByUser;
@@ -1804,6 +1835,23 @@ function bindUI() {
     paintVibe();
     if (state.mala.vibe !== false) vibrate(18);
   });
+  on('#malaSound', () => {
+    state.mala.sound = state.mala.sound === false;
+    save();
+    Sfx.unlock();
+    paintMalaSound();
+    // 켤 때는 바로 한 알 소리로 확인시켜 준다
+    if (state.mala.sound !== false) Sfx.malaRoll(1, malaStyleKey());
+  });
+  // 염주 모달 안의 모든 입력(탭 · 스와이프 · 휠)에서 오디오 잠금 해제를 보강
+  const mm = $('#malaModal');
+  if (mm) {
+    const wakeMala = () => { Sfx.unlock(); };
+    mm.addEventListener('pointerdown', wakeMala, { passive: true, capture: true });
+    mm.addEventListener('pointermove', wakeMala, { passive: true, capture: true });
+    mm.addEventListener('touchstart', wakeMala, { passive: true, capture: true });
+    mm.addEventListener('click', wakeMala, { passive: true, capture: true });
+  }
 
   // 첫 사용자 동작에 오디오 깨우기
   document.addEventListener('pointerdown', function onFirst() {
