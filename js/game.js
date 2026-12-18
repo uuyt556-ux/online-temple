@@ -8,14 +8,15 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS
-} from './data.js?v=3.2.1';
+} from './data.js?v=3.2.3';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo
-} from './store.js?v=3.2.1';
-import { Sfx } from './audio.js?v=3.2.1';
-import { createMonk } from './avatar.js?v=3.2.1';
-import { createDevotees } from './devotees.js?v=3.2.1';
-import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.2.1';
+} from './store.js?v=3.2.3';
+import { Sfx } from './audio.js?v=3.2.3';
+import { createMonk } from './avatar.js?v=3.2.3';
+import { createDevotees } from './devotees.js?v=3.2.3';
+import { createWorld, MAP, canStand, groundHeightAt } from './world.js?v=3.2.3';
+import { createLive } from './live.js?v=3.2.3';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -32,6 +33,7 @@ window.addEventListener('error', (e) => { ERRS.push(String(e.message || e.error 
 window.addEventListener('unhandledrejection', (e) => { ERRS.push(String(e.reason || e)); });
 
 let renderer = null, scene = null, camera = null, world = null, monk = null, devotees = null;
+let live = null;              // 실시간 참배객 · 채팅 (js/live.js)
 let MENU_OPEN = false;
 const player = { x: MAP.spawn.x, z: MAP.spawn.z, y: 0, rot: Math.PI, speed: 0 };
 const cam = { yaw: 0.28, pitch: 0.3, dist: 10.4, curDist: 10.4, target: new THREE.Vector3(0, 1.45, MAP.spawn.z) };
@@ -76,6 +78,22 @@ const __temple = {
   frame: 0
 };
 window.__temple = __temple;
+
+/* ───────────── 실시간 참배객 · 채팅 ───────────── */
+function startLive() {
+  if (live) { live.resume(); return; }
+  live = createLive({
+    THREE, scene, camera, player, state,
+    isModalOpen, toast, groundHeightAt,
+    devotees: () => devotees,
+    getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : 'hapjang') : null)
+  });
+  live.start();
+  __temple.live = live;
+  __temple.liveState = () => (live ? live.debug() : null);
+  __temple.chat = (text) => (live ? live.send(text) : false);
+  __temple.meetDevotee = () => (live ? live.greetDevotee() : null);
+}
 
 /* ───────────── 유틸 UI ───────────── */
 function toast(msg, ms = 2200) {
@@ -1014,6 +1032,7 @@ function finishIntro(skipped) {
   if (skipped) Sfx.wake();
   paintProfile();
   paintChant();
+  startLive();
 }
 
 let skipRequested = false;
@@ -1654,6 +1673,7 @@ function frame(nowMs) {
   updatePlayer(dt);
   if (monk) monk.update(dt, elapsed, player.speed);
   if (devotees) devotees.update(elapsed, dt);
+  if (live) live.update(dt, elapsed);
   if (monk && !monk.busy) {
     const bb = $('#btnBow');
     if (bb && bb.classList.contains('is-stop')) { setBowButton(false); releaseBowSeat(); }

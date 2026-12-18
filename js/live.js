@@ -1,0 +1,690 @@
+/* ============================================================
+   용궁사 — 실시간 참배객(유저) 마주침 · 채팅 · 머리 위 말풍선
+   서버: Cloudflare Worker + Durable Object (worker/index.js, 무료 플랜)
+   - 동시 접속 참배객을 3D 남녀 아바타 + 닉네임 라벨로 부드럽게 표시
+   - 4.5m 안에서 마주치면 "○○님과 마주쳤어요 · 인사해 보세요" 배지
+   - 하단 미니 채팅 바 / 접기·펼치기 로그 · 머리 위 3D 말풍선(4.5초)
+   - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
+   ============================================================ */
+
+import { createDevotee } from './avatar.js?v=3.2.3';
+
+export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
+export const LIVE_ROOM = 'main';
+export const MEET_DIST = 4.5;
+
+const CHAT_MAX = 80;
+const COOLDOWN_MS = 1000;
+const SEND_MS = 200;          // 위치 전송 주기
+const HOLD_MS = 2600;         // 이동이 없을 때 살아있음 신호
+const ACTIVE_MS = 15000;      // 서버와 같은 활성 판정
+const BUBBLE_MS = 4600;       // 말풍선 유지 시간
+const LOG_MAX = 60;
+
+const DEVOTEE_HELLO = [
+  '어서 오세요, 오늘 마음이 참 고르시네요.',
+  '부처님의 가피가 함께하시길 바랍니다.',
+  '한 걸음 오시니 마음도 한결 가볍겠습니다.',
+  '오늘 하루도 평안하기를 기원합니다.',
+  '소원은 마음속에 오래 두어야 이루어집니다.',
+  '천천히 쉬어 가셔도 괜찮습니다.',
+  '마음을 내려놓으면 길이 보입니다.',
+  '예솔이와 예찬이처럼 밝은 웃음이 머무시길.',
+  '연등 하나에 마음 하나, 참 좋은 인연입니다.',
+  '바람 소리도 오늘은 인사를 건네네요.',
+  '지금 이 자리에서 숨을 한 번 고르게 쉬어 보세요.',
+  '좋은 인연은 이렇게 마주치는 데서 시작됩니다.'
+];
+const DEVOTEE_REPLY = [
+  '그 마음 새겨두겠습니다. 참 좋은 말씀이에요.',
+  '네, 그리 되기를 부처님께 빌어 드리지요.',
+  '함께 기도하는 마음이 모이면 더 크게 닿습니다.',
+  '고맙습니다. 오늘도 편안한 하루 되세요.',
+  '마음에 새기고 오래 나누시면 좋겠습니다.',
+  '이 자리에서 잠시 마음을 가다듬어 보셔요.'
+];
+
+const now = () => Date.now();
+const rpt = (n, d = 100) => Math.round(n * d) / d;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rand = (a) => a[Math.floor(Math.random() * a.length)];
+
+/**
+ * @param {object} ctx {THREE, scene, camera, player, state, devotees(), getAction(), isModalOpen, toast, groundHeightAt}
+ */
+export function createLive(ctx) {
+  const { THREE, scene, camera, player, state, isModalOpen, toast, groundHeightAt } = ctx;
+  const q = (sel) => document.querySelector(sel);
+
+  const els = {
+    overlay: q('#liveOverlay'),
+    meet: q('#liveMeet'),
+    chat: q('#liveChat'),
+    toggle: q('#liveChatToggle'),
+    panel: q('#liveChatPanel'),
+    close: q('#liveChatClose'),
+    log: q('#liveChatLog'),
+    form: q('#liveChatForm'),
+    input: q('#liveChatInput'),
+    send: q('#liveChatSend'),
+    count: q('#liveChatCount'),
+    dot: q('#liveChatDot'),
+    who: q('#liveChatWho')
+  };
+
+  const peers = new Map();       // id -> peer
+  const bubbles = [];            // {kind, id, text, until, el}
+  let me = null;                 // {id, nick, gender}
+  let ws = null;
+  let started = false;
+  let connected = false;
+  let pollMode = false;
+  let pollTimer = 0;
+  let pollAcc = 0;
+  let retries = 0;
+  let reconnectTimer = 0;
+  let lastNet = 0;
+  let lastHb = 0;
+  let lastSent = null;           // {x,z,rot,action}
+  let lastChatAt = 0;
+  let unread = 0;
+  let panelOpen = false;
+  let meetEl = els.meet;
+  let meetTarget = null;         // {type:'peer'|'devotee', key, name}
+  let meetStamp = 0;
+  let elTick = 0;
+  let devoteeReplyTimer = 0;
+  let ownCids = new Set();
+
+  const prof = () => ({
+    nick: (state && state.profile && state.profile.nickname) || '참배객',
+    gender: (state && state.profile && state.profile.gender) === 'female' ? 'female' : 'male'
+  });
+
+  /* ───────── 말풍선 · 라벨 ───────── */
+  function makeBubbleEl(text, opts = {}) {
+    const el = document.createElement('div');
+    el.className = 'live-bubble' + (opts.mine ? ' is-me' : '') + (opts.devotee ? ' is-devotee' : '');
+    el.textContent = text;
+    if (els.overlay) els.overlay.appendChild(el);
+    return el;
+  }
+
+  function showBubble(kind, key, text, ms = BUBBLE_MS) {
+    if (!els.overlay || !text) return;
+    const existing = bubbles.find((b) => b.kind === kind && b.key === key);
+    if (existing) {
+      existing.text = text;
+      existing.until = now() + ms;
+      existing.el.textContent = text;
+      return;
+    }
+    const el = makeBubbleEl(text, { devotee: kind === 'devotee' });
+    const item = { kind, key, text, until: now() + ms, el };
+    bubbles.push(item);
+    // 너무 많이 쌓이지 않게
+    while (bubbles.length > 8) {
+      const old = bubbles.shift();
+      if (old.el) old.el.remove();
+    }
+  }
+
+  function headPos(kind, key) {
+    if (kind === 'self') return { x: player.x, y: player.y + 1.66, z: player.z, d: 0 };
+    if (kind === 'peer') {
+      const p = peers.get(key);
+      if (!p) return null;
+      const g = p.group.position;
+      return { x: g.x, y: g.y + 1.58, z: g.z, d: Math.hypot(g.x - player.x, g.z - player.z) };
+    }
+    const dev = ctx.devotees && ctx.devotees();
+    const found = dev && dev.list && dev.list.find((d) => d.name === key);
+    if (!found || !found.group) return null;
+    const g = found.group.position;
+    return { x: g.x, y: g.y + 1.5, z: g.z, d: Math.hypot(g.x - player.x, g.z - player.z) };
+  }
+
+  function lay(el, pos, lift) {
+    const v = new THREE.Vector3(pos.x, pos.y + (lift || 0), pos.z);
+    v.project(camera);
+    if (v.z > 1) { el.style.opacity = '0'; return; }
+    const w = window.innerWidth, h = window.innerHeight;
+    el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+    el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+    const s = clamp(1.12 - (pos.d || 0) * 0.018, 0.72, 1.08);
+    el.style.transform = `translate(-50%, -100%) scale(${s.toFixed(3)})`;
+    el.style.opacity = '1';
+  }
+
+  /* ───────── 참배객 아바타 ───────── */
+  function addPeer(u) {
+    if (!u || !u.id || (me && u.id === me.id)) return null;
+    let p = peers.get(u.id);
+    if (!p) {
+      const dev = createDevotee(THREE, { gender: u.gender === 'female' ? 'female' : 'male' });
+      dev.group.name = 'peer-' + u.id;
+      const x = Number(u.x) || 0, z = Number(u.z) || 5.4;
+      dev.group.position.set(x, groundHeightAt ? groundHeightAt(x, z) : 0, z);
+      dev.group.rotation.y = Number(u.rot) || 0;
+      if (scene) scene.add(dev.group);
+
+      const label = document.createElement('div');
+      label.className = 'live-name';
+      label.textContent = u.nick || '참배객';
+      if (els.overlay) els.overlay.appendChild(label);
+
+      p = {
+        id: u.id, nick: u.nick || '참배객', gender: u.gender === 'female' ? 'female' : 'male',
+        dev, group: dev.group, labelEl: label,
+        x, z, rot: Number(u.rot) || 0,
+        tx: x, tz: z, trot: Number(u.rot) || 0,
+        action: null, lastSeen: now(), walkPhase: 0, walkAmt: 0, moving: 0
+      };
+      peers.set(u.id, p);
+      updateRosterCount();
+    } else {
+      if (u.nick && u.nick !== p.nick) {
+        p.nick = u.nick;
+        if (p.labelEl) p.labelEl.textContent = u.nick;
+      }
+      if (u.x != null) { p.tx = Number(u.x) || 0; p.tz = Number(u.z) || 0; }
+      if (u.rot != null) p.trot = Number(u.rot) || 0;
+      if (u.action !== undefined) p.action = u.action || null;
+      // 순간이동(입장 직후 등) 보정
+      if (Math.hypot(p.tx - p.x, p.tz - p.z) > 6) {
+        p.x = p.tx; p.z = p.tz;
+        p.group.position.set(p.x, groundHeightAt ? groundHeightAt(p.x, p.z) : 0, p.z);
+      }
+      p.lastSeen = now();
+    }
+    return p;
+  }
+
+  function dropPeer(id) {
+    const p = peers.get(id);
+    if (!p) return;
+    if (p.group && scene) scene.remove(p.group);
+    if (p.dev && p.dev.dispose) { try { p.dev.dispose(); } catch (e) { /* 무시 */ } }
+    if (p.labelEl) p.labelEl.remove();
+    const b = bubbles.findIndex((x) => x.kind === 'peer' && x.key === id);
+    if (b >= 0) { bubbles[b].el.remove(); bubbles.splice(b, 1); }
+    peers.delete(id);
+    if (meetTarget && meetTarget.type === 'peer' && meetTarget.key === id) hideMeet();
+    updateRosterCount();
+  }
+
+  function updateRosterCount() {
+    const n = peers.size + 1;
+    if (els.count) els.count.textContent = String(n);
+    if (els.who) els.who.textContent = peers.size ? `함께 ${peers.size + 1}명` : '혼자 수행 중';
+  }
+
+  /* ───────── 채팅 로그 ───────── */
+  function timeLabel(ts) {
+    const d = new Date(ts || now());
+    const h = d.getHours(), m = d.getMinutes();
+    return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}`;
+  }
+
+  function addLog({ nick, text, ts, mine, devotee, sys }) {
+    if (!els.log) return;
+    const row = document.createElement('div');
+    row.className = 'live-msg' + (mine ? ' is-me' : '') + (devotee ? ' is-devotee' : '') + (sys ? ' is-sys' : '');
+    row.innerHTML = sys
+      ? `<span class="live-msg-text">${esc(text)}</span>`
+      : `<b class="live-msg-nick">${esc(nick)}</b><span class="live-msg-text">${esc(text)}</span><time class="live-msg-time">${timeLabel(ts)}</time>`;
+    els.log.appendChild(row);
+    while (els.log.children.length > LOG_MAX) els.log.removeChild(els.log.firstChild);
+    els.log.scrollTop = els.log.scrollHeight;
+    if (!panelOpen && !mine && !sys) {
+      unread += 1;
+      if (els.dot) { els.dot.hidden = false; els.dot.textContent = unread > 9 ? '9+' : String(unread); }
+    }
+  }
+
+  function setPanel(open) {
+    panelOpen = !!open;
+    if (els.panel) els.panel.hidden = !open;
+    if (els.toggle) els.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      unread = 0;
+      if (els.dot) { els.dot.hidden = true; els.dot.textContent = '0'; }
+      setTimeout(() => { if (els.input && window.matchMedia('(hover: hover)').matches) els.input.focus(); }, 60);
+    } else if (els.input) {
+      els.input.blur();
+    }
+  }
+
+  /* ───────── 네트워크 ───────── */
+  function wsUrl() {
+    const p = prof();
+    const proto = LIVE_API.startsWith('https') ? 'wss' : 'ws';
+    const host = LIVE_API.replace(/^https?:\/\//, '');
+    const qs = new URLSearchParams({
+      room: LIVE_ROOM, nick: p.nick, gender: p.gender,
+      x: rpt(player.x, 10), z: rpt(player.z, 10)
+    });
+    return `${proto}://${host}/ws?${qs.toString()}`;
+  }
+
+  function connect() {
+    if (typeof WebSocket === 'undefined') { startPolling(); return; }
+    try {
+      ws = new WebSocket(wsUrl());
+    } catch (e) {
+      startPolling();
+      return;
+    }
+    const openedAt = now();
+    ws.addEventListener('open', () => {
+      connected = true;
+      pollMode = false;
+      retries = 0;
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
+      lastSent = null;
+      flushQueue();
+    });
+    ws.addEventListener('message', (ev) => {
+      let m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      handle(m);
+    });
+    ws.addEventListener('close', () => {
+      connected = false;
+      if (!started) return;
+      // 첫 연결이 아예 안 되면 폴링 모드로 전환
+      if (now() - openedAt > 8000) retries = 0;
+      retries += 1;
+      if (retries >= 3) { startPolling(); return; }
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connect, Math.min(8000, 900 * retries));
+    });
+    ws.addEventListener('error', () => { try { ws.close(); } catch (e) { /* 무시 */ } });
+  }
+
+  function startPolling() {
+    if (pollMode) return;
+    pollMode = true;
+    connected = false;
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(pollTick, 2500);
+    pollTick();
+  }
+
+  async function pollTick() {
+    if (!started) return;
+    try {
+      const p = prof();
+      await fetch(`${LIVE_API}/pos?room=${LIVE_ROOM}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: me && me.id, nick: p.nick, gender: p.gender, x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: currentAction() })
+      }).catch(() => {});
+      const res = await fetch(`${LIVE_API}/state?room=${LIVE_ROOM}`, { cache: 'no-store' });
+      const js = await res.json();
+      if (js && js.ok) {
+        if (!me) me = { id: 'poll-' + Math.random().toString(36).slice(2, 9), nick: p.nick, gender: p.gender };
+        (js.users || []).forEach((u) => addPeer(u));
+        const ids = new Set((js.users || []).map((u) => u.id));
+        Array.from(peers.keys()).forEach((id) => { if (!ids.has(id)) dropPeer(id); });
+        if (els.log && !els.log.children.length && js.chat) {
+          (js.chat || []).slice(-12).forEach((m) => addLog({ nick: m.nick, text: m.text, ts: m.ts, mine: false }));
+        }
+      }
+    } catch (e) { /* 폴링 실패는 조용히 넘어감 */ }
+  }
+
+  let outQueue = [];
+  function wsSend(obj) {
+    if (ws && ws.readyState === 1) {
+      try { ws.send(JSON.stringify(obj)); return true; } catch (e) { /* 무시 */ }
+    }
+    return false;
+  }
+  function flushQueue() {
+    if (!outQueue.length) return;
+    const q = outQueue.slice();
+    outQueue = [];
+    q.forEach((o) => { if (!wsSend(o)) outQueue.push(o); });
+  }
+
+  function currentAction() {
+    try { return (ctx.getAction && ctx.getAction()) || null; } catch (e) { return null; }
+  }
+
+  function handle(m) {
+    if (!m || !m.t) return;
+    if (m.t === 'welcome') {
+      me = m.you || null;
+      (m.users || []).forEach((u) => addPeer(u));
+      if (els.log) els.log.textContent = '';
+      (m.chat || []).slice(-14).forEach((c) => {
+        addLog({ nick: c.nick, text: c.text, ts: c.ts, mine: !!(me && c.author === me.id) });
+      });
+      if (els.chat) els.chat.hidden = false;
+      updateRosterCount();
+      return;
+    }
+    if (m.t === 'join') {
+      const p = addPeer(m.u);
+      if (p) addLog({ text: `${p.nick}님이 법당에 들어왔어요`, ts: now(), sys: true });
+      return;
+    }
+    if (m.t === 'pos' || m.t === 'hb') {
+      if (m.u && m.u.id) addPeer(m.u);
+      return;
+    }
+    if (m.t === 'chat' && m.m) {
+      const c = m.m;
+      const mine = !!(me && c.author === me.id) || !!(c.cid && ownCids.has(c.cid));
+      if (c.cid) ownCids.delete(c.cid);
+      addLog({ nick: mine ? '나' : c.nick, text: c.text, ts: c.ts, mine });
+      if (c.author) {
+        addPeer({ id: c.author, nick: c.nick, gender: c.gender, x: c.x, z: c.z });
+        showBubble('peer', c.author, c.text);
+      }
+      if (mine) showBubble('self', 'me', c.text);
+      return;
+    }
+    if (m.t === 'rename') {
+      const p = peers.get(m.id);
+      if (p) { p.nick = m.nick; if (p.labelEl) p.labelEl.textContent = m.nick; }
+      return;
+    }
+    if (m.t === 'leave') { dropPeer(m.id); return; }
+    if (m.t === 'err') {
+      if (m.code === 'rate') toast('조금 천천히 보내 주세요 🙂', 1600);
+      return;
+    }
+  }
+
+  /* ───────── 전송 ───────── */
+  function sendChat(raw) {
+    const text = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+    if (!text) return false;
+    const t = now();
+    if (t - lastChatAt < COOLDOWN_MS) {
+      toast('1초에 한 번만 보낼 수 있어요', 1500);
+      return false;
+    }
+    lastChatAt = t;
+
+    // 내 화면에는 바로 표시(응답이 오면 cid 로 중복 제거)
+    addLog({ nick: '나', text, ts: t, mine: true });
+    showBubble('self', 'me', text);
+
+    const cid = 'c' + t.toString(36) + Math.random().toString(36).slice(2, 6);
+    ownCids.add(cid);
+    if (ownCids.size > 20) ownCids = new Set(Array.from(ownCids).slice(-10));
+    setTimeout(() => ownCids.delete(cid), 12000);
+
+    const msg = { t: 'chat', text, cid };
+    if (!wsSend(msg)) {
+      outQueue.push(msg);
+      fetch(`${LIVE_API}/chat?room=${LIVE_ROOM}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick: prof().nick, gender: prof().gender, x: rpt(player.x, 10), z: rpt(player.z, 10), text })
+      }).catch(() => {});
+    }
+
+    // 가까운 AI 도반이 있으면 잠시 뒤 덕담으로 답한다
+    const dev = nearestDevotee();
+    if (dev) {
+      clearTimeout(devoteeReplyTimer);
+      devoteeReplyTimer = setTimeout(() => {
+        const line = rand(DEVOTEE_REPLY);
+        showBubble('devotee', dev.name, line, 5200);
+        addLog({ nick: `${dev.name} 도반`, text: line, ts: now(), devotee: true });
+      }, 1100 + Math.random() * 700);
+    }
+    return true;
+  }
+
+  /* ───────── 마주침 ───────── */
+  function nearestPeer() {
+    let best = null, bestD = MEET_DIST;
+    peers.forEach((p) => {
+      const d = Math.hypot(p.group.position.x - player.x, p.group.position.z - player.z);
+      if (d < bestD) { bestD = d; best = p; }
+    });
+    return best ? { peer: best, d: bestD } : null;
+  }
+
+  function nearestDevotee() {
+    const dev = ctx.devotees && ctx.devotees();
+    if (!dev || !dev.list) return null;
+    let best = null, bestD = MEET_DIST;
+    dev.list.forEach((d) => {
+      if (!d.group) return;
+      const dd = Math.hypot(d.group.position.x - player.x, d.group.position.z - player.z);
+      if (dd < bestD) { bestD = dd; best = d; }
+    });
+    return best ? { name: best.name, d: bestD } : null;
+  }
+
+  function showMeet(html, onClick) {
+    if (!meetEl) return;
+    meetEl.innerHTML = html;
+    meetEl.hidden = false;
+    meetEl.onclick = onClick;
+  }
+  function hideMeet() {
+    if (meetEl) meetEl.hidden = true;
+    meetTarget = null;
+  }
+
+  function updateMeet() {
+    if (!started || !els.chat || isModalOpen() || panelOpen) { hideMeet(); return; }
+    const np = nearestPeer();
+    if (np) {
+      const key = np.peer.id;
+      const nick = np.peer.nick;
+      if (!(meetTarget && meetTarget.type === 'peer' && meetTarget.key === key)) {
+        meetTarget = { type: 'peer', key, name: nick };
+        showMeet(`<span class="live-meet-ico" aria-hidden="true">👋</span><b>${esc(nick)}님과 마주쳤어요</b><i>인사해 보세요</i>`, () => {
+          setPanel(true);
+          toast(`${nick}님에게 덕담을 건네 보세요`, 1800);
+        });
+      }
+      return;
+    }
+    const nd = nearestDevotee();
+    if (nd) {
+      if (meetTarget && meetTarget.type === 'devotee' && meetTarget.key === nd.name) return;
+      meetTarget = { type: 'devotee', key: nd.name, name: nd.name };
+      showMeet(`<span class="live-meet-ico" aria-hidden="true">🙏</span><b>${esc(nd.name)} 도반님이 곁에 있어요</b><i>말 걸어 보세요</i>`, () => {
+        const line = rand(DEVOTEE_HELLO);
+        showBubble('devotee', nd.name, line, 5200);
+        addLog({ nick: `${nd.name} 도반`, text: line, ts: now(), devotee: true });
+        if (!panelOpen) setPanel(true);
+      });
+      return;
+    }
+    hideMeet();
+  }
+
+  /* ───────── 매 프레임 ───────── */
+  function update(dt, t) {
+    if (!started) return;
+    const ts = now();
+
+    // 위치 전송 (WebSocket)
+    if (connected && ts - lastNet >= SEND_MS) {
+      lastNet = ts;
+      const action = currentAction();
+      const cur = { x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: action || null };
+      const changed = !lastSent || cur.x !== lastSent.x || cur.z !== lastSent.z || cur.rot !== lastSent.rot || cur.action !== lastSent.action;
+      if (changed) {
+        wsSend({ t: 'pos', x: cur.x, z: cur.z, rot: cur.rot, action: cur.action });
+        lastSent = cur;
+      } else if (ts - (lastHb || 0) > HOLD_MS) {
+        wsSend({ t: 'hb' });
+        lastHb = ts;
+      }
+    }
+
+    // 참배객 보간 · 자세
+    peers.forEach((p) => {
+      const k = 1 - Math.exp(-dt * 9);
+      const px = p.x, pz = p.z;
+      p.x += (p.tx - p.x) * k;
+      p.z += (p.tz - p.z) * k;
+      let diff = p.trot - p.rot;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      p.rot += diff * (1 - Math.exp(-dt * 8));
+
+      const y = groundHeightAt ? groundHeightAt(p.x, p.z) : 0;
+      p.group.position.set(p.x, y, p.z);
+      p.group.rotation.y = p.rot;
+
+      const moved = Math.hypot(p.x - px, p.z - pz) / Math.max(0.0001, dt);
+      p.moving = moved > 0.35 ? 1 : Math.max(0, p.moving - dt * 3);
+      p.walkAmt += ((p.moving > 0.05 ? 1 : 0) - p.walkAmt) * Math.min(1, dt * 7);
+      p.walkPhase += dt * (2.2 + p.moving * 6);
+
+      const pose = { kneel: 0, fold: 0, hapj: 0, extend: 0, walkPhase: p.walkPhase, walkAmt: p.walkAmt, time: t };
+      if (p.action === 'hapjang') { pose.hapj = 0.9; pose.walkAmt = 0; }
+      else if (p.action === 'bow') { pose.kneel = 1; pose.fold = 0.9; pose.extend = 0.8; pose.hapj = 0.2; pose.walkAmt = 0; }
+      if (p.dev && p.dev.pose) p.dev.pose(pose);
+
+      // 15초 넘게 소식이 없으면 사라진 것으로 본다
+      if (ts - p.lastSeen > ACTIVE_MS + 3000) dropPeer(p.id);
+    });
+
+    // 라벨 · 말풍선 위치
+    elTick++;
+    if (elTick % 2 === 0 && camera) {
+      peers.forEach((p) => {
+        if (!p.labelEl) return;
+        const g = p.group.position;
+        const d = Math.hypot(g.x - player.x, g.z - player.z);
+        if (d > 18) { p.labelEl.style.opacity = '0'; return; }
+        lay(p.labelEl, { x: g.x, y: g.y + 1.48, z: g.z, d }, 0);
+        p.labelEl.style.opacity = d < 18 ? '1' : '0';
+      });
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        if (ts > b.until) { b.el.remove(); bubbles.splice(i, 1); continue; }
+        const pos = headPos(b.kind, b.key);
+        if (!pos) { b.el.remove(); bubbles.splice(i, 1); continue; }
+        lay(b.el, pos, b.kind === 'self' ? 0.02 : 0);
+      }
+    }
+
+    // 마주침 배지 (초당 3회)
+    if (ts - meetStamp > 330) {
+      meetStamp = ts;
+      updateMeet();
+    }
+  }
+
+  /* ───────── 시작 · 정리 ───────── */
+  function start() {
+    if (started) return;
+    started = true;
+    applyUrlProfile();
+    if (els.chat) els.chat.hidden = false;
+    const promptEl = document.querySelector('#prompt');
+    if (promptEl) promptEl.classList.add('prompt--above-chat');
+    updateRosterCount();
+    connect();
+
+    if (els.toggle) {
+      els.toggle.addEventListener('click', () => {
+        setPanel(!panelOpen);
+      });
+    }
+    if (els.close) els.close.addEventListener('click', () => setPanel(false));
+    if (els.form) {
+      els.form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (sendChat(els.input ? els.input.value : '')) {
+          if (els.input) els.input.value = '';
+          if (els.input) els.input.focus();
+        }
+      });
+    }
+    if (els.input) {
+      els.input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') { els.input.blur(); setPanel(false); }
+      });
+      els.input.addEventListener('keyup', (e) => e.stopPropagation());
+      els.input.addEventListener('keypress', (e) => e.stopPropagation());
+    }
+
+    // 닉네임 · 성별 변경을 서버에 알린다
+    let lastNick = prof().nick;
+    setInterval(() => {
+      const p = prof();
+      if (p.nick !== lastNick) {
+        lastNick = p.nick;
+        wsSend({ t: 'rename', nick: p.nick });
+      }
+    }, 2000);
+  }
+
+  /* ?nick= · ?gender= 로 이 화면만 다른 참배객으로 들어가기(테스트·시연용, 저장하지 않음) */
+  function applyUrlProfile() {
+    try {
+      const p = new URLSearchParams(location.search);
+      const nick = p.get('nick');
+      const gender = p.get('gender');
+      if (nick && state && state.profile) {
+        state.profile.nickname = nick.trim().slice(0, 10) || state.profile.nickname;
+        const chip = document.querySelector('#profileName');
+        if (chip) chip.textContent = state.profile.nickname;
+        const bn = document.querySelector('#bubbleName');
+        if (bn) bn.textContent = state.profile.nickname;
+      }
+      if (gender && state && state.profile) {
+        state.profile.gender = gender === 'female' ? 'female' : 'male';
+      }
+    } catch (e) { /* 무시 */ }
+  }
+
+  function resume() {
+    if (!started) { start(); return; }
+    if (!connected && !pollMode) connect();
+  }
+
+  function stop() {
+    started = false;
+    clearTimeout(reconnectTimer);
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
+    if (ws) { try { ws.close(); } catch (e) { /* 무시 */ } }
+    ws = null;
+    connected = false;
+  }
+
+  function debug() {
+    return {
+      started, connected, pollMode, me,
+      peers: Array.from(peers.values()).map((p) => ({
+        id: p.id, nick: p.nick, gender: p.gender,
+        x: rpt(p.x, 100), z: rpt(p.z, 100), rot: rpt(p.rot, 100), action: p.action, lastSeen: p.lastSeen
+      })),
+      bubbles: bubbles.map((b) => ({ kind: b.kind, key: b.key, text: b.text })),
+      meet: meetEl && !meetEl.hidden ? meetEl.textContent : null,
+      panelOpen, unread, log: els.log ? els.log.children.length : 0
+    };
+  }
+
+  return {
+    start, resume, stop, update, debug,
+    sendChat, setPanel,
+    openChat: () => setPanel(true),
+    send: (text) => sendChat(text),
+    greetDevotee: () => {
+      const nd = nearestDevotee();
+      if (!nd) return null;
+      const line = rand(DEVOTEE_HELLO);
+      showBubble('devotee', nd.name, line, 5200);
+      addLog({ nick: `${nd.name} 도반`, text: line, ts: now(), devotee: true });
+      return line;
+    }
+  };
+}

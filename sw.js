@@ -1,16 +1,20 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.2.1) 서비스 워커 · 캐시 online-temple-v3.2.1
+/* 용궁사 — 소원이 이루어지는 절 (v3.2.3) 서비스 워커 · 캐시 online-temple-v3.2.3
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
-   v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경 */
-const CACHE = 'online-temple-v3.2.1';
+   v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
+   v3.2.2: 108염주 3D·소리·진동·재질 개편
+   v3.2.3: 실시간 참배객 마주침 · 채팅 · 머리 위 말풍선 */
+const CACHE = 'online-temple-v3.2.3';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.2.1',
+  './styles.css?v=3.2.3',
+  './styles-live.css?v=3.2.3',
   './manifest.json',
-  './js/game.js?v=3.2.1',
+  './js/game.js?v=3.2.3',
   './js/world.js',
   './js/avatar.js',
   './js/devotees.js',
+  './js/live.js?v=3.2.3',
   './js/audio.js',
   './js/data.js',
   './js/store.js',
@@ -49,6 +53,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // 채팅 워커 등 외부 API 는 서비스 워커가 손대지 않는다
   if (url.origin !== self.location.origin) return;
 
   // 화면 이동은 네트워크 우선, 오프라인이면 캐시된 index.html
