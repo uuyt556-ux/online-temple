@@ -639,6 +639,17 @@ export function createLive(ctx) {
 
     // 다른 탭·앱으로 가 있거나 화면이 꺼져도 서버에는 서 있는 참배객으로 남긴다
     setInterval(() => { if (document.hidden) wsSend({ t: 'hb' }); }, 4000);
+
+    // 휴대폰 키보드가 올라오면 채팅 바·패널을 키보드 위로 올려 입력창이 가려지지 않게
+    if (window.visualViewport && els.chat) {
+      const lift = () => {
+        const vv = window.visualViewport;
+        const hidden = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+        els.chat.style.transform = hidden > 80 ? `translateY(${-Math.min(hidden, 340)}px)` : '';
+      };
+      window.visualViewport.addEventListener('resize', lift);
+      window.visualViewport.addEventListener('scroll', lift);
+    }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         wsSend({ t: 'pos', x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: currentAction() });
