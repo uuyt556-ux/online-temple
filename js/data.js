@@ -94,7 +94,7 @@ export const TEMPLE_TAGLINE = '소원이 이루어지는 절';
 export const TEMPLE_FULL = `${TEMPLE_NAME} — ${TEMPLE_TAGLINE}`;
 
 export const CHANT_TRACKS = {
-  banya: { label: '반야심경', file: './assets/audio/banya.mp3?v=3.2.0', hint: '스님 염불 독송 · 목탁 장단 · 약 2분' },
+  banya: { label: '반야심경', file: './assets/audio/banya.mp3?v=3.2.0', hint: '스님 염불 독송 · 목탁 장단 · 약 1분 34초' },
   cheonsu: { label: '산사 염불', file: './assets/audio/cheonsu.mp3?v=3.2.0', hint: '법당 염불·목탁·새소리 · 약 1분 29초' },
   off: { label: '끄기', file: null, hint: '염불 없이 산새·바람·계곡물소리만' }
 };

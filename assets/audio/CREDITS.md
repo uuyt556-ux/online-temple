@@ -13,8 +13,8 @@
 | 원문 URL | https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200020&wrtSn=13254274 |
 | 라이선스 | Creative Commons Attribution 4.0 International (CC BY 4.0) — 상업적 이용 허용, 2차적 저작물 작성 허용, 출처 표시 필요 |
 | 라이선스 URL | https://creativecommons.org/licenses/by/4.0/deed.ko |
-| 원본 스펙 | WAV 48 kHz 스테레오 1분 59초 |
-| 가공 | 70 Hz 하이패스로 저역 럼블 제거 · FFT 노이즈 감쇄(약하게) · 9 kHz 로우패스 · 컴프레서(2.6:1)와 리미터로 음량 정리 · 150 Hz·2.6 kHz 미세 이퀄라이저 · 2.5초 페이드 인 / 4초 페이드 아웃 · MP3 112 kbps 24 kHz 스테레오 |
+| 원본 스펙 | WAV 48 kHz 스테레오 1분 59초 (원본 앞부분 24초는 거의 무음이라 24~117.6초 구간 사용) |
+| 가공 | 70 Hz 하이패스로 저역 럼블 제거 · FFT 노이즈 감쇄(약하게) · 9 kHz 로우패스 · 컴프레서(2.6:1)와 리미터로 음량 정리 · 150 Hz·2.6 kHz 미세 이퀄라이저 · 2초 페이드 인 / 3.9초 페이드 아웃 · MP3 112 kbps 24 kHz 스테레오 · 길이 1분 34초 |
 
 ## 2. `cheonsu.mp3` — 산사 염불 (법당 염불·목탁·새소리)
 
