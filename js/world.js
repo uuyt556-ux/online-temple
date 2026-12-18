@@ -2986,11 +2986,11 @@ export function createWorld(THREE, renderer) {
       };
 
       // 컬러(알파 매트) · 노멀맵 텍스처
-      triadLoader.load(triadAsset('assets/triad-v331.webp?v=3.3.1'), (tex) => {
+      triadLoader.load(triadAsset('assets/triad-v331.webp?v=3.3.2'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         triadMat.map = tex; triadMat.emissiveMap = tex; triadMat.needsUpdate = true;
       }, undefined, () => {});
-      triadLoader.load(triadAsset('assets/triad-v331-normal.webp?v=3.3.1'), (tex) => {
+      triadLoader.load(triadAsset('assets/triad-v331-normal.webp?v=3.3.2'), (tex) => {
         tex.anisotropy = maxAniso;
         triadMat.normalMap = tex; triadMat.normalScale.set(1.15, 1.15); triadMat.needsUpdate = true;
       }, undefined, () => {});
@@ -3035,7 +3035,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 기존 조형 유지 */ }
       };
       hmImg.onerror = () => {};
-      hmImg.src = triadAsset('assets/triad-v331-height.png?v=3.3.1');
+      hmImg.src = triadAsset('assets/triad-v331-height.png?v=3.3.2');
     }
 
     // 삼존불 아래 연화좌 위로 내려앉은 금빛 테두리 (릴리프와 대좌 사이를 정갈하게)
@@ -3077,6 +3077,7 @@ export function createWorld(THREE, renderer) {
   const statuePlaza = new THREE.Group();
   root.add(statuePlaza);
   let standingBuddha = null;
+  const statueInfo = { relief: false, geo: null };
   {
     const texPlaza = texStone.clone(); texPlaza.needsUpdate = true; texPlaza.wrapS = texPlaza.wrapT = THREE.RepeatWrapping; texPlaza.repeat.set(10.4, 6.0);
     const plaza = new THREE.Mesh(new THREE.PlaneGeometry(23.6, 13.4), new THREE.MeshStandardMaterial({ map: texPlaza, roughness: 0.95, color: 0xe6dcc4 }));
@@ -3110,21 +3111,154 @@ export function createWorld(THREE, renderer) {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), M.stoneDark);
       cap.position.set(sx, 0.72, 4.72); ped.add(cap);
     });
-    // 연화대좌 (돌 받침 → 황금 연꽃 3겹)
+    // 상단 돌 석대 — 석조 입상의 연꽃 대좌가 올라앉는 자리 (v3.3.2: 황금 연화대좌는 사진 대좌에 자리를 내준다)
     const ped3 = new THREE.Mesh(new THREE.CylinderGeometry(2.86, 3.06, 0.16, 48), M.stonePlain); ped3.position.y = 0.62; ped3.receiveShadow = true; ped.add(ped3);
-    const lotusCol = new THREE.Mesh(new THREE.CylinderGeometry(2.56, 2.82, 0.36, 48), lotusGold); lotusCol.position.y = 0.88; ped.add(lotusCol);
-    const sp2 = [];
-    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; sp2.push({ p: [Math.cos(a) * 2.42, 1.1, Math.sin(a) * 2.42], r: [-0.16, -a + Math.PI / 2, 0], s: [1.22, 0.54, 0.4] }); }
-    for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2 + 0.16; sp2.push({ p: [Math.cos(a) * 2.08, 1.3, Math.sin(a) * 2.08], r: [-0.2, -a + Math.PI / 2, 0], s: [1.08, 0.48, 0.36] }); }
-    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2 + 0.32; sp2.push({ p: [Math.cos(a) * 1.76, 1.45, Math.sin(a) * 1.76], r: [-0.22, -a + Math.PI / 2, 0], s: [0.92, 0.4, 0.3] }); }
-    makeInst(new THREE.SphereGeometry(0.5, 10, 8), lotusPetal, sp2, ped);
-    const lotusTop = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.94, 0.16, 48), new THREE.MeshStandardMaterial({ color: 0xc79a44, metalness: 0.7, roughness: 0.4 }));
-    lotusTop.position.y = 1.56; ped.add(lotusTop);
+    const ped3Rim = new THREE.Mesh(new THREE.TorusGeometry(2.86, 0.05, 8, 48), M.stoneDark);
+    ped3Rim.rotation.x = Math.PI / 2; ped3Rim.position.y = 0.70; ped.add(ped3Rim);
 
-    standingBuddha = makeStandingBuddha();
-    standingBuddha.position.y = 1.66;
-    standingBuddha.scale.setScalar(0.9);
+    /* ── 석조 부처님 입상 (v3.3.2) — 대표님이 보내주신 석조 입상 사진의 입체 릴리프 ──
+       사진: 오른손 시무외인 · 왼손 아래로 · 나발 · 긴 귓불 · 발목까지 흐르는 가사 · 2단 연꽃 대좌.
+       하늘·구름·숲·주황 지붕 건물·보라색 꽃은 분리하고, 대좌를 가린 꽃은 좌우 대칭 복원했다.
+       높이맵으로 앞면을 변위하고 석조 색감의 뒷면 볼륨을 닫아 옆·뒤에서도 두께 있는 석상으로 보인다. */
+    const ST = {
+      w: 3.45, h: 8.60,                 // 로컬 크기(m) — 크롭 200×499 비율 유지
+      depthFront: 0.72, depthBack: 0.55,
+      headY: 7.93                        // 얼굴 중심(로컬) — 햇살 광배 기준
+    };
+    standingBuddha = new THREE.Group();
+    standingBuddha.position.y = 0.70;    // 상단 돌 석대 위
     ped.add(standingBuddha);
+
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.88, metalness: 0.03, envMapIntensity: 0.3,
+      emissive: 0xffffff, emissiveIntensity: 0.22,
+      alphaTest: 0.42, alphaToCoverage: true, side: THREE.FrontSide
+    });
+    const stoneBackMat = new THREE.MeshStandardMaterial({
+      color: 0xc9c5b9, roughness: 0.93, metalness: 0.02, envMapIntensity: 0.22,
+      emissive: 0xffffff, emissiveIntensity: 0.16,
+      alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide
+    });
+    const statueAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
+    const statueLoader = new THREE.TextureLoader();
+
+    // 높이맵(1/3 해상도 RGBA: R=앞면 깊이 · G=뒷면 두께 · A=마스크) → 닫힌 입체 메쉬 2장
+    const buildStatueRelief = (hm) => {
+      const gw = hm.width, gh = hm.height, px = hm.data, n = gw * gh;
+      const posF = new Float32Array(n * 3), posB = new Float32Array(n * 3), uvs = new Float32Array(n * 2);
+      const al = new Float32Array(n);
+      for (let j = 0; j < gh; j++) {
+        const v = 1 - j / (gh - 1);
+        for (let i = 0; i < gw; i++) {
+          const k = j * gw + i, o = k * 4, u = i / (gw - 1);
+          const x = (u - 0.5) * ST.w, y = v * ST.h;
+          posF[k * 3] = x; posF[k * 3 + 1] = y; posF[k * 3 + 2] = (px[o] / 255) * ST.depthFront;
+          posB[k * 3] = x; posB[k * 3 + 1] = y; posB[k * 3 + 2] = -(px[o + 1] / 255) * ST.depthBack - 0.02;
+          uvs[k * 2] = u; uvs[k * 2 + 1] = v;
+          al[k] = px[o + 3] / 255;
+        }
+      }
+      const idxF = [], idxB = [];
+      for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+        const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1;
+        if (Math.max(al[a], al[b], al[c], al[d]) < 0.08) continue;
+        idxF.push(a, c, b, b, c, d);   // 앞면(+z)
+        idxB.push(a, b, c, b, d, c);   // 뒷면(−z)
+      }
+      const mk = (pos, idx) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+        return g;
+      };
+      return { front: mk(posF, idxF), back: mk(posB, idxB) };
+    };
+
+    // 컬러(알파 매트) · 노멀맵 텍스처
+    statueLoader.load(statueAsset('assets/statue-v332.webp?v=3.3.2'), (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      stoneMat.map = tex; stoneMat.emissiveMap = tex; stoneMat.needsUpdate = true;
+      // 뒷면 볼륨에도 같은 석조 텍스처(알파 매트)를 입혀 가장자리 톱니 없이 실루엣을 맞춘다
+      stoneBackMat.map = tex; stoneBackMat.emissiveMap = tex; stoneBackMat.needsUpdate = true;
+    }, undefined, () => {});
+    statueLoader.load(statueAsset('assets/statue-v332-normal.webp?v=3.3.2'), (tex) => {
+      tex.anisotropy = maxAniso;
+      stoneMat.normalMap = tex; stoneMat.normalScale.set(1.15, 1.15); stoneMat.needsUpdate = true;
+    }, undefined, () => {});
+
+    // 높이맵 로드 전·실패 시 임시 조형 — 기존 금빛 입상이 자리를 지킨다
+    const fbStatue = makeStandingBuddha();
+    fbStatue.scale.setScalar(0.84);
+    standingBuddha.add(fbStatue);
+
+    const stHm = new Image();
+    stHm.onload = () => {
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = stHm.naturalWidth || stHm.width; cv.height = stHm.naturalHeight || stHm.height;
+        const g2 = cv.getContext('2d', { willReadFrequently: true });
+        g2.drawImage(stHm, 0, 0);
+        const geo = buildStatueRelief(g2.getImageData(0, 0, cv.width, cv.height));
+        standingBuddha.remove(fbStatue);
+        const back = new THREE.Mesh(geo.back, stoneBackMat); back.name = 'statueBack';
+        const front = new THREE.Mesh(geo.front, stoneMat); front.name = 'statueFront';
+        front.castShadow = true;
+        standingBuddha.add(back, front);
+
+        // ── 햇살 모양 황금 광배 — 새 석상의 머리 비율에 맞춰 조율(반지름 약 1.7m, 머리 뒤) ──
+        const halo = new THREE.Group();
+        halo.position.set(0, ST.headY, -0.58);
+        halo.scale.setScalar(0.70);
+        standingBuddha.add(halo);
+        const discOuter = new THREE.Mesh(new THREE.CircleGeometry(2.42, 56), GZ.haloDisc);
+        halo.add(discOuter);
+        const discInner = new THREE.Mesh(new THREE.CircleGeometry(1.32, 44), new THREE.MeshBasicMaterial({ color: 0xffe9b8, transparent: true, opacity: 0.3, toneMapped: false, depthWrite: false }));
+        discInner.position.z = 0.02; halo.add(discInner);
+        [[2.42, 0.075], [1.78, 0.045], [1.32, 0.06]].forEach(([r, tb]) => {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tb, 8, 64), GOLD_L);
+          ring.position.z = 0.03; halo.add(ring);
+        });
+        const raysA = [], raysB = [], beads = [];
+        for (let i = 0; i < 36; i++) {
+          const a = (i / 36) * Math.PI * 2;
+          raysA.push({ p: [Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0.02], s: [0.07, i % 2 ? 0.42 : 0.62, 0.05], r: [0, 0, a - Math.PI / 2] });
+        }
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2 + Math.PI / 24;
+          const len = i % 2 ? 0.72 : 1.02;
+          raysB.push({ p: [Math.cos(a) * (2.48 + len * 0.5), Math.sin(a) * (2.48 + len * 0.5), 0.0], s: [0.1, len, 0.06], r: [0, 0, a - Math.PI / 2] });
+        }
+        for (let i = 0; i < 36; i++) {
+          const a = (i / 36) * Math.PI * 2 + Math.PI / 36;
+          beads.push({ p: [Math.cos(a) * 2.42, Math.sin(a) * 2.42, 0.05], s: 0.055 });
+        }
+        makeInst(UNIT_CONE, GZ.ray, raysA, halo);
+        makeInst(UNIT_CONE, GZ.ray, raysB, halo);
+        makeInst(UNIT_SPH, GOLD_L, beads, halo);
+        const gl = new THREE.Sprite(haloGlowMat);
+        gl.scale.set(7.2, 7.2, 1);
+        gl.position.set(0, 0.05, -0.35);
+        halo.add(gl);
+
+        // ── 위에서 내려오는 황금 빛기둥(god-ray) — 석상 높이·너비에 맞춰 조율(석상을 가리지 않게 문턱 밝기) ──
+        const rayMatWide = makeGodRayMat(0.5);
+        const rayMatCore = makeGodRayMat(0.46);
+        const beamH = 27, beamBottom = 0.4, beamY = beamBottom + beamH / 2;
+        [0, Math.PI / 2].forEach((ry) => {
+          const bm = new THREE.Mesh(new THREE.PlaneGeometry(5.4, beamH), rayMatWide);
+          bm.position.set(0, beamY, -0.72); bm.rotation.y = ry; standingBuddha.add(bm);
+        });
+        [Math.PI / 4, (Math.PI * 3) / 4].forEach((ry) => {
+          const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.1, beamH), rayMatCore);
+          bm.position.set(0, beamY, -0.66); bm.rotation.y = ry; standingBuddha.add(bm);
+        });
+        statueInfo.relief = true;
+        statueInfo.geo = geo;
+      } catch (e) { /* 실패 시 기존 조형 유지 */ }
+    };
+    stHm.onerror = () => {};
+    stHm.src = statueAsset('assets/statue-v332-height.png?v=3.3.2');
 
     // ── 기도 자리 (v3.3.1) — 계단 앞 광장의 융단 · 야외 방석 8석 · '기도의 자리' 표석 ──
     {
@@ -3750,7 +3884,7 @@ export function createWorld(THREE, renderer) {
     lights: { hallLight, lanternLight, candleLight, sun, hemi, buddhaSpots, backGlowLight, statueLight },
     hall: { group: hall, HALL },
     hall2: { group: hall2, HALL: HALL2, triad: triadInfo },
-    statue: { plaza: statuePlaza, buddha: standingBuddha, light: statueLight },
+    statue: { plaza: statuePlaza, buddha: standingBuddha, light: statueLight, info: statueInfo },
     bridge, ISLAND, BRIDGE, hallAt, islandR,
     taenghwa: { mesh: taenghwaMesh, get texture() { return taenghwaTex; } },
     smoke,

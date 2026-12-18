@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.3.1) 서비스 워커 · 캐시 online-temple-v3.3.1
+/* 용궁사 — 소원이 이루어지는 절 (v3.3.2) 서비스 워커 · 캐시 online-temple-v3.3.2
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -7,32 +7,38 @@
    v3.3.0: 전통 아치 다리 · 제2대웅전 삼존불 · 황금 부처님 입상과 불전함 · 구역 빠른 이동
    v3.3.1: 제2대웅전 삼존불을 보내주신 황금 좌불상 사진의 입체 릴리프(광배·연화좌 포함)로 교체 ·
            입상 광장에 계단식 석조 기단·수인 입상·햇살 광배·빛기둥 · 기도 자리(방석 8석)와 불전함 ·
-           입장 화면 하단 '원철프로그램연구소' 제작 표기 */
-const CACHE = 'online-temple-v3.3.1';
+           입장 화면 하단 '원철프로그램연구소' 제작 표기
+   v3.3.2: 다리 건너 입상 광장의 부처님 동상을 대표님이 보내주신 석조 부처님 입상 사진의
+           입체 릴리프(높이맵·노멀맵·석조 뒷면 볼륨·2단 연꽃 대좌 복원)로 교체 ·
+           새 석상 비율에 맞춰 햇살 광배·빛기둥 크기/밝기 조율 */
+const CACHE = 'online-temple-v3.3.2';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.3.1',
-  './styles-live.css?v=3.3.1',
+  './styles.css?v=3.3.2',
+  './styles-live.css?v=3.3.2',
   './manifest.json',
-  './js/game.js?v=3.3.1',
-  './js/mala.js?v=3.3.1',
-  './js/world.js?v=3.3.1',
-  './js/avatar.js?v=3.3.1',
-  './js/devotees.js?v=3.3.1',
-  './js/live.js?v=3.3.1',
-  './js/audio.js?v=3.3.1',
-  './js/data.js?v=3.3.1',
-  './js/store.js?v=3.3.1',
+  './js/game.js?v=3.3.2',
+  './js/mala.js?v=3.3.2',
+  './js/world.js?v=3.3.2',
+  './js/avatar.js?v=3.3.2',
+  './js/devotees.js?v=3.3.2',
+  './js/live.js?v=3.3.2',
+  './js/audio.js?v=3.3.2',
+  './js/data.js?v=3.3.2',
+  './js/store.js?v=3.3.2',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
   './assets/buddha-v321.webp?v=3.2.2',
   './assets/buddha-v321-normal.webp?v=3.2.2',
   './assets/buddha-v321-height.png?v=3.2.2',
-  './assets/triad-v331.webp?v=3.3.1',
-  './assets/triad-v331-normal.webp?v=3.3.1',
-  './assets/triad-v331-height.png?v=3.3.1',
+  './assets/triad-v331.webp?v=3.3.2',
+  './assets/triad-v331-normal.webp?v=3.3.2',
+  './assets/triad-v331-height.png?v=3.3.2',
+  './assets/statue-v332.webp?v=3.3.2',
+  './assets/statue-v332-normal.webp?v=3.3.2',
+  './assets/statue-v332-height.png?v=3.3.2',
   './assets/audio/temple-ambience.mp3?v=3.1.0',
   './icons/icon-192.png',
   './icons/icon-512.png',
