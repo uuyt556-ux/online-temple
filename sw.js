@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.8.1) 서비스 워커 · 캐시 online-temple-v3.8.1
+/* 용궁사 — 소원이 이루어지는 절 (v3.8.2) 서비스 워커 · 캐시 online-temple-v3.8.2
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -73,26 +73,30 @@
            정면으로 마주 보게 수정(제3대웅전 촛불 그룹 -90° 회전 · 무작위 yaw 제거 · 명패 512×160 고해상도와
            금빛 받침 · 불단 턱을 넓혀 촛불 자리 재배치) ·
            🔊 접속·입장 뒤 첫 터치에서 염불(반야심경)과 배경음(산새·바람·계곡물)이 바로 재생되도록 오디오 깨우기 보강 ·
-           sw 캐시 online-temple-v3.8.1 */
-const CACHE = 'online-temple-v3.8.1';
+           sw 캐시 online-temple-v3.8.1
+   v3.8.2: 🪷 제2대웅전 불상을 대표님이 보내주신 청동 와불상(열반상)으로 교체 — 흰 배경을 지운 실사 사진(투명 · 노멀맵)을
+           높이맵 입체 릴리프로 모시고(앞면 부푼 사진 · 뒷면 도톰한 청동 볼륨 · 거신광 만다라 문양) 옆·뒤에서도 종이처럼 얇지 않게 ·
+           3D 청동 연화 좌대(2단 · 연꽃잎 띠 · 금빛 테) · 머리 뒤 3D 금빛 두광(광선 · 연꽃 · 금테 2겹) · 은은한 금빛 법당 조명 ·
+           제2대웅전 뒷벽을 금빛 연화 만다라 · 보리수 · 법륜 · 단청 장엄 후불탱화(16.4×9.2m)로 개편 · sw 캐시 online-temple-v3.8.2 */
+const CACHE = 'online-temple-v3.8.2';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.8.1',
-  './styles-live.css?v=3.8.1',
+  './styles.css?v=3.8.2',
+  './styles-live.css?v=3.8.2',
   './manifest.json',
-  './js/game.js?v=3.8.1',
-  './js/mala.js?v=3.8.1',
-  './js/world.js?v=3.8.1',
-  './js/avatar.js?v=3.8.1',
-  './js/deco.js?v=3.8.1',
-  './js/devotees.js?v=3.8.1',
-  './js/live.js?v=3.8.1',
-  './js/audio.js?v=3.8.1',
-  './js/data.js?v=3.8.1',
-  './js/store.js?v=3.8.1',
-  './js/auth.js?v=3.8.1',
+  './js/game.js?v=3.8.2',
+  './js/mala.js?v=3.8.2',
+  './js/world.js?v=3.8.2',
+  './js/avatar.js?v=3.8.2',
+  './js/deco.js?v=3.8.2',
+  './js/devotees.js?v=3.8.2',
+  './js/live.js?v=3.8.2',
+  './js/audio.js?v=3.8.2',
+  './js/data.js?v=3.8.2',
+  './js/store.js?v=3.8.2',
+  './js/auth.js?v=3.8.2',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -103,6 +107,10 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
+  './assets/recline-v382.webp?v=3.8.2',
+  './assets/recline-v382-normal.webp?v=3.8.2',
+  './assets/recline-v382-height.png?v=3.8.2',
+  './assets/hall2-taenghwa.webp?v=3.8.2',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',
