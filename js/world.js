@@ -4234,8 +4234,8 @@ export function createWorld(THREE, renderer) {
         upC.push({ a, r: 3.32, y: 2.42, s: [0.15, 0.14, 0.09] });
       }
       const petalUp = makeLotusPetalGeo(1), petalDn = makeLotusPetalGeo(-1);
-      petalInst(petalUp, HB.patina, upA); petalInst(petalUp, HB.light, upB); petalInst(UNIT_SPH, HB.light, upC);
-      petalInst(petalDn, HB.patina, lowA); petalInst(petalDn, HB.light, lowB); petalInst(UNIT_SPH, HB.light, lowC);
+      petalInst(petalUp, HB.patina, upA); petalInst(petalUp, HB.light, upB); petalInst(HB.smallSph, HB.light, upC);
+      petalInst(petalDn, HB.patina, lowA); petalInst(petalDn, HB.light, lowB); petalInst(HB.smallSph, HB.light, lowC);
       // 연화좌 상판 (평평한 청동 원판 + 둥근 테두리)
       const slab = new THREE.Mesh(new THREE.CylinderGeometry(2.98, 2.86, 0.24, 60), HB.patina);
       slab.position.y = 2.9; slab.castShadow = true; slab.receiveShadow = true; bronzeTree.add(slab);
@@ -5161,6 +5161,7 @@ export function createWorld(THREE, renderer) {
     texPatinaBump.colorSpace = THREE.NoColorSpace;
     return {
       texPatina, texPatinaLight, texPatinaBump,
+      smallSph: new THREE.SphereGeometry(1, 10, 8),      // 나발·연꽃 부조·진주알용 저해상 구체(성능)
       patina: new THREE.MeshStandardMaterial({ map: texPatina, bumpMap: texPatinaBump, bumpScale: 0.55, roughness: 0.62, metalness: 0.30, envMapIntensity: 0.6 }),
       patina2: new THREE.MeshStandardMaterial({ map: texPatina, bumpMap: texPatinaBump, bumpScale: 0.55, roughness: 0.62, metalness: 0.30, envMapIntensity: 0.6, side: THREE.DoubleSide }),
       light: new THREE.MeshStandardMaterial({ map: texPatinaLight, bumpMap: texPatinaBump, bumpScale: 0.35, roughness: 0.55, metalness: 0.30, envMapIntensity: 0.7 }),
@@ -5353,10 +5354,10 @@ export function createWorld(THREE, renderer) {
           [Math.PI / 2, -Math.PI / 2].forEach((a) => leaf.push({ p: [x + Math.cos(a) * 0.36, y + Math.sin(a) * 0.36, z - 0.012], r: [0, 0, a], s: [0.115, 0.235, 0.035] }));
         });
       });
-      makeInst(UNIT_SPH, PM.patina, petA, mand);
-      makeInst(UNIT_SPH, PM.light, petB, mand);
-      makeInst(UNIT_SPH, PM.light, cen, mand);
-      makeInst(UNIT_SPH, PM.patina, leaf, mand);
+      makeInst(PM.smallSph, PM.patina, petA, mand);
+      makeInst(PM.smallSph, PM.light, petB, mand);
+      makeInst(PM.smallSph, PM.light, cen, mand);
+      makeInst(PM.smallSph, PM.patina, leaf, mand);
     }
 
     // 둥근 금빛 두광 (머리 뒤)
@@ -5368,7 +5369,7 @@ export function createWorld(THREE, renderer) {
     });
     const hBeads = [];
     for (let i = 0; i < 52; i++) { const a = (i / 52) * Math.PI * 2; hBeads.push({ p: [Math.cos(a) * 1.13, Math.sin(a) * 1.13, 0.045], s: 0.036 }); }
-    makeInst(UNIT_SPH, PM.goldL, hBeads, halo);
+    makeInst(PM.smallSph, PM.goldL, hBeads, halo);
 
     /* ═══════ 2) 몸통 — 발끝에서 어깨·목까지 흐르는 통견 법의 ═══════ */
     const prof = [
@@ -5478,7 +5479,7 @@ export function createWorld(THREE, renderer) {
         }
       }
       // 육계 — 정수리에 솟은 나발 봉오리
-      const ush = new THREE.Mesh(UNIT_SPH, PM.hair); ush.position.set(0, 8.12, -0.04); ush.scale.set(0.26, 0.24, 0.26); ush.castShadow = true; g.add(ush);
+      const ush = new THREE.Mesh(PM.smallSph, PM.hair); ush.position.set(0, 8.12, -0.04); ush.scale.set(0.26, 0.24, 0.26); ush.castShadow = true; g.add(ush);
       [[0.55, 0.26, 0.24, 7], [0.95, 0.26, 0.24, 11], [1.35, 0.26, 0.24, 13]].forEach(([phi, rx2, ry2, n], row) => {
         for (let k = 0; k < n; k++) {
           const th = (k / n) * Math.PI * 2 + row * 0.4;
@@ -5487,7 +5488,7 @@ export function createWorld(THREE, renderer) {
         }
       });
       curls.push({ p: [0, 8.38, -0.04], s: 0.052 });
-      makeInst(UNIT_SPH, PM.hair, curls, g);
+      makeInst(PM.smallSph, PM.hair, curls, g);
     }
 
     /* ═══════ 5) 법의 주름 — 가슴 대각선 옷자락 · U자형 주름 · 소매 주름 ═══════ */
