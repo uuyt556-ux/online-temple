@@ -46,7 +46,7 @@ export const HALL2 = (() => {
   return {
     cx, cz, w: 19, d: 13,
     floorY: 0.9, frontZ, backZ: -15.0,
-    minX: 30.45, maxX: 47.55, minZ: -11.4,
+    minX: 30.45, maxX: 47.55, minZ: -11.17,   // v3.8.1: 아래 단 앞선(−11.21)에 맞춤
     platHalfX, platHalfZ, platFrontZ,
     // v3.4.2: 기단 앞면(z −0.8) 밖으로 0.45m×3단 석조 계단이 삐져나온다 (폭 6.4m · zBottom 0.55) — HALL3과 같은 양식
     //   기도의 자리(최북단 z≈3.2) · 불전함(44.6, −0.15) · 석등(32.2/46.4, 0.6)과 겹치지 않는 중앙 폭 6.4m
@@ -626,7 +626,7 @@ export function canStand(x, z) {
           }
           const dnx = HALL3.donate.x, dnz = HALL3.donate.z;
           if ((x - dnx) ** 2 + (z - dnz) ** 2 < 0.95 * 0.95) return false;
-          if (Math.abs(h3.lx) <= 4.75 && h3.lz <= -1.8) return false;   // 불단(수미단) 안으로는 들어가지 않는다
+          if (Math.abs(h3.lx) <= 4.75 && h3.lz <= -1.76) return false;   // 불단(수미단) 안으로는 들어가지 않는다 (v3.8.1: 아래 단 앞선 −1.75)
           return true;
         }
         // 기단 앞뜰 + 기단 밖으로 삐져나온 계단 (v3.4.1 — v3.4.0의 진입 불가 틈 제거)
@@ -942,6 +942,26 @@ export function createWorld(THREE, renderer) {
     g.fillStyle = '#3e2408';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(s, w / 2, h / 2 + 2);
+  });
+
+  /* v3.8.1 — 수능기원 촛불 앞 명패 전용 텍스처 (512×160 고해상도 · 멀리서도 또렷이 읽히게)
+     밝은 금빛 바탕에 진한 먹빛 글씨(고대비), 8자까지 자동 축소 */
+  const texCandlePlaque = (name) => canvasTex(512, 160, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#fff4cd'); gr.addColorStop(0.48, '#f8d377'); gr.addColorStop(1, '#dca63f');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.lineWidth = 9; g.strokeStyle = '#8a5a1b'; g.strokeRect(5, 5, w - 10, h - 10);
+    g.lineWidth = 2.5; g.strokeStyle = 'rgba(110,70,20,0.5)'; g.strokeRect(20, 20, w - 40, h - 40);
+    const s = String(name || '').trim().slice(0, 8) || '기원';
+    let size = 104;
+    g.font = `800 ${size}px "TempleSerif", "Noto Serif KR", serif`;
+    while (g.measureText(s).width > w - 76 && size > 44) { size -= 6; g.font = `800 ${size}px "TempleSerif", "Noto Serif KR", serif`; }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    // 밝은 테두리로 한 번 받쳐 주고 그 위에 진한 글씨 — 작게 보아도 글자가 뭉개지지 않는다
+    g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,249,226,0.72)';
+    g.strokeText(s, w / 2, h / 2 + 4);
+    g.fillStyle = '#241203';
+    g.fillText(s, w / 2, h / 2 + 4);
   });
 
   /* ══════════ 하늘 · 환경 (해돋이 수평선 · 바다가 내려다보이는 해안 사찰) ══════════ */
@@ -2638,11 +2658,21 @@ export function createWorld(THREE, renderer) {
   const candleRootFor = (hall) => (hall === 3 ? candleRoot3 : hall === 2 ? candleRoot2 : candleRoot);
   const candleRecs = new Map();
   const candleList = [];
+  /* v3.8.1 — 수능기원 촛불 명패가 참배객을 정면으로 마주 보게 한다.
+     · 제1·제2대웅전은 그룹 회전이 없어 로컬 +z 가 그대로 참배객(남쪽) 쪽이다.
+     · 제3대웅전은 서쪽을 향해 세워져 있어(ry = -90°) 촛불 그룹을 -90° 돌려야 로컬 +z 가 서쪽(참배객)을 향한다.
+       (v3.8.0 까지 제3대웅전 촛불 그룹이 돌아 있지 않아 명패가 옆인 남쪽을 향하고 있었다)
+     · 촛불마다 무작위 yaw 를 주던 것도 없애 글자 면이 늘 정면을 향하게 한다. */
+  const CANDLE_FACING = { 1: 0, 2: 0, 3: HALL3.ry };
+  const CANDLE_SCALE = { 1: 1.5, 2: 1.15, 3: 1.15 };
+  /* 명패 치수(월드 기준 · 세 법당 공통) — 촛불 바로 앞쪽에 세우고 참배객 눈높이를 향해 22° 눕혀 세운다 */
+  const PLQ = { w: 0.56, h: 0.175, t: 0.032, tilt: 0.4, fwd: 0.235, rest: 0.022, k: 1.15 };
 
   function makeCandle(opts = {}) {
     const g = new THREE.Group();
     const isDefault = !!opts.isDefault;
     const tall = !!opts.tall;
+    const gs = opts.scale || 1;          // 이 촛불의 최종 배율 (제2·3대웅전 1.15 · 제1대웅전 1.5)
     const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 0.07, 14), M.gold);
     holder.position.y = 0.035; holder.castShadow = true; g.add(holder);
 
@@ -2673,11 +2703,28 @@ export function createWorld(THREE, renderer) {
     g.add(glow);
 
     if (opts.name && !isDefault) {
-      const plqMat = new THREE.MeshStandardMaterial({ map: texPlaque(opts.name), roughness: 0.45, metalness: 0.35, emissive: 0x3a2608, emissiveIntensity: 0.35 });
-      const plq = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.145, 0.024), plqMat);
-      plq.position.set(0, 0.1, 0.2);
-      plq.rotation.x = -0.32;
+      /* v3.8.1 — 명패: 촛불 앞쪽(참배객 쪽)에 세우고 글자 면(+z)이 참배객을 정면으로 마주 본다.
+         · 그룹 배율(gs)과 무관하게 세 법당 모두 같은 크기가 되도록 메시 배율을 보정한다(ks = 1.15 / gs).
+         · 불단 턱에 묻히지 않도록 얇은 금빛 받침(좌판) 위에 밑변을 살짝 띄워 올린다(rest).
+         · 참배객 눈높이를 향해 22° 눕혀(rotation.x = -tilt) 글자가 위에서 내려다보아도 잘 읽힌다. */
+      const ks = PLQ.k / gs;
+      const tex = texCandlePlaque(opts.name);
+      const plqMat = new THREE.MeshStandardMaterial({
+        map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.3,
+        roughness: 0.5, metalness: 0.15
+      });
+      const lift = (PLQ.h / 2 * Math.cos(PLQ.tilt) + PLQ.t / 2 * Math.sin(PLQ.tilt)) * PLQ.k;   // 명패 밑변 → 중심 높이(월드)
+      const plq = new THREE.Mesh(new THREE.BoxGeometry(PLQ.w, PLQ.h, PLQ.t), plqMat);
+      plq.scale.setScalar(ks);
+      plq.position.set(0, (PLQ.rest + lift) / gs, PLQ.fwd / gs);
+      plq.rotation.x = -PLQ.tilt;
+      plq.castShadow = true;
       g.add(plq);
+      // 명패 받침 — 불단 턱 위에 나란히 놓는 얇은 금빛 좌판
+      const base = new THREE.Mesh(new THREE.BoxGeometry(PLQ.w, 0.02, 0.11), M.gold);
+      base.scale.setScalar(ks);
+      base.position.set(0, 0.01 / gs, PLQ.fwd / gs);
+      g.add(base);
     }
 
     const hit = new THREE.Mesh(candleHitGeo, lanternHitMat);
@@ -2706,34 +2753,40 @@ export function createWorld(THREE, renderer) {
     candleList.push(rec);
   });
 
-  // 사용자 촛불 자리: 제단 2줄 × 10 + 앞단 추가
+  /* 사용자 촛불 자리 (v3.8.1 재배치) — 앞 명패(폭 0.64m · 앞쪽으로 0.30m)가 서로 겹치지 않고
+     불단 턱 안에 넉넉히 들어오도록 간격을 넓혔다. 첫 자리는 정면 가운데.
+       제1대웅전: 앞줄 z −18.55(제단 천 앞선 −18.175) · 뒷줄 z −19.2 (가운데 향로 좌우) */
   const CANDLE_SLOTS = [];
   {
-    const xs = [-2.0, -1.6, -1.2, -0.8, -0.4, 0.4, 0.8, 1.2, 1.6, 2.0];
-    xs.forEach((x) => CANDLE_SLOTS.push({ x, y: 2.14, z: -18.55 }));
-    xs.slice().reverse().forEach((x) => CANDLE_SLOTS.push({ x, y: 2.14, z: -19.2 }));
+    const sym = (arr) => arr.flatMap((v) => [v, -v]);
+    sym([0.98, 2.06, 3.14, 4.2]).forEach((x) => CANDLE_SLOTS.push({ x, y: 2.14, z: -18.55 }));
+    sym([0.42, 1.5, 2.58, 3.66]).forEach((x) => CANDLE_SLOTS.push({ x, y: 2.14, z: -19.2 }));
   }
-  // 제2대웅전 사용자 촛불 자리 (v3.3.3) — 삼존불 앞 수미단의 붉은 앞단(top y 1.24) 위
+  // 제2대웅전 사용자 촛불 자리 — 앞줄은 아래 단(붉은 앞단 top y 1.24 · z −12.01~−11.21),
+  //   뒷줄은 한 단 위( top y 1.47 · z −12.45~−11.85 )에 놓는다 (v3.8.1: 뒷줄이 앞 단 높은 턱에 묻히던 문제 수정)
   const CANDLE_SLOTS2 = [];
   {
     const cx2 = HALL2.cx;
-    [-4.4, -3.6, -2.8, -2.0, -1.2, 1.2, 2.0, 2.8, 3.6, 4.4].forEach((o) => {
-      CANDLE_SLOTS2.push({ x: cx2 + o, y: 1.242, z: -11.55, hall: 2 });
+    const sym = (arr) => arr.flatMap((v) => [v, -v]);
+    [0, ...sym([0.95, 1.9, 2.85, 3.7])].forEach((o) => {
+      CANDLE_SLOTS2.push({ x: cx2 + o, y: 1.242, z: -11.52, hall: 2 });
     });
-    [-4.0, -3.2, -2.4, -1.6, 1.6, 2.4, 3.2, 4.0].forEach((o) => {
-      CANDLE_SLOTS2.push({ x: cx2 + o, y: 1.242, z: -11.78, hall: 2 });
+    sym([0.5, 1.5, 2.5, 3.4]).forEach((o) => {
+      CANDLE_SLOTS2.push({ x: cx2 + o, y: 1.47, z: -12.04, hall: 2 });
     });
   }
-  // 제3대웅전 사용자 촛불 자리 (v3.4.0) — 제3대웅전 불단 앞단(로컬 y 1.242)
+  // 제3대웅전 사용자 촛불 자리 — 앞줄은 아래 단(로컬 top y 1.242 · lz −2.47~−1.75),
+  //   뒷줄은 한 단 위(로컬 top y 1.47 · lz −2.91~−2.35) (v3.8.1)
   const CANDLE_SLOTS3 = [];
   {
-    [-2.6, -1.95, -1.3, 1.3, 1.95, 2.6].forEach((lx) => {
-      const w = hall3World(lx, -1.95);
+    const sym = (arr) => arr.flatMap((v) => [v, -v]);
+    [0, ...sym([1.0, 2.0, 3.0])].forEach((lx) => {
+      const w = hall3World(lx, -2.06);
       CANDLE_SLOTS3.push({ x: w.x, y: HILL.H + 1.242, z: w.z, hall: 3 });
     });
-    [-2.3, -1.6, 1.6, 2.3].forEach((lx) => {
-      const w = hall3World(lx, -2.14);
-      CANDLE_SLOTS3.push({ x: w.x, y: HILL.H + 1.242, z: w.z, hall: 3 });
+    sym([0.5, 1.5, 2.5]).forEach((lx) => {
+      const w = hall3World(lx, -2.54);
+      CANDLE_SLOTS3.push({ x: w.x, y: HILL.H + 1.47, z: w.z, hall: 3 });
     });
   }
   function candleSlotAt(i, hall = 1) {
@@ -2741,19 +2794,22 @@ export function createWorld(THREE, renderer) {
       const n3 = CANDLE_SLOTS3.length;
       const base3 = CANDLE_SLOTS3[i % n3];
       const lap3 = Math.floor(i / n3);
-      // 둘째 바퀴부터는 제단 앞쪽(x 축)으로 반 지름만큼 붙여 둔다
-      return { x: base3.x - (lap3 % 2 ? 0.1 : -0.1), y: base3.y, z: base3.z, hall: 3 };
+      // 둘째 바퀴부터는 제단 앞쪽(x 축)으로 반 지름만큼 붙여 둔다 (첫 바퀴는 자리 그대로)
+      const off3 = lap3 ? (lap3 % 2 ? 0.1 : -0.1) : 0;
+      return { x: base3.x - off3, y: base3.y, z: base3.z, hall: 3 };
     }
     if (hall === 2) {
       const n2 = CANDLE_SLOTS2.length;
       const base2 = CANDLE_SLOTS2[i % n2];
       const lap2 = Math.floor(i / n2);
-      return { x: base2.x + (lap2 % 2 ? 0.1 : -0.1), y: base2.y, z: base2.z + lap2 * 0.02, hall: 2 };
+      const off2 = lap2 ? (lap2 % 2 ? 0.1 : -0.1) : 0;
+      return { x: base2.x + off2, y: base2.y, z: base2.z + lap2 * 0.02, hall: 2 };
     }
     const n = CANDLE_SLOTS.length;
     const base = CANDLE_SLOTS[i % n];
     const lap = Math.floor(i / n);
-    return { x: base.x + (lap % 2 ? 0.1 : -0.1), y: base.y, z: base.z - lap * 0.02, hall: 1 };
+    const off1 = lap ? (lap % 2 ? 0.1 : -0.1) : 0;
+    return { x: base.x + off1, y: base.y, z: base.z - lap * 0.02, hall: 1 };
   }
 
   function userCandleCount(hall) {
@@ -2766,11 +2822,12 @@ export function createWorld(THREE, renderer) {
     const hall = item && item.hall === 3 ? 3 : (item.hall === 2 ? 2 : 1);
     const idx = (typeof index === 'number' && index >= 0) ? index : userCandleCount(hall);
     const slot = candleSlotAt(idx, hall);
-    const rec = makeCandle({ name: item.name, id: item.id });
+    const sc = CANDLE_SCALE[hall];
+    const rec = makeCandle({ name: item.name, id: item.id, scale: sc });
     rec.group.position.set(slot.x, slot.y, slot.z);
-    rec.group.rotation.y = (Math.random() - 0.5) * 0.4;
+    rec.group.rotation.y = CANDLE_FACING[hall];       // v3.8.1 — 명패 글자 면이 참배객 정면을 향하게
     rec.group.scale.setScalar(0.01);
-    rec.scaleTo = hall === 2 || hall === 3 ? 1.15 : 1.5;
+    rec.scaleTo = sc;
     rec.popActive = true;
     rec.spot = 1.0;
     rec.id = item.id;
@@ -2804,6 +2861,7 @@ export function createWorld(THREE, renderer) {
       const slot = candleSlotAt(cnt[hall]++, hall);
       rec.base.set(slot.x, slot.y, slot.z);
       rec.group.position.set(slot.x, slot.y, slot.z);
+      rec.group.rotation.y = CANDLE_FACING[hall];
     });
   }
 
@@ -5763,8 +5821,10 @@ export function createWorld(THREE, renderer) {
     put(altar2, new THREE.BoxGeometry(12.5, 1.1, 3.4), M.woodDark, cx, 1.45, -13.6);
     put(altar2, new THREE.BoxGeometry(12.1, 0.8, 0.06), M.dancheong, cx, 1.45, -11.86);
     put(altar2, new THREE.BoxGeometry(12.65, 0.12, 3.5), M.gold, cx, 2.02, -13.6);
-    put(altar2, new THREE.BoxGeometry(10.2, 0.34, 0.7), M.woodRedDark, cx, 1.07, -11.66);
-    put(altar2, new THREE.BoxGeometry(9.2, 0.3, 0.6), M.woodRedDark, cx, 1.32, -12.0);
+    // v3.8.1: 아래 단을 앞으로 0.1m 늘리고(현관 끝 z −11.21) 위 단을 불단 앞면에 바짝 붙여(z −12.15)
+    //         촛불 앞 명패가 놓일 턱을 넓혔다
+    put(altar2, new THREE.BoxGeometry(10.2, 0.34, 0.8), M.woodRedDark, cx, 1.07, -11.61);
+    put(altar2, new THREE.BoxGeometry(9.2, 0.3, 0.6), M.woodRedDark, cx, 1.32, -12.15);
     makeInst(UNIT_CYL28, lotusGold, [
       { p: [cx, 2.18, -13.35], s: [2.55, 0.32, 2.55] },
       { p: [cx, 2.47, -13.35], s: [2.25, 0.26, 2.25] },
@@ -6117,8 +6177,10 @@ export function createWorld(THREE, renderer) {
     put(altar3, new THREE.BoxGeometry(9.4, 1.1, 3.0), M.woodDark, 0, 1.45, -3.85);
     put(altar3, new THREE.BoxGeometry(9.0, 0.8, 0.06), M.dancheong, 0, 1.45, -2.33);
     put(altar3, new THREE.BoxGeometry(9.55, 0.12, 3.1), M.gold, 0, 2.02, -3.85);
-    put(altar3, new THREE.BoxGeometry(7.6, 0.34, 0.62), M.woodRedDark, 0, 1.07, -2.16);
-    put(altar3, new THREE.BoxGeometry(6.8, 0.3, 0.56), M.woodRedDark, 0, 1.32, -2.48);
+    // v3.8.1: 아래 단을 앞으로 0.1m 늘리고(앞선 lz −1.75) 위 단을 불단 앞면에 바짝 붙여(lz −2.63)
+    //         촛불 앞 명패가 놓일 턱을 넓혔다
+    put(altar3, new THREE.BoxGeometry(7.6, 0.34, 0.72), M.woodRedDark, 0, 1.07, -2.11);
+    put(altar3, new THREE.BoxGeometry(6.8, 0.3, 0.56), M.woodRedDark, 0, 1.32, -2.63);
     makeInst(UNIT_CYL28, lotusGold, [
       { p: [0, 2.18, -3.75], s: [2.3, 0.32, 2.3] },
       { p: [0, 2.47, -3.75], s: [2.02, 0.26, 2.02] },

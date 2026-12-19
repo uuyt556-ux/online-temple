@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.8.0) 서비스 워커 · 캐시 online-temple-v3.8.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.8.1) 서비스 워커 · 캐시 online-temple-v3.8.1
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -68,26 +68,31 @@
            연등·촛불 시트에서 올릴 법당(제1·제2·제3대웅전) 선택 → 선택한 대웅전 부처님 앞에 실제 연등·촛불 표시 ·
            구매 완료 말풍선의 「대웅전에서 내 공양 보기」 바로 이동 버튼 ·
            Play 1회성 인앱 상품 한도에 맞춰 불전 최고 금액 1,000,000원 → 700,000원(SKU temple_donate_1000000 유지) ·
-           sw 캐시 online-temple-v3.8.0 */
-const CACHE = 'online-temple-v3.8.0';
+           sw 캐시 online-temple-v3.8.0
+   v3.8.1: 🕯️ 수능기원 촛불 앞 명패 — 제1·제2·제3대웅전 모두 촛불 앞쪽(참배객 쪽)에 세우고 글자 면이 참배객을
+           정면으로 마주 보게 수정(제3대웅전 촛불 그룹 -90° 회전 · 무작위 yaw 제거 · 명패 512×160 고해상도와
+           금빛 받침 · 불단 턱을 넓혀 촛불 자리 재배치) ·
+           🔊 접속·입장 뒤 첫 터치에서 염불(반야심경)과 배경음(산새·바람·계곡물)이 바로 재생되도록 오디오 깨우기 보강 ·
+           sw 캐시 online-temple-v3.8.1 */
+const CACHE = 'online-temple-v3.8.1';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.8.0',
-  './styles-live.css?v=3.8.0',
+  './styles.css?v=3.8.1',
+  './styles-live.css?v=3.8.1',
   './manifest.json',
-  './js/game.js?v=3.8.0',
-  './js/mala.js?v=3.8.0',
-  './js/world.js?v=3.8.0',
-  './js/avatar.js?v=3.8.0',
-  './js/deco.js?v=3.8.0',
-  './js/devotees.js?v=3.8.0',
-  './js/live.js?v=3.8.0',
-  './js/audio.js?v=3.8.0',
-  './js/data.js?v=3.8.0',
-  './js/store.js?v=3.8.0',
-  './js/auth.js?v=3.8.0',
+  './js/game.js?v=3.8.1',
+  './js/mala.js?v=3.8.1',
+  './js/world.js?v=3.8.1',
+  './js/avatar.js?v=3.8.1',
+  './js/deco.js?v=3.8.1',
+  './js/devotees.js?v=3.8.1',
+  './js/live.js?v=3.8.1',
+  './js/audio.js?v=3.8.1',
+  './js/data.js?v=3.8.1',
+  './js/store.js?v=3.8.1',
+  './js/auth.js?v=3.8.1',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',

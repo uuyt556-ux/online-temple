@@ -10,6 +10,8 @@ export const Sfx = (() => {
   let fxAnalyser = null;         // 실제로 소리가 나오는지 레벨 확인용 (검증)
   let fxPeak = 0, fxPeakAt = 0;
   let unlocked = false;          // 모바일 오디오 잠금 해제용 무음 버퍼를 한 번 재생했는지
+  let ambWanted = false;         // v3.8.1: 배경 앰비언스 MP3 가 재생 중이어야 하는지 (자동재생 차단 후 재시도용)
+  let chantWanted = false;       // v3.8.1: 염불 MP3 가 재생 중이어야 하는지 (자동재생 차단 후 재시도용)
   let malaOn = true;             // 염주 소리 켜짐/꺼짐 (배경음과 별개 토글)
   let malaRolls = 0;             // 실제로 재생한 염주 소리 횟수 (검증용)
   let malaLastAt = -1;
@@ -113,7 +115,29 @@ export const Sfx = (() => {
         unlocked = true;
       } catch (e) { /* 무시 */ }
     }
+    /* v3.8.1 — 자동 로그인(저장 세션)이나 로그인 요청이 끝난 뒤에 입장하면
+       브라우저 자동재생 정책 때문에 염불·배경음 MP3 의 play() 가 거부되어 멈춰 있을 수 있다.
+       사용자 제스처 안에서 불리는 이 함수가 그때마다 멈춰 있는 미디어를 다시 이어 재생한다. */
+    mediaKick();
     return ctx.state === 'running';
+  }
+
+  /* 차단되어 멈춰 있는 염불 · 배경 앰비언스 MP3 를 이어 재생 (이미 재생 중이면 아무 일도 않는다) */
+  function mediaKick() {
+    if (!ctx) return;
+    if (!enabled) return;
+    try {
+      if (ambWanted) {
+        const a = ambienceElement();
+        if (a && a.paused) startAmbienceTrack();
+      }
+    } catch (e) { /* 무시 */ }
+    try {
+      if (chantWanted && chant.on && chantTrack() !== 'off' && chantTarget() > 0.001) {
+        const c = chantElement();
+        if (c && c.paused) chantLoad(false);
+      }
+    } catch (e) { /* 무시 */ }
   }
 
   /* 일반 효과음은 enabled(전체 소리) · forceFx(염주 소리)는 malaOn(염주 소리)으로 문을 연다 */
@@ -798,6 +822,7 @@ export const Sfx = (() => {
   function startAmbienceTrack() {
     const el = ambienceElement();
     if (!el || !enabled) return;
+    ambWanted = true;
     const p = el.play();
     if (p && p.catch) p.catch(() => { /* 사용자 제스처 전에는 조용히 대기 */ });
     let v = el.volume;
@@ -810,6 +835,7 @@ export const Sfx = (() => {
   }
 
   function stopAmbienceTrack() {
+    ambWanted = false;
     const el = ambienceElement();
     if (!el) return;
     clearInterval(ambFade);
@@ -859,6 +885,8 @@ export const Sfx = (() => {
       master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.25);
       if (enabled) startAmbient(); else stopAmbient();
       if (enabled) startAmbienceTrack();
+      // v3.8.1: 소리를 꺼 두었다가 다시 켰을 때 멈춰 있던 염불도 바로 이어 재생
+      if (enabled && chantWanted && chant.on && chantTrack() !== 'off') chantLoad(false);
     }
     chantApplyVolume();
   }
@@ -870,6 +898,7 @@ export const Sfx = (() => {
     master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.4);
     if (enabled) { startAmbient(); startAmbienceTrack(); }
     chantApplyVolume();
+    mediaKick();
   }
 
   /* ── 실제 스님 염불 (MP3 · 반야심경 / 산사 염불) ──
@@ -930,6 +959,7 @@ export const Sfx = (() => {
   function chantPlay() {
     const el = chantElement();
     if (!el || chantTrack() === 'off' || chantTarget() <= 0.001) return;
+    chantWanted = true;
     const p = el.play();
     if (p && p.catch) p.catch(() => { /* 사용자 제스처 전에는 조용히 대기 */ });
   }
@@ -955,6 +985,7 @@ export const Sfx = (() => {
   function setChantTrack(key, opts = {}) {
     chant.track = key === 'cheonsu' ? 'cheonsu' : (key === 'off' ? 'off' : 'banya');
     chant.on = chant.track !== 'off';
+    chantWanted = chant.track !== 'off';
     const el = chantElement();
     if (!el) return;
     if (chant.track === 'off') { chantApplyVolume(); return; }
@@ -968,11 +999,13 @@ export const Sfx = (() => {
 
   function startChant() {
     chant.on = chant.track !== 'off';
+    chantWanted = chant.track !== 'off';
     if (chant.track === 'off') { chantApplyVolume(); return; }
     chantLoad(false);
   }
 
   function stopChant() {
+    chantWanted = false;
     const el = chantElement();
     if (!el) return;
     clearInterval(chantFade);

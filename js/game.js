@@ -9,30 +9,30 @@ import {
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
   ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
-} from './data.js?v=3.8.0';
+} from './data.js?v=3.8.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.8.0';
-import { Sfx } from './audio.js?v=3.8.0';
-import { createMonk } from './avatar.js?v=3.8.0';
+} from './store.js?v=3.8.1';
+import { Sfx } from './audio.js?v=3.8.1';
+import { createMonk } from './avatar.js?v=3.8.1';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.8.0';
-import { createDevotees } from './devotees.js?v=3.8.0';
+} from './deco.js?v=3.8.1';
+import { createDevotees } from './devotees.js?v=3.8.1';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP
-} from './world.js?v=3.8.0';
-import { createLive } from './live.js?v=3.8.0';
+} from './world.js?v=3.8.1';
+import { createLive } from './live.js?v=3.8.1';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.8.0';
+} from './mala.js?v=3.8.1';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.8.0';
+} from './auth.js?v=3.8.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -3074,12 +3074,40 @@ function bindUI() {
     mm.addEventListener('click', wakeMala, { passive: true, capture: true });
   }
 
-  // 첫 사용자 동작에 오디오 깨우기
-  document.addEventListener('pointerdown', function onFirst() {
-    document.removeEventListener('pointerdown', onFirst);
-    Sfx.wake();
-    if (!state.sound) Sfx.setEnabled(false);
-  }, { once: true });
+  /* v3.8.1 — 오디오 깨우기: 스플래시·로그인 화면 터치부터 입장 뒤 첫 터치·이동·버튼까지,
+     사용자 제스처가 있을 때마다 컨텍스트를 깨우고 염불·배경음 재생을 이어 준다.
+     (저장 세션 자동 입장 · 로그인 요청 뒤 입장 때 브라우저 자동재생 정책으로 멈춘 경우까지 막는다) */
+  armAudioGesture();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && introDone) { try { Sfx.wake(); } catch (e) { /* 무시 */ } }
+  });
+  window.addEventListener('pageshow', () => { if (introDone) { try { Sfx.wake(); } catch (e) { /* 무시 */ } } });
+}
+
+let audioGestureArmed = false;
+function armAudioGesture() {
+  if (audioGestureArmed) return;
+  audioGestureArmed = true;
+  const EVENTS = ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown'];
+  const audioAllPlaying = () => {
+    if (!state.sound) return true;
+    const a = Sfx.audioStatus();
+    const c = Sfx.chantStatus();
+    const m = Sfx.ambienceStatus();
+    const chantOk = (state.chant.track === 'off') || c.playing;
+    return a.ctxState === 'running' && chantOk && m.playing;
+  };
+  const onGesture = () => {
+    if (!state.sound) return;
+    try {
+      if (!introDone) { Sfx.unlock(); return; }   // 스플래시·로그인 화면에서 먼저 컨텍스트를 깨 둔다
+      Sfx.unlock();
+      Sfx.wake();
+      if (!state.sound) Sfx.setEnabled(false);
+      if (audioAllPlaying()) EVENTS.forEach((ev) => window.removeEventListener(ev, onGesture, true));
+    } catch (e) { /* 무시 */ }
+  };
+  EVENTS.forEach((ev) => window.addEventListener(ev, onGesture, { capture: true, passive: true }));
 }
 
 function setEnabledSound() {
