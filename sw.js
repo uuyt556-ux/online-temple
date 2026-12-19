@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.5.1) 서비스 워커 · 캐시 online-temple-v3.5.1
+/* 용궁사 — 소원이 이루어지는 절 (v3.5.2) 서비스 워커 · 캐시 online-temple-v3.5.2
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -42,26 +42,30 @@
    v3.5.1: 치유의 공원 중앙 연못의 대불을 대표님이 보내주신 참고 사진의 청동 대불로 교체 —
            녹청(patina) 청동 바탕 + 금빛 두광·배광 아치 · 연꽃 부조가 있는 타원형 거신광(뒷면 청동판 마감) ·
            나발 육계·백호·반쯤 감은 눈·긴 귓불 · 오른손 시무외인·왼손 받친 수인 · 통견 법의 주름 ·
-           두 겹 청동 연화대좌(복련·앙련) · 높이 약 18.6m · 위치/방향 유지 · sw 캐시 online-temple-v3.5.1 */
-const CACHE = 'online-temple-v3.5.1';
+           두 겹 청동 연화대좌(복련·앙련) · 높이 약 18.6m · 위치/방향 유지
+   v3.5.2: 치유의 공원 대불을 대표님이 보내주신 사진을 배경만 지운 실사 PNG 패널 그대로 교체 —
+           사진 외곽선을 그대로 따라 내려온 두께 0.45 청동 배광판(녹청 청동 옆면 · 뒷면 동심 거신광 홈 + 8엽 연꽃 문양) ·
+           실사 연화대좌 밑면이 화강암 좌대 위 청동 원판·테에 얹힘 · 높이 약 19.2m · 위치/방향 유지 · sw 캐시 online-temple-v3.5.2 */
+const CACHE = 'online-temple-v3.5.2';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.5.1',
-  './styles-live.css?v=3.5.1',
+  './styles.css?v=3.5.2',
+  './styles-live.css?v=3.5.2',
   './manifest.json',
-  './js/game.js?v=3.5.1',
-  './js/mala.js?v=3.5.1',
-  './js/world.js?v=3.5.1',
-  './js/avatar.js?v=3.5.1',
-  './js/devotees.js?v=3.5.1',
-  './js/live.js?v=3.5.1',
-  './js/audio.js?v=3.5.1',
-  './js/data.js?v=3.5.1',
-  './js/store.js?v=3.5.1',
+  './js/game.js?v=3.5.2',
+  './js/mala.js?v=3.5.2',
+  './js/world.js?v=3.5.2',
+  './js/avatar.js?v=3.5.2',
+  './js/devotees.js?v=3.5.2',
+  './js/live.js?v=3.5.2',
+  './js/audio.js?v=3.5.2',
+  './js/data.js?v=3.5.2',
+  './js/store.js?v=3.5.2',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
+  './assets/heal-buddha-photo.png?v=3.5.2',
   './assets/buddha-v321.webp?v=3.2.2',
   './assets/buddha-v321-normal.webp?v=3.2.2',
   './assets/buddha-v321-height.png?v=3.2.2',

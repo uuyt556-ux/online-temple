@@ -5,7 +5,7 @@
    좌석(방석 슬롯) · 아바타 · 상태를 분리해 두었다.
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.5.1';
+import { createDevotee } from './avatar.js?v=3.5.2';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];

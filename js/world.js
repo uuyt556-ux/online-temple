@@ -212,6 +212,23 @@ export function bridge4HeightAt(x) {
 }
 
 export const PARK = { cx: -62, cz: 2, ax: 31, az: 34, p: 3.0, y: 0 };
+  // v3.5.2 — 치유의 공원 실사 청동 대불 좌표(로컬 1단위 = 원본 사진 1px × 0.011 · y=0 연화대좌 밑면) · 배광판 외곽선(사진 실루엣 +5px)
+  const HEAL_PHOTO = { w: 4.686, h: 10.472, cx: -0.0055, cy: 5.214 };
+  const HEAL_PLATE_BOX = { x0: -2.36, x1: 2.26, y0: -0.08, y1: 10.47 };
+  const HEAL_PLATE_PTS = [
+    [-0.3575, 10.428], [-0.6985, 10.329], [-1.1385, 10.076], [-1.4245, 9.823], [-1.6775, 9.504], [-1.7765, 9.35], [-1.9965, 8.877], [-2.1285, 8.481],
+    [-2.2385, 8.03], [-2.2935, 7.7], [-2.3485, 7.051], [-2.3485, 6.149], [-2.2825, 5.214], [-2.1835, 4.29], [-2.0515, 3.465], [-1.8315, 2.475],
+    [-1.6885, 1.903], [-1.4905, 1.397], [-1.5125, 1.364], [-1.6335, 1.342], [-1.6665, 1.309], [-1.6775, 1.243], [-1.7105, 1.199], [-1.7105, 1.023],
+    [-1.6775, 0.979], [-1.6775, 0.946], [-1.7105, 0.902], [-1.7105, 0.847], [-1.6555, 0.704], [-1.5345, 0.561], [-1.6555, 0.462], [-1.7325, 0.341],
+    [-1.7765, 0.242], [-1.7985, 0.077], [-1.8315, 0.044], [-1.8315, -0.022], [-1.7765, -0.055], [1.7765, -0.055], [1.8315, -0.022], [1.8315, 0.044],
+    [1.7875, 0.11], [1.7765, 0.275], [1.6555, 0.484], [1.5125, 0.583], [1.6115, 0.682], [1.6555, 0.77], [1.6555, 0.847], [1.6775, 0.891],
+    [1.6775, 0.946], [1.6555, 0.979], [1.6775, 1.012], [1.6775, 1.1], [1.6555, 1.122], [1.6665, 1.243], [1.6445, 1.265], [1.6335, 1.331],
+    [1.6005, 1.364], [1.4685, 1.397], [1.6335, 1.892], [1.7765, 2.442], [1.7875, 2.541], [1.8755, 2.629], [1.8755, 2.673], [1.8425, 2.717],
+    [1.8425, 2.783], [1.9745, 3.465], [2.1615, 4.873], [2.2275, 5.643], [2.2495, 6.677], [2.2385, 7.04], [2.1945, 7.524], [2.1065, 8.096],
+    [1.9635, 8.602], [1.8755, 8.844], [1.6445, 9.306], [1.4575, 9.592], [1.1275, 9.977], [0.8085, 10.208], [0.5005, 10.362], [0.0495, 10.45],
+    [-0.2365, 10.45]
+  ];
+
 /** 치유의 공원 해안선 반지름 */
 export function parkR(th) {
   const c = Math.cos(th), s = Math.sin(th);
@@ -4186,77 +4203,30 @@ export function createWorld(THREE, renderer) {
       const ringM = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 56), mat);
       ringM.position.set(P.x, y, P.z); ringM.receiveShadow = true; healPark.add(ringM);
     });
-    // 4-b) v3.5.1 — 두 겹 청동 연화대좌 (아래 복련 · 위 앙련) — 사진처럼 둥글고 볼록한 청동 연꽃잎
+    // 4-b) v3.5.2 — 대불이 서는 화강암 좌대 한 단 + 연화대좌 자리를 받치는 청동 원판·테 (연화대좌는 실사 사진 패널에 포함)
     const HB = healBronzeMaterials();
-    const bronzeTree = new THREE.Group(); bronzeTree.position.set(P.x, 0, P.z); healPark.add(bronzeTree);
     {
-      // 드럼 위 석조 한 단 (연화대좌가 앉는 돌 받침)
       const st = new THREE.Mesh(new THREE.CylinderGeometry(4.15, 4.35, 0.34, 56), pedStone);
-      st.position.y = 0.9 + 0.17; st.castShadow = true; st.receiveShadow = true; bronzeTree.add(st);
-      // 청동 밑동 테
-      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.44, 3.56, 0.24, 56), HB.deep);
-      plinth.position.y = 1.33; plinth.castShadow = true; plinth.receiveShadow = true; bronzeTree.add(plinth);
-      const plRim = new THREE.Mesh(new THREE.TorusGeometry(3.44, 0.06, 8, 64), HB.light);
-      plRim.rotation.x = Math.PI / 2; plRim.position.y = 1.45; bronzeTree.add(plRim);
-      // 속을 채우는 청동 심 (연꽃잎 사이로 들여다보이는 어두운 면)
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 3.02, 1.52, 56), HB.deep);
-      core.position.y = 2.06; core.castShadow = true; core.receiveShadow = true; bronzeTree.add(core);
-      // 연꽃잎을 바깥으로 기울여 세우는 인스턴스 (꽃잎 로컬: x=접선 너비 · y=길이 · z=두께)
-      const qy = new THREE.Quaternion(), qx = new THREE.Quaternion(), axX = new THREE.Vector3(1, 0, 0);
-      const petalInst = (geo, mat, items) => {
-        const inst = new THREE.InstancedMesh(geo, mat, items.length);
-        items.forEach((it, i) => {
-          qy.setFromAxisAngle(_up, Math.PI / 2 - it.a);
-          qx.setFromAxisAngle(axX, it.tilt || 0);
-          qy.multiply(qx);
-          _p3.set(Math.cos(it.a) * it.r, it.y, Math.sin(it.a) * it.r);
-          _s3.set(it.s[0], it.s[1], it.s[2]);
-          _m4.compose(_p3, qy, _s3);
-          inst.setMatrixAt(i, _m4);
-        });
-        inst.instanceMatrix.needsUpdate = true;
-        inst.castShadow = true; inst.receiveShadow = true;
-        bronzeTree.add(inst);
-        return inst;
-      };
-      const lowA = [], lowB = [], lowC = [], upA = [], upB = [], upC = [];
-      const NL = 26, NU = 26;
-      for (let i = 0; i < NL; i++) {                              // 복련 — 위에서 아래로 처지며 밖으로 볼록한 꽃잎
-        const a = (i / NL) * Math.PI * 2;
-        lowA.push({ a, r: 2.94, y: 2.34, s: [0.97, 0.92, 0.42], tilt: -0.26 });
-        lowB.push({ a, r: 3.22, y: 2.24, s: [0.5, 0.58, 0.16], tilt: -0.26 });      // 꽃잎 위에 한 겹 더 새긴 안쪽 꽃잎
-        lowC.push({ a, r: 3.38, y: 1.96, s: [0.17, 0.16, 0.1] });                   // 꽃잎 가운데 둥근 돌기
-      }
-      for (let i = 0; i < NU; i++) {                              // 앙련 — 위로 오므라드는 꽃잎
-        const a = (i / NU) * Math.PI * 2 + Math.PI / NU;
-        upA.push({ a, r: 2.82, y: 1.98, s: [0.9, 0.97, 0.44], tilt: 0.2 });
-        upB.push({ a, r: 3.04, y: 2.1, s: [0.48, 0.6, 0.15], tilt: 0.2 });
-        upC.push({ a, r: 3.32, y: 2.42, s: [0.15, 0.14, 0.09] });
-      }
-      const petalUp = makeLotusPetalGeo(1), petalDn = makeLotusPetalGeo(-1);
-      petalInst(petalUp, HB.patina, upA); petalInst(petalUp, HB.light, upB); petalInst(HB.smallSph, HB.light, upC);
-      petalInst(petalDn, HB.patina, lowA); petalInst(petalDn, HB.light, lowB); petalInst(HB.smallSph, HB.light, lowC);
-      // 연화좌 상판 (평평한 청동 원판 + 둥근 테두리)
-      const slab = new THREE.Mesh(new THREE.CylinderGeometry(2.98, 2.86, 0.24, 60), HB.patina);
-      slab.position.y = 2.9; slab.castShadow = true; slab.receiveShadow = true; bronzeTree.add(slab);
-      const slabRim = new THREE.Mesh(new THREE.TorusGeometry(2.98, 0.065, 8, 64), HB.light);
-      slabRim.rotation.x = Math.PI / 2; slabRim.position.y = 3.01; bronzeTree.add(slabRim);
-      const slabRim2 = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.045, 8, 64), HB.gold);
-      slabRim2.rotation.x = Math.PI / 2; slabRim2.position.y = 3.035; bronzeTree.add(slabRim2);
+      st.position.set(P.x, 0.9 + 0.17, P.z); st.castShadow = true; st.receiveShadow = true; healPark.add(st);
+      // 실사 연화대좌 밑면(반지름 약 3.3m)이 앉는 청동 원판과 둘레 테 — 컷 밑면을 자연스럽게 감춘다
+      const seatDisc = new THREE.Mesh(new THREE.CylinderGeometry(3.30, 3.34, 0.07, 64), HB.deep);
+      seatDisc.position.set(P.x, 1.24 + 0.035, P.z); seatDisc.receiveShadow = true; healPark.add(seatDisc);
+      const seatRim = new THREE.Mesh(new THREE.TorusGeometry(3.36, 0.085, 10, 72), HB.light);
+      seatRim.rotation.x = Math.PI / 2; seatRim.position.set(P.x, 1.30, P.z); seatRim.castShadow = true; healPark.add(seatRim);
     }
 
-    // 5) v3.5.1 — 청동 대불 (참고 사진 조형 · 입상 1.85배 · 높이 약 18.6m · 동쪽 참배석을 향해 서 있다)
+    // 5) v3.5.2 — 실사 청동 대불 (사진 패널 + 3D 청동 배광판 · 입상 1.85배 · 높이 약 19.2m · 동쪽 참배석을 향해 서 있다)
     healBuddha = makeHealBuddha(HB);
     healBuddha.name = 'healBuddha';
     healBuddha.scale.setScalar(1.85);
-    healBuddha.position.set(P.x, 3.03, P.z);
+    healBuddha.position.set(P.x, 1.24, P.z);       // 로컬 y=0 이 연화대좌 밑면 → 화강암 좌대 윗면(1.24)에 딱 얹힌다
     healBuddha.rotation.y = Math.PI / 2;
     healPark.add(healBuddha);
 
 
     // 6) 대불 터치 판정 (안내·치유 메시지)
-    const bhit = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 19, 16), lanternHitMat);
-    bhit.position.set(P.x, 12.5, P.z); bhit.userData = { kind: 'bigbuddha', id: 'healbuddha' }; healPark.add(bhit); hitMeshes.push(bhit);
+    const bhit = new THREE.Mesh(new THREE.CylinderGeometry(4.9, 4.9, 19.4, 16), lanternHitMat);
+    bhit.position.set(P.x, 10.8, P.z); bhit.userData = { kind: 'bigbuddha', id: 'healbuddha' }; healPark.add(bhit); hitMeshes.push(bhit);
   }
 
   /* ══════════ v3.5.0 — 소원 연꽃 띄우기 (연못 위에 떠서 천천히 흘러가는 연꽃 · 인스턴스) ══════════ */
@@ -5176,364 +5146,130 @@ export function createWorld(THREE, renderer) {
     };
   }
 
+  /* ══════════ v3.5.2 — 치유의 공원 청동 대불: 실사 사진 패널 + 3D 청동 배광판 ══════════
+     좌표계: 로컬 1단위 = 원본 사진 1px × 0.011 · y=0 은 연화대좌 밑면 · 정면 +z(동쪽 참배석·천왕문)
+     사진 패널 앞면(실사 PNG 그대로) + 사진 외곽선을 그대로 따라 내려온 두께 0.45 청동 배광판
+     (뒷면 동심 거신광 홈 · 8엽 연꽃 문양) — 옆·뒤로 돌아가도 종이처럼 얇아 보이지 않는다 */
+
   function makeHealBuddha(PM) {
     const g = new THREE.Group();
+    const PH = HEAL_PHOTO, BX = HEAL_PLATE_BOX;
+    const PLATE_FRONT = -0.10, PLATE_BACK = -0.55;               // 실사 패널(0) 바로 뒤 배광판 앞·뒤 · 두께 0.45 ≈ 0.83m
 
-    /* ── 거신광(타원형 배광판) 크기 ── */
-    const RX = 2.42, RY = 4.72, CY = 4.72, MZ = -0.72;          // 배광 앞면
-    const ARCH_RX = 1.66, ARCH_RY = 3.92, ARCH_CY = 4.52;        // 금빛 아치
-    const HW = 768, HH = 1500, SC = 158.8;                       // 캔버스 px (로컬 1단위 ≈ 158.8px)
-    const mpx = (x) => HW / 2 + x * SC;
-    const mpy = (y) => HH / 2 - (y - CY) * SC;
+    /* ── 1) 정면 — 대표님이 보내주신 사진에서 배경을 지운 실사 패널 ── */
+    const photoMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.64, metalness: 0.04, envMapIntensity: 0.35,
+      emissive: 0xffffff, emissiveIntensity: 0.28,
+      transparent: true, alphaTest: 0.15, side: THREE.FrontSide
+    });
+    const healAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
+    const healLoader = new THREE.TextureLoader();
+    healLoader.load(healAsset('assets/heal-buddha-photo.png?v=3.5.2'), (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
+    }, undefined, () => {});
+    const photo = new THREE.Mesh(new THREE.PlaneGeometry(PH.w, PH.h), photoMat);
+    photo.name = 'healBuddhaPhoto'; photo.position.set(PH.cx, PH.cy, 0);
+    g.add(photo);
 
-    // 배광 앞면 — 청동 바탕 · 구름 문양 테두리 · 금빛 아치(진주 테) · 안쪽 녹청면 (색 + 요철)
-    const drawMandorla = (c, w, h, bump) => {
-      const col = bump
-        ? { base0: '#7c7c7c', base1: '#5e5e5e', base2: '#4a4a4a', inner0: '#565656', inner1: '#484848', fil0: '#c8c8c8', fil1: '#9c9c9c', gold: '#f0f0f0', goldHi: '#ffffff', groove: '#303030', rim: '#c0c0c0' }
-        : { base0: '#a9c4b9', base1: '#7c9f94', base2: '#567a70', inner0: '#789d91', inner1: '#54786e', fil0: '#b3cfc2', fil1: '#4d7067', gold: '#c9a552', goldHi: '#eed48c', groove: '#3f5c54', rim: '#9dbcb0' };
-      const cx = w / 2, cy = h / 2;
-      const bg = c.createRadialGradient(cx, cy * 0.92, 40, cx, cy, h * 0.55);
-      bg.addColorStop(0, col.base0); bg.addColorStop(0.62, col.base1); bg.addColorStop(1, col.base2);
-      c.fillStyle = bg; c.fillRect(0, 0, w, h);
-      // 녹청 반점
-      for (let i = 0; i < 520; i++) {
-        const r = 4 + Math.random() * 26;
-        c.fillStyle = bump ? `rgba(140,140,140,${0.05 + Math.random() * 0.06})`
-          : (Math.random() > 0.5 ? `rgba(196,224,212,${0.03 + Math.random() * 0.05})` : `rgba(40,66,60,${0.03 + Math.random() * 0.06})`);
-        c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, r, r * (0.4 + Math.random() * 0.6), Math.random() * 3.14, 0, Math.PI * 2); c.fill();
+    /* ── 2) 뒷면 — 청동 배광판: 동심 거신광 홈 + 8엽 연꽃 문양 ── */
+    const bw = 512, bh = Math.round(bw * (BX.y1 - BX.y0) / (BX.x1 - BX.x0));
+    const px2u = (x) => (x - BX.x0) / (BX.x1 - BX.x0) * bw;
+    const px2v = (y) => (1 - (y - BX.y0) / (BX.y1 - BX.y0)) * bh;
+    const texBack = canvasTex(bw, bh, (c) => {
+      const bg = c.createLinearGradient(0, 0, 0, bh);
+      bg.addColorStop(0, '#7fa096'); bg.addColorStop(0.5, '#5f8379'); bg.addColorStop(1, '#43625a');
+      c.fillStyle = bg; c.fillRect(0, 0, bw, bh);
+      for (let i = 0; i < 340; i++) {
+        const r = 5 + Math.random() * 26;
+        c.fillStyle = Math.random() > 0.5 ? `rgba(182,210,198,${0.03 + Math.random() * 0.05})` : `rgba(32,56,50,${0.03 + Math.random() * 0.06})`;
+        c.beginPath(); c.ellipse(Math.random() * bw, Math.random() * bh, r, r * 0.5, Math.random() * 3.14, 0, Math.PI * 2); c.fill();
       }
-      // 안쪽 면 (금빛 아치 안 — 조금 어두운 녹청)
-      c.save();
-      c.beginPath(); c.ellipse(mpx(0), mpy(ARCH_CY), ARCH_RX * SC, ARCH_RY * SC, 0, 0, Math.PI * 2);
-      const ig = c.createRadialGradient(cx, mpy(ARCH_CY + 0.5), 30, cx, mpy(ARCH_CY), ARCH_RY * SC);
-      ig.addColorStop(0, col.inner0); ig.addColorStop(1, col.inner1);
-      c.fillStyle = ig; c.fill();
-      c.restore();
-      // 테두리 구름 문양 — 타원을 따라 도는 두 줄 소용돌이
-      const curlRow = (rx, ry, cy2, n, dir) => {
-        for (let k = 0; k < n; k++) {
-          const t = (k / n) * Math.PI * 2;
-          const x = mpx(Math.cos(t) * rx), y = mpy(cy2 + Math.sin(t) * ry);
-          const ang = Math.atan2(-Math.cos(t) * ry, -Math.sin(t) * rx);
-          c.save(); c.translate(x, y); c.rotate(ang + dir * 0.35);
-          c.lineCap = 'round';
-          c.strokeStyle = col.fil1; c.lineWidth = bump ? 4.2 : 3.4;
-          c.beginPath();
-          for (let i = 0; i <= 22; i++) { const a = i * 0.46 * dir, rr = 1.2 + i * 0.62; const xx = Math.cos(a) * rr, yy = Math.sin(a) * rr * 0.78; if (i === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy); }
-          c.stroke();
-          c.strokeStyle = col.fil0; c.lineWidth = bump ? 2.6 : 1.8;
-          c.beginPath();
-          for (let i = 0; i <= 22; i++) { const a = i * 0.46 * dir, rr = 1.2 + i * 0.62; const xx = Math.cos(a) * rr - 1.4, yy = Math.sin(a) * rr * 0.78 - 1.4; if (i === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy); }
-          c.stroke();
-          c.restore();
-        }
-      };
-      curlRow(2.04, 4.30, 4.64, 56, 1);
-      curlRow(2.27, 4.52, 4.68, 64, -1);
-      // 금빛 아치 띠 (어두운 홈 → 금빛 → 밝은 테 → 진주알 두 줄)
-      const ax0 = mpx(0), ay0 = mpy(ARCH_CY), aRx = ARCH_RX * SC, aRy = ARCH_RY * SC;
-      c.lineCap = 'butt';
-      c.strokeStyle = col.groove; c.lineWidth = 38; c.beginPath(); c.ellipse(ax0, ay0, aRx, aRy, 0, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = col.gold; c.lineWidth = 28; c.beginPath(); c.ellipse(ax0, ay0, aRx, aRy, 0, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = col.goldHi; c.lineWidth = 5; c.beginPath(); c.ellipse(ax0, ay0, aRx - 10, aRy - 10, 0, 0, Math.PI * 2); c.stroke();
-      c.beginPath(); c.ellipse(ax0, ay0, aRx + 10, aRy + 10, 0, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = col.goldHi;
-      for (const off of [-4, 4]) {
-        for (let k = 0; k < 200; k++) {
-          const t = (k / 200) * Math.PI * 2;
-          c.beginPath(); c.arc(ax0 + Math.cos(t) * (aRx + off), ay0 + Math.sin(t) * (aRy + off), 2.4, 0, Math.PI * 2); c.fill();
-        }
+      // 동심 거신광 홈 — 판 외곽선을 중심을 향해 조금씩 줄여 가며 6겹 (어두운 홈 + 밝은 테)
+      const mcx = (BX.x0 + BX.x1) / 2, mcy = (BX.y0 + BX.y1) / 2;
+      for (let k = 1; k <= 6; k++) {
+        const f = 1 - k * 0.135;
+        c.beginPath();
+        HEAL_PLATE_PTS.forEach(([x, y], i) => {
+          const xx = px2u(mcx + (x - mcx) * f), yy = px2v(mcy + (y - mcy) * f);
+          if (i === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy);
+        });
+        c.closePath();
+        c.lineWidth = k % 2 ? 4.2 : 3.4;
+        c.strokeStyle = k % 2 ? 'rgba(38,62,56,0.5)' : 'rgba(166,196,184,0.36)';
+        c.stroke();
+        const f2 = f - 0.012;
+        c.beginPath();
+        HEAL_PLATE_PTS.forEach(([x, y], i) => {
+          const xx = px2u(mcx + (x - mcx) * f2), yy = px2v(mcy + (y - mcy) * f2);
+          if (i === 0) c.moveTo(xx, yy); else c.lineTo(xx, yy);
+        });
+        c.closePath(); c.lineWidth = 1.4; c.strokeStyle = 'rgba(176,206,194,0.28)'; c.stroke();
       }
-      // 바깥 테두리 선
-      c.strokeStyle = col.groove; c.lineWidth = 26; c.beginPath(); c.ellipse(cx, cy, RX * SC - 16, RY * SC - 16, 0, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = col.rim; c.lineWidth = 12; c.beginPath(); c.ellipse(cx, cy, RX * SC - 14, RY * SC - 14, 0, 0, Math.PI * 2); c.stroke();
-      if (!bump) {
-        const vg = c.createRadialGradient(cx, cy, h * 0.3, cx, cy, h * 0.52);
-        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(16,34,30,0.28)');
-        c.fillStyle = vg; c.fillRect(0, 0, w, h);
-      }
-    };
-    const texMand = canvasTex(HW, HH, (c, w, h) => drawMandorla(c, w, h, false));
-    const texMandB = canvasTex(HW, HH, (c, w, h) => drawMandorla(c, w, h, true));
-    texMandB.colorSpace = THREE.NoColorSpace;
-
-    // 배광 뒷면 — 깔끔한 청동판 (동심 타원 홈 + 가운데 8엽 연꽃 문양)
-    const texMandBack = canvasTex(480, 920, (c, w, h) => {
-      const cx = w / 2, cy = h / 2;
-      const bg = c.createRadialGradient(cx, cy * 0.9, 30, cx, cy, h * 0.56);
-      bg.addColorStop(0, '#7f9f95'); bg.addColorStop(0.6, '#5d8076'); bg.addColorStop(1, '#44655d');
-      c.fillStyle = bg; c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 260; i++) {
-        const r = 4 + Math.random() * 22;
-        c.fillStyle = Math.random() > 0.5 ? `rgba(180,208,196,${0.03 + Math.random() * 0.05})` : `rgba(34,58,52,${0.03 + Math.random() * 0.06})`;
-        c.beginPath(); c.ellipse(Math.random() * w, Math.random() * h, r, r * 0.5, Math.random() * 3.14, 0, Math.PI * 2); c.fill();
-      }
-      for (let k = 0; k < 4; k++) {
-        const f = 1 - k * 0.16;
-        c.strokeStyle = k % 2 ? 'rgba(46,72,65,0.5)' : 'rgba(160,190,178,0.4)'; c.lineWidth = 4;
-        c.beginPath(); c.ellipse(cx, cy, (w / 2 - 8) * f, (h / 2 - 8) * f, 0, 0, Math.PI * 2); c.stroke();
-      }
-      c.save(); c.translate(cx, cy);
+      // 8엽 연꽃 문양 (두광 자리 — 거신광 중심 위쪽)
+      const lx = px2u(-0.05), ly = px2v(5.78);
+      c.save(); c.translate(lx, ly);
+      c.strokeStyle = 'rgba(38,62,56,0.5)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 126, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = 'rgba(166,196,184,0.36)'; c.lineWidth = 2.4; c.beginPath(); c.arc(0, 0, 119, 0, Math.PI * 2); c.stroke();
       for (let k = 0; k < 8; k++) {
         c.rotate(Math.PI / 4);
-        c.strokeStyle = 'rgba(46,72,65,0.55)'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, -46, 16, 44, 0, 0, Math.PI * 2); c.stroke();
-        c.strokeStyle = 'rgba(168,198,186,0.4)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, -46, 16, 44, 0, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(170,200,188,0.10)';
+        c.beginPath(); c.ellipse(0, -62, 22, 56, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(36,60,54,0.55)'; c.lineWidth = 4.5; c.beginPath(); c.ellipse(0, -62, 22, 56, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(170,200,188,0.42)'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -62, 16, 48, 0, 0, Math.PI * 2); c.stroke();
       }
-      c.fillStyle = 'rgba(180,208,196,0.5)'; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(176,206,194,0.5)'; c.beginPath(); c.arc(0, 0, 20, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(36,60,54,0.5)'; c.beginPath(); c.arc(0, 0, 9, 0, Math.PI * 2); c.fill();
       c.restore();
+      // 가장자리 어둡게
+      const vg = c.createRadialGradient(bw * 0.5, bh * 0.48, bh * 0.28, bw * 0.5, bh * 0.5, bh * 0.56);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(14,30,26,0.34)');
+      c.fillStyle = vg; c.fillRect(0, 0, bw, bh);
     });
+    texBack.repeat.set(1 / (BX.x1 - BX.x0), 1 / (BX.y1 - BX.y0));
+    texBack.offset.set(-BX.x0 / (BX.x1 - BX.x0), -BX.y0 / (BX.y1 - BX.y0));
+    texBack.needsUpdate = true;
 
-    // 둥근 금빛 두광 텍스처
-    const texHaloGold = canvasTex(256, 256, (c, w, h) => {
-      const cx = w / 2, cy = h / 2;
-      const bg = c.createRadialGradient(cx, cy, 4, cx, cy, w / 2);
-      bg.addColorStop(0, '#f0d185'); bg.addColorStop(0.55, '#d9b45e'); bg.addColorStop(0.86, '#c39b48'); bg.addColorStop(1, '#a8833a');
-      c.fillStyle = bg; c.beginPath(); c.arc(cx, cy, w / 2, 0, Math.PI * 2); c.fill();
-      for (let i = 0; i < 180; i++) {
-        const a = (i / 180) * Math.PI * 2;
-        c.strokeStyle = i % 2 ? 'rgba(255,238,190,0.14)' : 'rgba(120,88,30,0.12)'; c.lineWidth = 1.2;
-        c.beginPath(); c.moveTo(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12); c.lineTo(cx + Math.cos(a) * (w / 2 - 8), cy + Math.sin(a) * (w / 2 - 8)); c.stroke();
-      }
-      c.strokeStyle = 'rgba(110,80,26,0.65)'; c.lineWidth = 9; c.beginPath(); c.arc(cx, cy, w / 2 - 14, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = 'rgba(255,240,194,0.6)'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, w / 2 - 7, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = 'rgba(110,80,26,0.5)'; c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, w * 0.36, 0, Math.PI * 2); c.stroke();
-    });
-
-    const ellipseTube = (rx, ry, cy, z, rad, mat, parent, seg = 120) => {
-      const pts = [];
-      for (let i = 0; i < 56; i++) { const t = (i / 56) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(t) * rx, cy + Math.sin(t) * ry, z)); }
-      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), seg, rad, 6, true), mat);
-      m.castShadow = false; parent.add(m); return m;
-    };
-
-    /* ═══════ 1) 거신광 배광판 · 금빛 아치 · 연꽃 부조 · 금빛 두광 ═══════ */
-    const mand = new THREE.Group(); g.add(mand);
-    const frontMat = new THREE.MeshStandardMaterial({ map: texMand, bumpMap: texMandB, bumpScale: 0.07, roughness: 0.62, metalness: 0.30, emissive: 0x223630, emissiveIntensity: 0.2, envMapIntensity: 0.5 });
-    const mandFront = new THREE.Mesh(new THREE.CircleGeometry(1, 72), frontMat);
-    mandFront.scale.set(RX, RY, 1); mandFront.position.set(0, CY, MZ); mand.add(mandFront);
-    const backMat = new THREE.MeshStandardMaterial({ map: texMandBack, roughness: 0.68, metalness: 0.28, emissive: 0x16241f, emissiveIntensity: 0.2, envMapIntensity: 0.45 });
-    const mandBack = new THREE.Mesh(new THREE.CircleGeometry(1, 48), backMat);
-    mandBack.scale.set(RX, RY, 1); mandBack.rotation.y = Math.PI; mandBack.position.set(0, CY, MZ - 0.26); mand.add(mandBack);
-    { // 배광 두께 옆면
-      const N = 72, pos = [], idx = [];
-      for (let i = 0; i <= N; i++) {
-        const t = (i / N) * Math.PI * 2; const x = Math.cos(t) * RX, y = CY + Math.sin(t) * RY;
-        pos.push(x, y, MZ, x, y, MZ - 0.26);
-      }
-      for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-      const eg = new THREE.BufferGeometry();
-      eg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); eg.setIndex(idx); eg.computeVertexNormals();
-      const edgeMat = PM.deep.clone(); edgeMat.side = THREE.DoubleSide;
-      mand.add(new THREE.Mesh(eg, edgeMat));
+    // 배광판 윤곽 — 사진 외곽선(타원형 거신광 + 연화대좌)을 그대로 따라 5px 넓힌 청동판
+    const plateShape = new THREE.Shape(HEAL_PLATE_PTS.map(([x, y]) => new THREE.Vector2(x, y)));
+    const capGeo = new THREE.ShapeGeometry(plateShape);
+    { // 캡 UV = 판 좌표 그대로(로컬 x,y) → 텍스처 repeat/offset 으로 정규화 매핑
+      const p = capGeo.attributes.position, uv = new Float32Array(p.count * 2);
+      for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i); uv[i * 2 + 1] = p.getY(i); }
+      capGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     }
-    ellipseTube(RX - 0.035, RY - 0.035, CY, MZ + 0.005, 0.075, PM.light, mand);      // 배광 바깥 테두리
-    ellipseTube(ARCH_RX, ARCH_RY, ARCH_CY, MZ + 0.035, 0.034, PM.goldL, mand);        // 금빛 아치 (볼록 테)
-    ellipseTube(ARCH_RX + 0.15, ARCH_RY + 0.15, ARCH_CY, MZ + 0.02, 0.018, PM.goldD, mand);
-    ellipseTube(ARCH_RX - 0.15, ARCH_RY - 0.15, ARCH_CY, MZ + 0.02, 0.016, PM.goldD, mand);
+    const plateFrontMat = new THREE.MeshStandardMaterial({ color: 0x46675f, roughness: 0.62, metalness: 0.32, envMapIntensity: 0.55 });
+    const plateFront = new THREE.Mesh(capGeo, plateFrontMat); plateFront.position.z = PLATE_FRONT; g.add(plateFront);
+    const backMat = new THREE.MeshStandardMaterial({
+      map: texBack, roughness: 0.66, metalness: 0.30, envMapIntensity: 0.5,
+      emissive: 0x1a2c26, emissiveIntensity: 0.30, side: THREE.BackSide
+    });
+    const plateBack = new THREE.Mesh(capGeo, backMat); plateBack.name = 'healBuddhaBack';
+    plateBack.position.z = PLATE_BACK; plateBack.castShadow = true; g.add(plateBack);
 
-    // 좌우 연꽃 부조 (한쪽 5송이씩 — 배광 테두리와 금빛 아치 사이)
+    /* ── 3) 배광판 옆면 두께 — 청동 녹청 벽면 ── */
     {
-      const petA = [], petB = [], cen = [], leaf = [];
-      const ys = [6.42, 5.58, 4.76, 3.94, 3.14];
-      ys.forEach((y, fi) => {
-        const ex = RX * Math.sqrt(Math.max(0.01, 1 - Math.pow((y - CY) / RY, 2)));
-        const ax = ARCH_RX * Math.sqrt(Math.max(0.01, 1 - Math.pow((y - ARCH_CY) / ARCH_RY, 2)));
-        const fx = (ex + ax) / 2 * 0.985;
-        [-1, 1].forEach((sx) => {
-          const x = sx * fx, z = MZ + 0.055;
-          const n = 8;
-          for (let k = 0; k < n; k++) {
-            const a = (k / n) * Math.PI * 2 + (fi % 2) * 0.22;
-            petA.push({ p: [x + Math.cos(a) * 0.165, y + Math.sin(a) * 0.165 * 1.05, z], r: [0, 0, a], s: [0.185, 0.088, 0.05] });
-          }
-          for (let k = 0; k < 5; k++) {
-            const a = (k / 5) * Math.PI * 2 + 0.5;
-            petB.push({ p: [x + Math.cos(a) * 0.075, y + Math.sin(a) * 0.075, z + 0.04], r: [0, 0, a], s: [0.085, 0.045, 0.04] });
-          }
-          cen.push({ p: [x, y, z + 0.08], s: [0.068, 0.068, 0.055] });
-          [Math.PI / 2, -Math.PI / 2].forEach((a) => leaf.push({ p: [x + Math.cos(a) * 0.36, y + Math.sin(a) * 0.36, z - 0.012], r: [0, 0, a], s: [0.115, 0.235, 0.035] }));
-        });
-      });
-      makeInst(PM.smallSph, PM.patina, petA, mand);
-      makeInst(PM.smallSph, PM.light, petB, mand);
-      makeInst(PM.smallSph, PM.light, cen, mand);
-      makeInst(PM.smallSph, PM.patina, leaf, mand);
-    }
-
-    // 둥근 금빛 두광 (머리 뒤)
-    const halo = new THREE.Group(); halo.position.set(0, 7.60, -0.62); g.add(halo);
-    const haloMat = new THREE.MeshStandardMaterial({ map: texHaloGold, emissiveMap: texHaloGold, emissive: 0x8a6a24, emissiveIntensity: 0.42, color: 0xffffff, metalness: 0.58, roughness: 0.36, envMapIntensity: 0.8 });
-    halo.add(new THREE.Mesh(new THREE.CircleGeometry(1.2, 64), haloMat));
-    [[1.2, 0.048, PM.gold], [1.06, 0.022, PM.goldD], [0.98, 0.014, PM.goldD]].forEach(([r, tb, m]) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tb, 8, 64), m); ring.position.z = 0.03; halo.add(ring);
-    });
-    const hBeads = [];
-    for (let i = 0; i < 52; i++) { const a = (i / 52) * Math.PI * 2; hBeads.push({ p: [Math.cos(a) * 1.13, Math.sin(a) * 1.13, 0.045], s: 0.036 }); }
-    makeInst(PM.smallSph, PM.goldL, hBeads, halo);
-
-    /* ═══════ 2) 몸통 — 발끝에서 어깨·목까지 흐르는 통견 법의 ═══════ */
-    const prof = [
-      [1.52, 0.03], [1.66, 0.16], [1.68, 0.38], [1.58, 0.82], [1.46, 1.45],
-      [1.34, 2.35], [1.25, 3.25], [1.21, 4.05], [1.20, 4.75], [1.26, 5.32],
-      [1.38, 5.74], [1.42, 6.00], [1.28, 6.24], [0.86, 6.40], [0.56, 6.52], [0.42, 6.62]
-    ].map(([r, y]) => new THREE.Vector2(r, y));
-    const robe = new THREE.Mesh(new THREE.LatheGeometry(prof, 44), PM.patina2);
-    robe.scale.z = 0.68; robe.castShadow = true; robe.receiveShadow = true; g.add(robe);
-    // 밑단 물결 테두리
-    {
-      const hem = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 56), PM.light);
-      hem.scale.set(1.67, 1.14, 1); hem.rotation.x = Math.PI / 2; hem.position.set(0, 0.17, 0);
-      g.add(hem);
-    }
-    // 양옆으로 유려하게 늘어지는 통견 소매 (발목까지)
-    const sleeveProf = [[0.20, 5.78], [0.34, 5.2], [0.43, 4.4], [0.49, 3.4], [0.56, 2.3], [0.66, 1.35], [0.82, 0.68], [0.76, 0.58]]
-      .map(([r, y]) => new THREE.Vector2(r, y));
-    [-1, 1].forEach((sx) => {
-      const slG = new THREE.Group();
-      const sl = new THREE.Mesh(new THREE.LatheGeometry(sleeveProf, 28), PM.patina2);
-      sl.scale.z = 0.55; sl.position.y = -2.85; sl.castShadow = true; sl.receiveShadow = true;
-      slG.add(sl);
-      slG.position.set(sx * 1.0, 2.85, 0.1);
-      slG.rotation.z = sx * 0.09;
-      g.add(slG);
-    });
-
-    /* ═══════ 3) 손 · 발 — 오른손 시무외인(손바닥 앞), 왼손 받친 수인(손바닥 위) ═══════ */
-    const blobs = [], lightBlobs = [], skinBlobs = [], deepBlobs = [], goldBlobs = [], limbs = [], skinLimbs = [];
-    // 발 — 옷자락 밑으로 나란히 내민 두 발과 발가락
-    [-1, 1].forEach((sx) => {
-      lightBlobs.push({ p: [sx * 0.42, 0.13, 0.74], s: [0.28, 0.15, 0.42] });
-      for (let k = 0; k < 5; k++) {
-        lightBlobs.push({ p: [sx * (0.27 + 0.075 * k), 0.095, 1.12 - k * 0.012], s: [0.058 - k * 0.006, 0.055 - k * 0.005, 0.075 - k * 0.006] });
+      const n = HEAL_PLATE_PTS.length, pos = [], nor = [], uv = [], idx = [];
+      let per = 0;
+      for (let i = 0; i < n; i++) {
+        const [ax, ay] = HEAL_PLATE_PTS[i], [bx2, by2] = HEAL_PLATE_PTS[(i + 1) % n];
+        const dx = bx2 - ax, dy = by2 - ay, L = Math.hypot(dx, dy) || 1e-6;
+        const ox = dy / L, oy = -dx / L;                     // CCW 외곽선의 바깥쪽 법선
+        const u0 = per / 1.6, u1 = (per + L) / 1.6; per += L;
+        const base = pos.length / 3;
+        [[ax, ay, PLATE_FRONT, u0, 1], [bx2, by2, PLATE_FRONT, u1, 1], [bx2, by2, PLATE_BACK, u1, 0], [ax, ay, PLATE_BACK, u0, 0]]
+          .forEach(([x, y, z, u, v]) => { pos.push(x, y, z); nor.push(ox, oy, 0); uv.push(u, v); });
+        idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
       }
-    });
-
-    // 오른팔 (x<0) — 가슴 높이로 들어 손바닥을 앞으로 보인 시무외인
-    limbs.push([-0.66, 4.90, 0.80, -0.44, 5.26, 0.92, 0.19]);              // 아래팔 (팔꿈치 → 손목)
-    limbs.push([-0.44, 5.26, 0.92, -0.30, 5.55, 1.02, 0.165]);
-    skinBlobs.push({ p: [-0.29, 5.60, 1.04], s: [0.14, 0.16, 0.11] });     // 손목
-    skinBlobs.push({ p: [-0.17, 5.83, 1.075], s: [0.205, 0.23, 0.072] });  // 손바닥 (앞을 향해 펴진)
-    for (let i = 0; i < 4; i++) {
-      const L = [0.30, 0.37, 0.35, 0.27][i];
-      const fx = -0.30 + i * 0.088;
-      skinBlobs.push({ p: [fx, 6.02 + L / 2, 1.08], s: [0.038, L / 2, 0.04], r: [0, 0, (1.5 - i) * 0.07] });
+      const sideGeo = new THREE.BufferGeometry();
+      sideGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      sideGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      sideGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      sideGeo.setIndex(idx); sideGeo.computeBoundingSphere();
+      const sideMat = PM.patina.clone(); sideMat.side = THREE.DoubleSide;
+      const side = new THREE.Mesh(sideGeo, sideMat); side.name = 'healBuddhaSide';
+      side.castShadow = true; side.receiveShadow = true; g.add(side);
     }
-    limbs.push([-0.035, 5.73, 1.08, 0.045, 5.96, 1.11, 0.04]);             // 엄지
-    skinBlobs.push({ p: [0.05, 5.98, 1.11], s: [0.042, 0.045, 0.042] });
-
-    // 왼팔 (x>0) — 허리 앞에서 손바닥을 위로 향해 받친 수인
-    limbs.push([1.02, 4.56, 0.62, 0.74, 4.64, 0.84, 0.19]);                // 아래팔
-    limbs.push([0.74, 4.64, 0.84, 0.55, 4.70, 0.98, 0.16]);
-    skinBlobs.push({ p: [0.54, 4.70, 1.0], s: [0.14, 0.15, 0.12] });       // 손목
-    skinBlobs.push({ p: [0.28, 4.74, 1.05], s: [0.205, 0.07, 0.16] });     // 손바닥 (위를 향함)
-    for (let i = 0; i < 4; i++) {
-      const z = 0.95 + i * 0.068;
-      skinBlobs.push({ p: [0.02 - i * 0.01, 4.785, z], s: [0.155, 0.038, 0.042], r: [0, 0, 0.12 - i * 0.05] });
-    }
-    limbs.push([0.30, 4.78, 1.13, 0.42, 4.83, 1.27, 0.042]);               // 엄지
-    skinBlobs.push({ p: [0.43, 4.83, 1.28], s: [0.045, 0.045, 0.045] });
-    goldBlobs.push({ p: [0.12, 4.86, 1.05], s: [0.062, 0.062, 0.062] });   // 손바닥 위 보주
-
-    /* ═══════ 4) 머리 — 나발 육계 · 백호 · 반쯤 감은 눈 · 긴 귓불 ═══════ */
-    const HY = 7.44, HZ = 0.04;
-    skinLimbs.push([0, 6.50, 0.0, 0, 6.98, 0.03, 0.30]);                     // 목 — 매끈하게 (피부 재질)
-    skinBlobs.push({ p: [0, HY, HZ], s: [0.505, 0.635, 0.47] });            // 얼굴 — 매끈한 계란형
-    skinBlobs.push({ p: [0, 7.12, 0.12], s: [0.27, 0.21, 0.26] });          // 턱 — 완만하게 이어짐
-    skinBlobs.push({ p: [0, 7.60, 0.34], s: [0.33, 0.17, 0.17] });          // 이마 — 완만한 돔
-    [-1, 1].forEach((sx) => {                                               // 긴 귀 · 귓불
-      skinBlobs.push({ p: [sx * 0.54, 7.30, 0.02], s: [0.075, 0.32, 0.12], r: [0, 0, sx * -0.05] });
-      skinBlobs.push({ p: [sx * 0.535, 7.01, 0.04], s: [0.058, 0.10, 0.085] });
-      deepBlobs.push({ p: [sx * 0.578, 7.28, 0.08], s: [0.022, 0.19, 0.045] });
-    });
-    skinBlobs.push({ p: [0, 7.45, 0.485], s: [0.048, 0.17, 0.065] });       // 콧날 — 가늘게
-    skinBlobs.push({ p: [0, 7.33, 0.535], s: [0.065, 0.05, 0.062] });       // 코끝
-    skinBlobs.push({ p: [-0.052, 7.322, 0.502], s: [0.028, 0.022, 0.032] }); // 콧방울
-    skinBlobs.push({ p: [0.052, 7.322, 0.502], s: [0.028, 0.022, 0.032] });
-    [-1, 1].forEach((sx) => {
-      skinBlobs.push({ p: [sx * 0.235, 7.475, 0.47], s: [0.14, 0.042, 0.05] });   // 반쯤 감은 눈꺼풀
-      tubeFrom([[sx * 0.09, 7.585, 0.50], [sx * 0.235, 7.618, 0.485], [sx * 0.41, 7.59, 0.41]], 0.012, PM.deep, g, 16, 5);  // 눈썹 — 가늘게
-      tubeFrom([[sx * 0.09, 7.447, 0.515], [sx * 0.235, 7.462, 0.508], [sx * 0.385, 7.442, 0.44]], 0.010, PM.deep, g, 16, 5); // 반쯤 감은 눈 선
-    });
-    tubeFrom([[-0.105, 7.125, 0.432], [-0.04, 7.145, 0.455], [0, 7.15, 0.464], [0.04, 7.145, 0.455], [0.105, 7.125, 0.432]], 0.013, PM.lip, g, 18, 5); // 윗입술 — 은은하게
-    skinBlobs.push({ p: [0, 7.095, 0.448], s: [0.07, 0.026, 0.036] });      // 아랫입술
-    tubeFrom([[-0.105, 7.115, 0.436], [-0.04, 7.105, 0.462], [0, 7.103, 0.47], [0.04, 7.105, 0.462], [0.105, 7.115, 0.436]], 0.006, PM.deep, g, 18, 4);  // 다문 입 선
-    goldBlobs.push({ p: [0, 7.68, 0.49], s: [0.045, 0.045, 0.035] });       // 백호 (이마 금빛 점)
-
-    // 나발 (소라 모양 곱슬머리) — 머리 전체를 덮는 촘촘한 소라 알 + 육계
-    {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), PM.hair);
-      cap.scale.set(0.56, 0.665, 0.535); cap.position.set(0, 7.48, 0.01); cap.rotation.x = -0.3; cap.castShadow = true; g.add(cap);
-      const curls = [];
-      const cY = 7.48, cZ = 0.01;
-      for (let row = 0; row < 11; row++) {
-        const phi = 0.10 * Math.PI + row * 0.055 * Math.PI;
-        const rr = Math.sin(phi), ry = Math.cos(phi);
-        const n = Math.max(5, Math.round((Math.PI * 2 * rr) / 0.155));
-        for (let k = 0; k < n; k++) {
-          const th = (k / n) * Math.PI * 2 + row * 0.31;
-          const fx = Math.sin(th), fz = Math.cos(th);       // th=0 → 정면 (+z)
-          const front = (fz + 1) / 2;
-          const phiMax = (0.62 - 0.26 * front) * Math.PI;   // 앞 0.36π · 옆 0.49π · 뒤 0.62π
-          if (phi > phiMax) continue;
-          curls.push({ p: [fx * rr * 0.585, cY + ry * 0.66, cZ + fz * rr * 0.565], s: 0.072 + (row % 2) * 0.006 });
-        }
-      }
-      // 육계 — 정수리에 솟은 나발 봉오리
-      const ush = new THREE.Mesh(PM.smallSph, PM.hair); ush.position.set(0, 8.12, -0.04); ush.scale.set(0.26, 0.24, 0.26); ush.castShadow = true; g.add(ush);
-      [[0.55, 0.26, 0.24, 7], [0.95, 0.26, 0.24, 11], [1.35, 0.26, 0.24, 13]].forEach(([phi, rx2, ry2, n], row) => {
-        for (let k = 0; k < n; k++) {
-          const th = (k / n) * Math.PI * 2 + row * 0.4;
-          const sr = Math.sin(phi), cr = Math.cos(phi);
-          curls.push({ p: [Math.cos(th) * sr * rx2, 8.12 + cr * ry2, -0.04 + Math.sin(th) * sr * rx2], s: 0.052 });
-        }
-      });
-      curls.push({ p: [0, 8.38, -0.04], s: 0.052 });
-      makeInst(PM.smallSph, PM.hair, curls, g);
-    }
-
-    /* ═══════ 5) 법의 주름 — 가슴 대각선 옷자락 · U자형 주름 · 소매 주름 ═══════ */
-    const profR = (y) => {
-      for (let i = 1; i < prof.length; i++) {
-        if (y <= prof[i].y || i === prof.length - 1) {
-          const pa = prof[i - 1], pb = prof[i];
-          const t = Math.min(1, Math.max(0, (y - pa.y) / ((pb.y - pa.y) || 1)));
-          return pa.x + (pb.x - pa.x) * t;
-        }
-      }
-      return 0.44;
-    };
-    const bodyZ = (x, y) => 0.68 * Math.sqrt(Math.max(0.0025, profR(y) ** 2 - x * x));
-    const ridgeXY = (xy, rad = 0.05, mat = PM.patina, out = 0.05) =>
-      tubeFrom(xy.map(([x, y]) => [x, y, bodyZ(x, y) + rad * out]), rad, mat, g, 26, 6);
-    // 승가리 깃 (목 둘레)
-    ridgeXY([[-0.46, 6.44], [-0.3, 6.31], [0, 6.25], [0.3, 6.31], [0.46, 6.44]], 0.04);
-    // 통견 대각선 옷자락 (오른 어깨 → 왼 허리) — 넓고 부드러운 옷단
-    ridgeXY([[-1.08, 6.1], [-0.62, 5.62], [-0.02, 5.06], [0.56, 4.52], [1.0, 4.06]], 0.085, PM.patina, -0.05);
-    ridgeXY([[-1.13, 5.95], [-0.66, 5.47], [-0.06, 4.91], [0.52, 4.37], [0.96, 3.93]], 0.035, PM.deep, -0.1);
-    // 배·다리 앞의 U자형 주름 (겹겹이 흐르는 자락)
-    ridgeXY([[-0.7, 4.25], [-0.56, 3.2], [-0.12, 2.05], [0.46, 2.1], [0.62, 3.3], [0.56, 4.3]], 0.075);
-    ridgeXY([[-0.5, 4.15], [-0.36, 3.2], [0, 2.4], [0.36, 3.2], [0.4, 4.1]], 0.055);
-    ridgeXY([[-0.24, 4.0], [-0.14, 3.3], [0.06, 2.95], [0.24, 3.35], [0.22, 3.95]], 0.04);
-    // 밑단 U자 주름
-    ridgeXY([[-0.9, 2.0], [-0.66, 1.15], [-0.1, 0.62], [0.5, 0.98], [0.92, 1.9]], 0.07);
-    ridgeXY([[-0.62, 1.6], [-0.3, 0.85], [0.06, 0.62], [0.42, 0.9], [0.66, 1.55]], 0.045);
-    // 양 어깨에서 아래로 흐르는 긴 주름
-    ridgeXY([[-1.0, 5.5], [-1.06, 4.2], [-1.08, 2.8], [-1.08, 1.3]], 0.055);
-    ridgeXY([[1.0, 5.5], [1.06, 4.2], [1.08, 2.8], [1.08, 1.3]], 0.055);
-    // 소매 주름 (양옆으로 늘어지는 옷자락 위)
-    [-1, 1].forEach((sx) => {
-      tubeFrom([[sx * 0.88, 5.35, 0.28], [sx * 0.9, 4.3, 0.34], [sx * 0.95, 2.9, 0.38], [sx * 1.06, 0.95, 0.5]], 0.038, PM.light, g, 24, 6);
-      tubeFrom([[sx * 1.1, 4.85, 0.26], [sx * 1.16, 3.7, 0.32], [sx * 1.22, 2.3, 0.38], [sx * 1.35, 0.95, 0.46]], 0.034, PM.light, g, 24, 6);
-    });
-
-    /* ═══════ 6) 부품 굽기 (인스턴스) ═══════ */
-    makeInst(UNIT_SPH, PM.patina, blobs, g);
-    makeInst(UNIT_SPH, PM.light, lightBlobs, g);
-    makeInst(UNIT_SPH, PM.skin, skinBlobs, g);
-    makeInst(UNIT_SPH, PM.deep, deepBlobs, g);
-    makeInst(UNIT_SPH, PM.goldL, goldBlobs, g);
-    makeLimbs(limbs, PM.patina, g);
-    if (skinLimbs.length) makeLimbs(skinLimbs, PM.skin, g);
 
     return g;
   }
