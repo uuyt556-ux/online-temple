@@ -196,6 +196,99 @@ export const COIN_POND = { x: 51.4, z: 5.6, rx: 1.75, rz: 1.35 };
 export const STONE_TOWER = { x: 84.2, z: -3.2, max: 9 };
 export const PHOTO_SPOT = { x: 80.6, z: -4.3 };
 
+/* ── v3.5.0 확장: 제1대웅전 옆 네 번째 다리 · 사천왕 입구 천왕문 · 치유의 공원 · 중앙 연못과 대불 ──
+   제1대웅전 서쪽(왼쪽) 마당에서 바다를 건너는 아치 목교 → 천왕문(사천왕 4기) → 아주 큰 치유의 공원.
+   공원 정중앙에는 연꽃 연못과 큰 대불이 서 있고, 참배석·소원 연꽃·인연의 쉼터가 모인 만남의 공간이다. */
+export const BRIDGE4 = {
+  z: 0.4,                  // 다리 중심선(z) — 종각 기단(z 2.3~)과 겹치지 않는 북쪽 어귀
+  half: 1.6,               // 걸을 수 있는 안쪽 반폭 (실폭 3.2m)
+  outerHalf: 2.05,         // 마루 전체 반폭(난간 포함)
+  x0: -13.8, x1: -31.0,    // 제1대웅전 마당 쪽(동) → 치유의 공원 쪽(서)
+  arch: 1.25
+};
+export function bridge4HeightAt(x) {
+  const t = Math.max(0, Math.min(1, (BRIDGE4.x0 - x) / (BRIDGE4.x0 - BRIDGE4.x1)));
+  return BRIDGE4.arch * Math.pow(Math.sin(Math.PI * t), 1.5);
+}
+
+export const PARK = { cx: -62, cz: 2, ax: 31, az: 34, p: 3.0, y: 0 };
+/** 치유의 공원 해안선 반지름 */
+export function parkR(th) {
+  const c = Math.cos(th), s = Math.sin(th);
+  const r = 1 / Math.pow(Math.pow(Math.abs(c) / PARK.ax, PARK.p) + Math.pow(Math.abs(s) / PARK.az, PARK.p), 1 / PARK.p);
+  return r * (1 + 0.03 * Math.sin(th * 5 + 0.9) + 0.018 * Math.sin(th * 9 + 2.4) + 0.01 * Math.sin(th * 15 + 0.5));
+}
+export function parkQ(x, z) { return Math.hypot((x - PARK.cx) / PARK.ax, (z - PARK.cz) / PARK.az); }
+
+/* 천왕문 — 다리를 건너 공원으로 들어서는 초입. 양옆으로 사천왕 4기가 마주 보고 서며 중앙 통로는 실폭 4.1m. */
+export const CHEONWANG = {
+  x: -35.4, z: 0.4,
+  depthHalf: 1.45,        // 문 건물 앞뒤 반폭 (x)
+  passHalf: 2.05,         // 중앙 통로 반폭 (z)
+  pedOuter: 4.35,         // 좌우 기단 바깥 반폭 (z)
+  pillarZ: 2.62, pillarX: 1.25,
+  baseTop: 0.72,
+  statueX: 0.62, statueZ: 3.15
+};
+/* 사천왕 4기 — x: +1 동 · −1 서 / z: +1 남 · −1 북 (통로 쪽을 마주 본다) */
+export const CHEONWANG_GUARDIANS = [
+  { key: 'jiguk', dir: '東方', dirKo: '동방', name: '지국천왕', hanja: '持國天王', item: '비파', emoji: '🎼', desc: '동방을 지키며 비파의 선율로 중생을 이끄는 수호신', x: 1, z: 1 },
+  { key: 'jeungjang', dir: '南方', dirKo: '남방', name: '증장천왕', hanja: '增長天王', item: '칼', emoji: '🗡️', desc: '남방을 지키며 지혜의 칼로 번뇌를 베는 수호신', x: -1, z: 1 },
+  { key: 'gwangmok', dir: '西方', dirKo: '서방', name: '광목천왕', hanja: '廣目天王', item: '용 · 여의주', emoji: '🐉', desc: '서방을 지키며 용과 여의주로 복을 지켜 주는 수호신', x: -1, z: -1 },
+  { key: 'damun', dir: '北方', dirKo: '북방', name: '다문천왕', hanja: '多聞天王', item: '보탑', emoji: '🏯', desc: '북방을 지키며 보탑을 받들어 법을 수호하는 수호신', x: 1, z: -1 }
+];
+
+/* 치유의 공원 — 중앙 연꽃 연못(반지름 10.4m · 돌 테두리 11.1m) · 둘레 산책로(11.6~16.6m) · 이벤트 자리 */
+export const HEAL_POND = { x: PARK.cx, z: PARK.cz, r: 10.4, rim: 11.1, waterY: 0.12 };
+export const HEAL_PATH = { r0: 11.6, r1: 16.6 };
+export const HEAL_PRAY = { x: PARK.cx + 13.4, z: PARK.cz };        // 연못 동쪽 정면 참배석 (−48.6, 2)
+export const WISH_LOTUS_SPOT = { x: PARK.cx, z: PARK.cz + 13.4 };  // 연못 남쪽 소원 연꽃 자리 (−62, 15.4)
+export const HEAL_SHELTER = { x: PARK.cx, z: PARK.cz - 21.0 };     // 북쪽 인연의 쉼터 (−62, −19)
+export const HEAL_PAVILION = { x: PARK.cx - 21.5, z: PARK.cz };    // 서쪽 치유의 정자 (−83.5, 2)
+export const PARK_GUIDE = { x: CHEONWANG.x + 2.75, z: CHEONWANG.z + 3.15 };  // 천왕문 안내도
+export const PARK_LANTERNS = (() => {
+  const L = [0.72, 1.42, 2.1, 2.9, 3.38, -2.9, -2.1, -1.42, -0.72]
+    .map((a) => [PARK.cx + Math.cos(a) * 17.3, PARK.cz + Math.sin(a) * 17.3, 1.05]);
+  L.push([CHEONWANG.x + 2.9, CHEONWANG.z + 4.9, 1.05], [CHEONWANG.x + 2.9, CHEONWANG.z - 4.9, 1.05]);
+  L.push([-45.4, 5.2, 1.05], [-45.4, -1.2, 1.05]);
+  return L;
+})();
+export const PARK_OBSTACLES = (() => {
+  const o = [
+    { x: PARK_GUIDE.x, z: PARK_GUIDE.z, r: 0.85 },                         // 천왕문 안내도
+    { x: CHEONWANG.x - 2.75, z: CHEONWANG.z - 3.4, r: 0.5 },              // 공원 안내 표지판 (문 안쪽 북쪽)
+    { x: -64.8, z: 18.3, r: 0.45 },                                       // 소원 연꽃 표지석
+    { x: HEAL_SHELTER.x, z: HEAL_SHELTER.z, r: 2.3 },                     // 인연의 나무 · 둥근 벤치
+    { x: HEAL_SHELTER.x + 4.4, z: HEAL_SHELTER.z + 1.9, r: 0.5 },         // 인연의 쉼터 표지판
+    { x: HEAL_PAVILION.x - 1.9, z: HEAL_PAVILION.z, r: 0.75 }             // 치유의 정자 안쪽 벤치
+  ];
+  [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => o.push({ x: HEAL_PAVILION.x + sx * 2.15, z: HEAL_PAVILION.z + sz * 2.15, r: 0.42 })));
+  PARK_LANTERNS.forEach(([x, z]) => o.push({ x, z, r: 0.5 }));
+  o.push({ x: HEAL_SHELTER.x + 3.05, z: HEAL_SHELTER.z + 3.05, r: 0.7 }, { x: HEAL_SHELTER.x - 3.05, z: HEAL_SHELTER.z + 3.05, r: 0.7 });
+  o.push({ x: HEAL_SHELTER.x + 3.05, z: HEAL_SHELTER.z - 3.05, r: 0.7 }, { x: HEAL_SHELTER.x - 3.05, z: HEAL_SHELTER.z - 3.05, r: 0.7 });
+  return o;
+})();
+
+/* v3.5.0: 다리 상판·난간 안쪽·어귀 통로 위로 바위·지형이 침범하지 않도록 비울 구역 판정.
+   모든 다리(BRIDGE1~4) 축에서 outerHalf + 4.2m 안쪽은 가장자리 바위를 놓지 않는다. */
+const BRIDGE_CLEAR_ZONES = [
+  [BRIDGE.x0, BRIDGE.z, BRIDGE.x1, BRIDGE.z, BRIDGE.outerHalf + 4.2],
+  [BRIDGE2.x0, BRIDGE2.z, BRIDGE2.x1, BRIDGE2.z, BRIDGE2.outerHalf + 4.2],
+  [BRIDGE3.x, BRIDGE3.z0, BRIDGE3.x, BRIDGE3.z1, BRIDGE3.outerHalf + 4.2],
+  [BRIDGE4.x0, BRIDGE4.z, BRIDGE4.x1, BRIDGE4.z, BRIDGE4.outerHalf + 4.2]
+];
+export function nearBridgeCorridor(x, z, pad = 0) {
+  for (const [x0, z0, x1, z1, hw] of BRIDGE_CLEAR_ZONES) {
+    const dx = x1 - x0, dz = z1 - z0;
+    const l2 = dx * dx + dz * dz;
+    let t = ((x - x0) * dx + (z - z0) * dz) / l2;
+    t = Math.max(0, Math.min(1, t));
+    const px = x0 + dx * t, pz = z0 + dz * t;
+    if (Math.hypot(x - px, z - pz) < hw + pad) return true;
+  }
+  return false;
+}
+
 /* 산언덕 꼭대기 장애물 (소원 돌탑 · 전망 표지석 · 돌벤치 · 석등) */
 export const HILL_OBSTACLES = [
   { x: STONE_TOWER.x, z: STONE_TOWER.z, r: 1.15 },
@@ -376,6 +469,10 @@ export function groundHeightAt(x, z) {
   }
   // 12지신 광장 바닥 (v3.4.3)
   if (zodiacQ(x, z) <= 1.02) return ZODIAC.y;
+  // 네 번째 다리 (제1대웅전 서쪽 ↔ 치유의 공원 아치 목교 · v3.5.0)
+  if (x <= BRIDGE4.x0 + 0.1 && x >= BRIDGE4.x1 - 0.3 && Math.abs(z - BRIDGE4.z) <= BRIDGE4.outerHalf + 0.05) {
+    return bridge4HeightAt(x);
+  }
   // 산언덕 지형 · 제3대웅전 · 범종각 기단
   if (x > 60 && hillQ(x, z) < 1) {
     const h3 = hall3Local(x, z);
@@ -405,8 +502,8 @@ export function groundHeightAt(x, z) {
 
 export function canStand(x, z) {
   const H = MAP.hall, C = MAP.court, S = MAP.steps, P = MAP.path, BR = BRIDGE, H2 = HALL2;
-  // ── 제1대웅전 안 ──
-  if (x < 20 && z < H.frontZ) {
+  // ── 제1대웅전 안 ── (v3.5.0: 서쪽 치유의 공원은 z<−4.7 구역도 있으므로 본섬 법당 범위로 한정)
+  if (x > -11.5 && x < 20 && z < H.frontZ) {
     if (z < H.minZ || Math.abs(x) > H.maxX) return false;
     for (const [cx, cz] of MAP.columns) {
       if ((x - cx) * (x - cx) + (z - cz) * (z - cz) < 0.55 * 0.55) return false;
@@ -434,6 +531,29 @@ export function canStand(x, z) {
   if (x >= 11.0 && x <= 15.6 && z >= BR.z - BR.half && z <= BR.z + BR.half) return true;
   // ── 아치 다리 위 (난간 안쪽) ──
   if (x > 15.3 && x <= BR.x1 + 0.45 && z >= BR.z - BR.half && z <= BR.z + BR.half) return true;
+  // ── v3.5.0: 제1대웅전 서쪽 → 네 번째 다리 → 천왕문 → 치유의 공원 ──
+  if (x <= -11.15) {
+    const B4 = BRIDGE4, CW = CHEONWANG;
+    // 마당 서쪽 가장자리 → 다리 어귀
+    if (x >= B4.x0 - 0.25 && Math.abs(z - B4.z) <= B4.half) return true;
+    // 네 번째 아치 다리 위 (난간 안쪽)
+    if (x <= B4.x0 + 0.25 && x >= B4.x1 - 0.75 && Math.abs(z - B4.z) <= B4.half) return true;
+    // ── 치유의 공원 섬 ──
+    if (x < -27 && parkQ(x, z) <= 1.06) {
+      const dx = x - PARK.cx, dz = z - PARK.cz;
+      const r = Math.hypot(dx, dz), th = Math.atan2(dz, dx);
+      if (r > parkR(th) - 1.55) return false;                       // 해안 절벽 안전 여백
+      if (r < HEAL_POND.rim + 0.35) return false;                   // 중앙 연못(돌 테두리 포함)
+      // 천왕문 좌우 2단 석조 기단 — 중앙 통로(반폭 2.05m · 실폭 4.1m)는 트여 있다
+      const gdx = Math.abs(x - CW.x), gdz = Math.abs(z - CW.z);
+      if (gdx <= CW.depthHalf + 0.1 && gdz > CW.passHalf - 0.05 && gdz <= CW.pedOuter + 0.15) return false;
+      for (const o of PARK_OBSTACLES) {
+        if ((x - o.x) * (x - o.x) + (z - o.z) * (z - o.z) < o.r * o.r) return false;
+      }
+      return true;
+    }
+    return false;
+  }
   // ── 제2대웅전 섬 ──
   if (x > 20.5) {
     // ── 세 번째 다리(산언덕 남쪽 → 12지신 광장) · 12지신 광장 (v3.4.3) ──
@@ -1081,14 +1201,17 @@ export function createWorld(THREE, renderer) {
       const r = R0 + 0.1 + ((i * 7) % 5) * 0.5;
       const s = 1.15 + ((i * 11) % 7) * 0.24;
       const sy = s * 0.95;
-      rocks.push([Math.cos(th) * r, -0.42 * sy, Math.sin(th) * r, s * 1.5, sy, s * 1.25, i * 0.7]);
+      const rx0 = Math.cos(th) * r, rz0 = Math.sin(th) * r;
+      if (nearBridgeCorridor(rx0, rz0, 1.0)) continue;   // v3.5.0: 다리(BRIDGE1·BRIDGE4) 어귀·상판 위로 바위가 삐져나오지 않게 비운다
+      rocks.push([rx0, -0.42 * sy, rz0, s * 1.5, sy, s * 1.25, i * 0.7]);
     }
     // 바다에 우뚝 솟은 기암(해식암) — 터 가장자리 너머로 우뚝 솟아 바다 전경의 멋을 살린다
+    // v3.5.0: 서쪽(-27.5, 3.0) 해식암은 네 번째 다리(BRIDGE4) 자리와 겹쳐 삭제
     const stacks = [
-      [-27.5, 3.0, 2.8, 8.6, 2.5], [30.0, -3.5, 3.0, 9.0, 2.7], [-24.5, 23.5, 2.4, 7.6, 2.2],
+      [30.0, -3.5, 3.0, 9.0, 2.7], [-24.5, 23.5, 2.4, 7.6, 2.2],
       [25.5, 22.5, 2.6, 8.2, 2.3], [21.0, 33.5, 2.2, 7.4, 2.0], [-16.5, 34.5, 1.8, 6.6, 1.7],
       [-31.5, -11.5, 2.6, 7.0, 2.4], [33.0, 11.5, 2.4, 7.4, 2.1], [13.5, 40.0, 2.0, 6.4, 1.9], [-8.5, 41.0, 1.7, 6.0, 1.6]
-    ];
+    ].filter(([x, z]) => !nearBridgeCorridor(x, z, 1.5));
     const foamGeo = new THREE.CircleGeometry(1, 20);
     const texFoamRing = canvasTex(128, 128, (g) => {
       const gr = g.createRadialGradient(64, 64, 20, 64, 64, 64);
@@ -2827,7 +2950,9 @@ export function createWorld(THREE, renderer) {
       const R0 = islandR(th);
       const rr = R0 + 0.1 + ((i * 7) % 5) * 0.42;
       const s = 1.0 + ((i * 11) % 6) * 0.2;
-      rocks2.push([ISLAND.cx + Math.cos(th) * rr, -0.4 * s, ISLAND.cz + Math.sin(th) * rr, s * 1.45, s * 0.92, s * 1.2, i * 0.7]);
+      const rx2 = ISLAND.cx + Math.cos(th) * rr, rz2 = ISLAND.cz + Math.sin(th) * rr;
+      if (nearBridgeCorridor(rx2, rz2, 1.0)) continue;   // v3.5.0: BRIDGE1 동쪽 끝·BRIDGE2 서쪽 끝 위로 바위가 삐져나오지 않게 비운다
+      rocks2.push([rx2, -0.4 * s, rz2, s * 1.45, s * 0.92, s * 1.2, i * 0.7]);
     }
     [[34.0, 25.0, 2.3, 7.8, 2.1], [59.0, 8.5, 2.4, 8.2, 2.2], [54.5, -17.5, 2.1, 6.8, 1.9]].forEach(([x, z, sx2, sy2, sz2], i) => {
       rocks2.push([x, SEA_Y + sy2 * 0.82, z, sx2, sy2, sz2, i * 1.3]);
@@ -2917,10 +3042,11 @@ export function createWorld(THREE, renderer) {
     for (let i = 0; i < rimN; i++) {
       const th = (i / rimN) * Math.PI * 2 + 0.19 * Math.sin(i * 2.3);
       const dth = Math.abs(Math.atan2(Math.sin(th - Math.PI), Math.cos(th - Math.PI)));
-      if (dth < 0.16) continue;          // 오르막 다리 어귀(서쪽)는 비워 둔다
       const s = 1.0 + ((i * 11) % 6) * 0.2;
       const rr = 1.012 + ((i * 7) % 5) * 0.016;
-      rocks3.push([HILL.cx + Math.cos(th) * HILL.Rx * rr, 0.12 * s, HILL.cz + Math.sin(th) * HILL.Rz * rr, s * 1.45, s * 0.92, s * 1.2, i * 0.7]);
+      const rx3 = HILL.cx + Math.cos(th) * HILL.Rx * rr, rz3 = HILL.cz + Math.sin(th) * HILL.Rz * rr;
+      if (nearBridgeCorridor(rx3, rz3, 1.0)) continue;   // v3.5.0: BRIDGE2 동쪽 끝·BRIDGE3 남쪽 끝(12지신 광장 다리) 위로 바위가 삐져나오지 않게 비운다
+      rocks3.push([rx3, 0.12 * s, rz3, s * 1.45, s * 0.92, s * 1.2, i * 0.7]);
     }
     // 산비탈·꼭대기 가장자리 바위 (v3.4.4: 넓어진 꼭대기 마당 바깥 사면으로 정리)
     [[74.5, -7.5], [79.5, 8.2], [95.5, -12.6], [99.5, 12.3], [84.0, -11.0], [105.0, -8.0]].forEach(([rx, rz], i) => {
@@ -3795,12 +3921,905 @@ export function createWorld(THREE, renderer) {
       zodiacPlaza.add(ahit); hitMeshes.push(ahit);
     }
 
-    // 8) 제단 위 은은한 빛기둥(이벤트 공간 연출)
-    {
-      const beamMat2 = new THREE.MeshBasicMaterial({ map: texBeam, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.4, 9.0, 20, 1, true), beamMat2);
-      beam.position.set(Z.cx, Y + 5.0, Z.cz); zodiacPlaza.add(beam);
+    // 8) (v3.5.0) 제단 위 수직 빛기둥은 삭제 — 다른 조명·후광만 유지
+  }
+
+  /* v3.5.0 — 치유의 공원 상태 (연못 수면 · 대불 · 소원 연꽃) */
+  let parkWater = null;
+  let healBuddha = null;
+  const wishLotusState = { items: [], next: 0, max: 10, pet: null, cen: null, pad: null };
+
+  /* ══════════ v3.5.0 — 네 번째 전통 아치 목교 (제1대웅전 서쪽 ↔ 치유의 공원) ══════════ */
+  const bridge4 = new THREE.Group();
+  bridge4.name = 'bridge4';
+  root.add(bridge4);
+  {
+    const BR = BRIDGE4, L = BR.x0 - BR.x1;
+    const archY = (x) => bridge4HeightAt(x);
+    const slopeAt = (x) => (bridge4HeightAt(Math.min(BR.x0, x + 0.06)) - bridge4HeightAt(Math.max(BR.x1, x - 0.06))) / ((Math.min(BR.x0, x + 0.06) - Math.max(BR.x1, x - 0.06)) || 0.12);
+    const woodMatB = new THREE.MeshStandardMaterial({ color: 0x8a4a26, roughness: 0.72 });
+    const woodRedB = new THREE.MeshStandardMaterial({ color: 0xa53725, roughness: 0.6, emissive: 0x2a0c06, emissiveIntensity: 0.25 });
+    const woodRedD = new THREE.MeshStandardMaterial({ color: 0x7a2418, roughness: 0.68, emissive: 0x200906, emissiveIntensity: 0.2 });
+    const stoneB = new THREE.MeshStandardMaterial({ map: texRock, color: 0xcfc6b2, roughness: 0.95 });
+
+    // 1) 양끝 돌 교각 + 바다에서 솟은 돌기둥 3개
+    [[BR.x0 + 0.55, 0.06], [BR.x1 - 0.45, 0.06]].forEach(([cx2, top]) => {
+      const ab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.4, 4.6), stoneB);
+      ab.position.set(cx2, top - 1.7, BR.z); ab.castShadow = true; ab.receiveShadow = true; bridge4.add(ab);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 4.8), M.stoneDark);
+      cap.position.set(cx2, top + 0.07, BR.z); bridge4.add(cap);
+    });
+    [0.28, 0.5, 0.72].forEach((t) => {
+      const px = BR.x0 - L * t;
+      const topY = archY(px) - 0.36;
+      const botY = SEA_Y - 3.4;
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 1.0, topY - botY, 12), stoneB);
+      pier.position.set(px, (topY + botY) / 2, BR.z); pier.castShadow = true; bridge4.add(pier);
+      const pierCap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 3.4), M.stoneDark);
+      pierCap.position.set(px, archY(px) - 0.34, BR.z); pierCap.rotation.z = Math.atan(slopeAt(px)); bridge4.add(pierCap);
+    });
+
+    // 2) 아치 마루 널빤지 (Instanced) — 다리 축은 x (동 → 서)
+    const planks = [];
+    const NP = 46;
+    for (let i = 0; i < NP; i++) {
+      const x = BR.x0 - (i + 0.5) * L / NP;
+      planks.push({ p: [x, archY(x) - 0.045, BR.z], r: [0, 0, Math.atan(slopeAt(x))], s: [L / NP * 0.9, 0.085, BR.outerHalf * 2 - 0.1] });
     }
+    makeInst(UNIT_BOX, woodMatB, planks, bridge4);
+
+    // 3) 아치 들보 · 난간 손잡이 · 중간 난간 (곡선 Tube)
+    const arcPts = (zOff, yOff, radius) => {
+      const pts = [];
+      for (let i = 0; i <= 18; i++) {
+        const x = BR.x0 - (i / 18) * L;
+        pts.push(new THREE.Vector3(x, archY(x) + yOff, BR.z + zOff));
+      }
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 34, radius, 7, false);
+    };
+    [-1, 1].forEach((sd) => {
+      const str = new THREE.Mesh(arcPts(sd * (BR.outerHalf - 0.43), -0.16, 0.13), woodRedD); str.castShadow = true; bridge4.add(str);
+      const hand = new THREE.Mesh(arcPts(sd * (BR.outerHalf - 0.18), 1.08, 0.075), woodRedB); hand.castShadow = true; bridge4.add(hand);
+      const midR = new THREE.Mesh(arcPts(sd * (BR.outerHalf - 0.18), 0.56, 0.05), woodRedD); bridge4.add(midR);
+    });
+
+    // 4) 난간 기둥 · 금빛 꼭지 · 단청 판 (Instanced)
+    const posts = [], caps = [], panels = [];
+    const NPost = 14;
+    [-1, 1].forEach((sd) => {
+      for (let i = 0; i < NPost; i++) {
+        const x = BR.x0 - 0.12 - (i / (NPost - 1)) * (L - 0.24);
+        const z = BR.z + sd * (BR.outerHalf - 0.18);
+        const y = archY(x);
+        posts.push({ p: [x, y + 0.52, z], s: [0.15, 1.05, 0.15] });
+        caps.push({ p: [x, y + 1.16, z], s: 0.13 });
+        if (i < NPost - 1) {
+          const xm = x - (L - 0.24) / (NPost - 1) / 2;
+          panels.push({ p: [xm, archY(xm) + 0.82, z], r: [0, 0, Math.atan(slopeAt(xm))], s: [(L - 0.24) / (NPost - 1) * 0.7, 0.38, 0.05] });
+        }
+      }
+    });
+    makeInst(UNIT_BOX, woodRedB, posts, bridge4);
+    makeInst(UNIT_SPH, M.gold, caps, bridge4);
+    makeInst(UNIT_BOX, M.dancheong, panels, bridge4);
+  }
+
+  /* ══════════ v3.5.0 — 치유의 공원 섬 (풀밭 · 절벽 · 기암) ══════════ */
+  const healPark = new THREE.Group();
+  healPark.name = 'healPark';
+  root.add(healPark);
+  const parkLight = new THREE.DirectionalLight(0xffdd9a, 1.05);
+  parkLight.position.set(-38, 24, 18);
+  parkLight.target.position.set(PARK.cx, 9, PARK.cz);
+  root.add(parkLight, parkLight.target);
+  {
+    const N = 120, RINGS = [0.0, 0.35, 0.7, 1.0];
+    const pos = [PARK.cx, -0.03, PARK.cz], uv = [PARK.cx / 3.65, PARK.cz / 3.65], idx = [];
+    for (let k = 1; k < RINGS.length; k++) {
+      for (let i = 0; i < N; i++) {
+        const th = (i / N) * Math.PI * 2, r = parkR(th) * RINGS[k];
+        const x = PARK.cx + Math.cos(th) * r, z = PARK.cz + Math.sin(th) * r;
+        pos.push(x, -0.03, z); uv.push(x / 3.65, z / 3.65);
+      }
+    }
+    for (let i = 0; i < N; i++) idx.push(0, 1 + ((i + 1) % N), 1 + i);
+    for (let k = 1; k < RINGS.length - 1; k++) {
+      const base = 1 + (k - 1) * N, next = base + N;
+      for (let i = 0; i < N; i++) {
+        const a = base + i, b = base + ((i + 1) % N), c = next + i, d = next + ((i + 1) % N);
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    gg.setIndex(idx); gg.computeVertexNormals();
+    const plateauP = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: texGrass, roughness: 1 }));
+    plateauP.receiveShadow = true; healPark.add(plateauP);
+
+    // 해안 절벽면 (위 터 가장자리 → 바다 밑)
+    const sp = [-0.3, 1.4, 4.1, 7.6, 10.5];
+    const ys = [-0.02, -2.4, -5.6, -9.2, SEA_Y - 2.5];
+    const cp = [], cuv = [], cidx = [];
+    for (let k = 0; k < sp.length; k++) {
+      for (let i = 0; i <= N; i++) {
+        const th = ((i % N) / N) * Math.PI * 2;
+        const R0 = parkR(th);
+        const jag = Math.sin(th * 13 + k * 1.7 + 0.5) * 0.6 + Math.sin(th * 23 + k * 0.9 + 1.4) * 0.4;
+        const r = R0 + sp[k] + (k > 0 ? sp[k] * 0.22 * jag : 0);
+        const y = ys[k] + (k > 0 && k < sp.length - 1 ? 0.9 * jag : 0);
+        cp.push(PARK.cx + Math.cos(th) * r, y, PARK.cz + Math.sin(th) * r);
+        cuv.push((th / (Math.PI * 2)) * 30, (k / (sp.length - 1)) * 3.2);
+      }
+    }
+    for (let k = 0; k < sp.length - 1; k++) {
+      for (let i = 0; i < N; i++) {
+        const a = k * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1;
+        cidx.push(a, b, c, b, d, c);
+      }
+    }
+    const cgg = new THREE.BufferGeometry();
+    cgg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
+    cgg.setAttribute('uv', new THREE.Float32BufferAttribute(cuv, 2));
+    cgg.setIndex(cidx); cgg.computeVertexNormals();
+    const cliffP = new THREE.Mesh(cgg, new THREE.MeshStandardMaterial({ map: texRock, color: 0xd8cdb8, roughness: 0.96, flatShading: true }));
+    cliffP.receiveShadow = true; healPark.add(cliffP);
+
+    // 가장자리 기암 (다리 어귀·다리 축은 비워 둔다) + 바다에 솟은 해식암
+    const rockMatP = new THREE.MeshStandardMaterial({ map: texRock, color: 0xffffff, roughness: 0.95, flatShading: true });
+    const rocksP = [];
+    const rimN = 46;
+    for (let i = 0; i < rimN; i++) {
+      const th = (i / rimN) * Math.PI * 2 + 0.17 * Math.sin(i * 2.2);
+      const r = parkR(th) + 0.1 + ((i * 7) % 5) * 0.5;
+      const s = 1.1 + ((i * 11) % 7) * 0.22;
+      const rxP = PARK.cx + Math.cos(th) * r, rzP = PARK.cz + Math.sin(th) * r;
+      if (nearBridgeCorridor(rxP, rzP, 1.0)) continue;   // 다리 어귀(동쪽)는 비워 둔다
+      rocksP.push([rxP, -0.42 * s, rzP, s * 1.5, s * 0.95, s * 1.25, i * 0.7]);
+    }
+    [[-104.0, 16.0, 2.6, 8.4, 2.3], [-99.0, -14.0, 2.4, 7.8, 2.1], [-60.0, 42.5, 2.6, 8.2, 2.3], [-72.0, -38.0, 2.2, 7.2, 2.0], [-46.0, 38.0, 2.0, 6.8, 1.8]].forEach(([x, z, sx2, sy2, sz2], i) => {
+      if (nearBridgeCorridor(x, z, 1.5)) return;
+      rocksP.push([x, SEA_Y + sy2 * 0.82, z, sx2, sy2, sz2, i * 1.3]);
+    });
+    const instP = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMatP, rocksP.length);
+    rocksP.forEach(([x, y, z, sx2, sy2, sz2, rot], i) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(rot * 0.6, rot, rot * 0.4);
+      dummy.scale.set(sx2, sy2, sz2);
+      dummy.updateMatrix(); instP.setMatrixAt(i, dummy.matrix);
+      _col.setHSL(0.095 + (i % 5) * 0.008, 0.09 + (i % 3) * 0.015, 0.56 + (i % 4) * 0.035);
+      instP.setColorAt(i, _col);
+    });
+    instP.receiveShadow = true;
+    if (instP.instanceColor) instP.instanceColor.needsUpdate = true;
+    healPark.add(instP);
+  }
+
+  /* ══════════ v3.5.0 — 치유의 공원 산책로 · 입구 광장 · 둘레길 ══════════ */
+  {
+    const paveMat = (rx, rz, tone = 0xe8dfc8) => {
+      const t = texStone.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, rz);
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: tone });
+    };
+    // 1) 다리 → 천왕문 입구 광장
+    const plazaE = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 6.4), paveMat(3, 4));
+    plazaE.rotation.x = -Math.PI / 2; plazaE.position.set(CHEONWANG.x + 3.6, 0.015, CHEONWANG.z); plazaE.receiveShadow = true; healPark.add(plazaE);
+    // 2) 천왕문 통로 바닥
+    const gateFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 4.5), paveMat(2.4, 3));
+    gateFloor.rotation.x = -Math.PI / 2; gateFloor.position.set(CHEONWANG.x, 0.02, CHEONWANG.z); gateFloor.receiveShadow = true; healPark.add(gateFloor);
+    // 3) 천왕문 → 연못 둘레길 (동쪽 직선 길)
+    const pathAx0 = CHEONWANG.x - 1.7, pathAx1 = PARK.cx + HEAL_PATH.r1 + 0.3;
+    const pathA = new THREE.Mesh(new THREE.PlaneGeometry(pathAx1 - pathAx0, 4.0), paveMat(2.4, 6.4));
+    pathA.rotation.x = -Math.PI / 2; pathA.position.set((pathAx0 + pathAx1) / 2, 0.018, PARK.cz); pathA.receiveShadow = true; healPark.add(pathA);
+    // 4) 연못 둘레길 (원형 산책로)
+    const ringPath = new THREE.Mesh(new THREE.RingGeometry(HEAL_PATH.r0, HEAL_PATH.r1, 96), paveMat(14, 14, 0xece3cd));
+    ringPath.rotation.x = -Math.PI / 2; ringPath.position.set(PARK.cx, 0.024, PARK.cz); ringPath.receiveShadow = true; healPark.add(ringPath);
+    // 5) 정자·쉼터 가는 길
+    const spurPav = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2), paveMat(2.6, 2));
+    spurPav.rotation.x = -Math.PI / 2; spurPav.position.set(PARK.cx - HEAL_PATH.r1 - 1.9, 0.02, PARK.cz); spurPav.receiveShadow = true; healPark.add(spurPav);
+    const spurShel = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.2), paveMat(2.2, 3.2));
+    spurShel.rotation.x = -Math.PI / 2; spurShel.position.set(PARK.cx, 0.02, PARK.cz - HEAL_PATH.r1 - 2.7); spurShel.receiveShadow = true; healPark.add(spurShel);
+    // 6) 제1대웅전 마당 → 다리 어귀 돌길 (본섬 서쪽 가장자리)
+    const approach = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), paveMat(2.2, 2.2));
+    approach.rotation.x = -Math.PI / 2; approach.position.set(-12.6, 0.02, BRIDGE4.z); approach.receiveShadow = true; root.add(approach);
+  }
+
+  /* ══════════ v3.5.0 — 중앙 연꽃 연못 · 연화대좌 · 근엄한 대불 ══════════ */
+  {
+    const P = HEAL_POND;
+    // 1) 연못 물 (잔잔한 물결 — 수면이 천천히 숨 쉰다)
+    const wMatP = new THREE.MeshStandardMaterial({
+      color: 0x2f8fb5, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.9,
+      emissive: 0x0c3a50, emissiveIntensity: 0.55
+    });
+    parkWater = new THREE.Mesh(new THREE.CircleGeometry(P.r, 72), wMatP);
+    parkWater.rotation.x = -Math.PI / 2; parkWater.position.set(P.x, P.waterY, P.z);
+    parkWater.receiveShadow = true; healPark.add(parkWater);
+    const bedP = new THREE.Mesh(new THREE.CircleGeometry(P.r - 0.1, 48), new THREE.MeshStandardMaterial({ color: 0x123c4a, roughness: 0.9 }));
+    bedP.rotation.x = -Math.PI / 2; bedP.position.set(P.x, 0.03, P.z); healPark.add(bedP);
+
+    // 2) 돌 테두리 (원형 석조 띠 + 덮개돌 + 28개 돌 블록)
+    const rimMat = new THREE.MeshStandardMaterial({ map: texStone.clone(), color: 0xd9cfb8, roughness: 0.95 });
+    rimMat.map.wrapS = rimMat.map.wrapT = THREE.RepeatWrapping; rimMat.map.repeat.set(14, 2); rimMat.map.needsUpdate = true;
+    const rimRing = new THREE.Mesh(new THREE.CylinderGeometry(P.rim + 0.35, P.rim + 0.44, 0.36, 72, 1, true), rimMat);
+    rimRing.position.set(P.x, 0.15, P.z); rimRing.receiveShadow = true; rimRing.castShadow = true; healPark.add(rimRing);
+    const rimTop = new THREE.Mesh(new THREE.RingGeometry(P.r + 0.1, P.rim + 0.37, 72), rimMat);
+    rimTop.rotation.x = -Math.PI / 2; rimTop.position.set(P.x, 0.33, P.z); rimTop.receiveShadow = true; healPark.add(rimTop);
+    const rimBlocks = [];
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      rimBlocks.push({ p: [P.x + Math.cos(a) * (P.rim + 0.02), 0.26, P.z + Math.sin(a) * (P.rim + 0.02)], r: [0, -(a + Math.PI / 2), 0], s: [2.3, 0.34, 0.66] });
+    }
+    makeInst(UNIT_BOX, M.stonePlain, rimBlocks, healPark);
+
+    // 3) 연꽃 군락 · 연잎 (인스턴스)
+    const lotusPet = [], lotusCen = [], pads = [];
+    const cluster = (x, z, s, col) => {
+      pads.push({ p: [x + 0.34 * s, P.waterY + 0.02, z + 0.12 * s], s: [0.78 * s, 0.05 * s, 0.78 * s], c: 0x3f8a52 });
+      pads.push({ p: [x - 0.42 * s, P.waterY + 0.018, z - 0.3 * s], s: [0.55 * s, 0.045 * s, 0.55 * s], c: 0x4a9a5c });
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        lotusPet.push({ p: [x + Math.cos(a) * 0.2 * s, P.waterY + 0.38 * s, z + Math.sin(a) * 0.2 * s], r: [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6], s: [0.18 * s, 0.52 * s, 0.18 * s], c: col });
+      }
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + 0.5;
+        lotusPet.push({ p: [x + Math.cos(a) * 0.1 * s, P.waterY + 0.48 * s, z + Math.sin(a) * 0.1 * s], r: [Math.sin(a) * 0.28, 0, -Math.cos(a) * 0.28], s: [0.14 * s, 0.44 * s, 0.14 * s], c: col });
+      }
+      lotusCen.push({ p: [x, P.waterY + 0.42 * s, z], s: [0.14 * s, 0.12 * s, 0.14 * s], c: 0xffcf5e });
+    };
+    const colsL = [0xff9ec2, 0xfff2f6, 0xffd85e, 0xff86b5];
+    [
+      [-52.7, 5.4], [-53.8, 1.6], [-71.4, 5.0], [-70.6, -1.4], [-65.6, 11.3], [-58.2, 11.0],
+      [-60.0, -7.2], [-64.4, -7.0], [-52.6, -1.2], [-71.2, -0.8], [-56.5, 5.5], [-67.2, 5.8],
+      [-57.0, -3.4], [-67.0, -3.8], [-56.2, 7.6], [-66.8, 7.2]
+    ].forEach(([x, z], i) => cluster(x, z, 0.9 + (i % 4) * 0.14, colsL[i % colsL.length]));
+    makeInst(UNIT_CONE, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x3a1c2a, emissiveIntensity: 0.3, side: THREE.DoubleSide }), lotusPet, healPark);
+    makeInst(UNIT_SPH, new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: 0x4a3208, emissiveIntensity: 0.4 }), lotusCen, healPark);
+    makeInst(new THREE.CylinderGeometry(1, 1, 1, 12), new THREE.MeshStandardMaterial({ roughness: 0.85, color: 0xffffff, side: THREE.DoubleSide }), pads, healPark);
+
+    // 4) 연못 정중앙 — 돌 좌대 + 대형 연화대좌
+    const pedStone = new THREE.MeshStandardMaterial({ map: texStone.clone(), color: 0xd8cfb9, roughness: 0.95 });
+    pedStone.map.wrapS = pedStone.map.wrapT = THREE.RepeatWrapping; pedStone.map.repeat.set(10, 2); pedStone.map.needsUpdate = true;
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(5.1, 5.9, 2.3, 56), pedStone);
+    drum.position.set(P.x, -0.25, P.z); drum.castShadow = true; drum.receiveShadow = true; healPark.add(drum);
+    [[5.36, 5.52, 0.38, 0.42, M.stoneDark], [4.96, 5.12, 0.3, 0.86, M.stonePlain]].forEach(([rt, rb, h, y, mat]) => {
+      const ringM = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 56), mat);
+      ringM.position.set(P.x, y, P.z); ringM.receiveShadow = true; healPark.add(ringM);
+    });
+    // 연꽃잎 — 밑점 → 끝점 원뿔(Instanced) 두 겹
+    const spikeInst = (geo, mat, items, parent) => {
+      const inst = new THREE.InstancedMesh(geo, mat, items.length);
+      items.forEach(([bx, by, bz, tx, ty, tz, r], i) => {
+        _dir.set(tx - bx, ty - by, tz - bz);
+        const len = _dir.length();
+        _q.setFromUnitVectors(_up, _dir.clone().normalize());
+        _p3.set((bx + tx) / 2, (by + ty) / 2, (bz + tz) / 2);
+        _s3.set(r, len, r);
+        _m4.compose(_p3, _q, _s3);
+        inst.setMatrixAt(i, _m4);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      inst.castShadow = true; inst.receiveShadow = true;
+      parent.add(inst);
+      return inst;
+    };
+    const petalGold = new THREE.MeshStandardMaterial({ color: 0xf2c66a, metalness: 0.55, roughness: 0.34, emissive: 0x7a4c10, emissiveIntensity: 0.4, envMapIntensity: 0.8 });
+    const petalGold2 = new THREE.MeshStandardMaterial({ color: 0xffd98c, metalness: 0.5, roughness: 0.32, emissive: 0x8a5b18, emissiveIntensity: 0.45, envMapIntensity: 0.8 });
+    const outerPet = [], innerPet = [];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      outerPet.push([P.x + Math.cos(a) * 4.45, 1.1, P.z + Math.sin(a) * 4.45, P.x + Math.cos(a) * 6.15, 2.55, P.z + Math.sin(a) * 6.15, 0.6]);
+    }
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 1.0 + Math.PI / 18;
+      for (let k = 0; k < 2; k++) {
+        const a2 = a + k * Math.PI;
+        innerPet.push([P.x + Math.cos(a2) * 3.55, 1.75, P.z + Math.sin(a2) * 3.55, P.x + Math.cos(a2) * 5.0, 3.25, P.z + Math.sin(a2) * 5.0, 0.52]);
+      }
+    }
+    spikeInst(new THREE.ConeGeometry(1, 1, 7), petalGold, outerPet, healPark);
+    spikeInst(new THREE.ConeGeometry(1, 1, 7), petalGold2, innerPet, healPark);
+    // 연밥 상판 (금빛 원판)
+    const throneTop = new THREE.Mesh(new THREE.CylinderGeometry(3.65, 3.4, 0.55, 48), M.gold);
+    throneTop.position.set(P.x, 2.75, P.z); throneTop.castShadow = true; throneTop.receiveShadow = true; healPark.add(throneTop);
+    const throneRim = new THREE.Mesh(new THREE.TorusGeometry(3.66, 0.09, 8, 48), GOLD_L);
+    throneRim.rotation.x = Math.PI / 2; throneRim.position.set(P.x, 3.02, P.z); healPark.add(throneRim);
+
+    // 5) 아주 크고 근엄한 금동 대불 (입상 조형 1.85배 — 높이 약 18m · 동쪽 참배석을 향해 서 있다)
+    healBuddha = makeStandingBuddha();
+    healBuddha.name = 'healBuddha';
+    healBuddha.scale.setScalar(1.85);
+    healBuddha.position.set(P.x, 3.0, P.z);
+    healBuddha.rotation.y = Math.PI / 2;
+    healPark.add(healBuddha);
+
+    // 6) 대불 터치 판정 (안내·치유 메시지)
+    const bhit = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.6, 19, 16), lanternHitMat);
+    bhit.position.set(P.x, 12.5, P.z); bhit.userData = { kind: 'bigbuddha', id: 'healbuddha' }; healPark.add(bhit); hitMeshes.push(bhit);
+  }
+
+  /* ══════════ v3.5.0 — 소원 연꽃 띄우기 (연못 위에 떠서 천천히 흘러가는 연꽃 · 인스턴스) ══════════ */
+  {
+    const matPet = new THREE.MeshStandardMaterial({ color: 0xffa8cc, roughness: 0.55, emissive: 0x6a2540, emissiveIntensity: 0.55, side: THREE.DoubleSide });
+    const matCen = new THREE.MeshStandardMaterial({ color: 0xffd35e, roughness: 0.45, emissive: 0x7a4c08, emissiveIntensity: 0.65 });
+    const matPad = new THREE.MeshStandardMaterial({ color: 0x3e8f58, roughness: 0.8, emissive: 0x0c2a14, emissiveIntensity: 0.3 });
+    wishLotusState.pet = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5), matPet, wishLotusState.max * 8);
+    wishLotusState.cen = new THREE.InstancedMesh(UNIT_SPH, matCen, wishLotusState.max);
+    wishLotusState.pad = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 14), matPad, wishLotusState.max);
+    healPark.add(wishLotusState.pet, wishLotusState.cen, wishLotusState.pad);
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < wishLotusState.max * 8; i++) wishLotusState.pet.setMatrixAt(i, zero);
+    for (let i = 0; i < wishLotusState.max; i++) { wishLotusState.cen.setMatrixAt(i, zero); wishLotusState.pad.setMatrixAt(i, zero); }
+    wishLotusState.pet.instanceMatrix.needsUpdate = true;
+    wishLotusState.cen.instanceMatrix.needsUpdate = true;
+    wishLotusState.pad.instanceMatrix.needsUpdate = true;
+  }
+
+  /* ══════════ v3.5.0 — 천왕문 (사천왕 입구 · 다리 → 치유의 공원 초입) ══════════
+     로컬 좌표: +x = 세계 +z(남쪽), +z = 세계 −x(서쪽 = 공원 안쪽).
+     2단 석조 기단 위 붉은 기둥 4기 · 단청 들보 · 맞배 기와지붕 · 금빛 현판 「천왕문」.
+     양옆 2기씩 사천왕 4기가 통로를 마주 보고 서 있다 (중앙 통로 실폭 4.1m). */
+  const cheonwangmun = new THREE.Group();
+  cheonwangmun.name = 'cheonwangmun';
+  cheonwangmun.position.set(CHEONWANG.x, 0, CHEONWANG.z);
+  cheonwangmun.rotation.y = -Math.PI / 2;
+  root.add(cheonwangmun);
+  {
+    const CW = CHEONWANG;
+    const pedMat = new THREE.MeshStandardMaterial({ map: texStone.clone(), roughness: 0.95, color: 0xe3dac4 });
+    pedMat.map.wrapS = pedMat.map.wrapT = THREE.RepeatWrapping; pedMat.map.repeat.set(2.2, 1.6); pedMat.map.needsUpdate = true;
+    const beamMatG = M.dancheong.clone();
+    beamMatG.map = texDancheong.clone(); beamMatG.map.wrapS = beamMatG.map.wrapT = THREE.RepeatWrapping; beamMatG.map.repeat.set(6, 1); beamMatG.map.needsUpdate = true;
+    const greenCap = new THREE.MeshStandardMaterial({ color: 0x1f6a52, roughness: 0.7 });
+
+    // 1) 2단 석조 기단 (좌우 페데스탈 — 중앙 4.1m 통로는 트여 있다) · 주춧돌 · 연꽃 봉오리
+    const pedX = (CW.passHalf + CW.pedOuter) / 2;
+    const pedW = CW.pedOuter - CW.passHalf;
+    const PB = CW.baseTop, PT = 6.72, SH = PT - PB;
+    const cols = [], pedItems = [], capItems = [], drumItems = [], lotusBaseI = [], lotusTipI = [], petalItems = [];
+    [-1, 1].forEach((sx) => {
+      pedItems.push({ p: [sx * pedX, -0.68, 0], s: [pedW, 2.0, 2.6] });
+      pedItems.push({ p: [sx * pedX, 0.45, 0], s: [pedW - 0.2, 0.28, 2.34] });
+      capItems.push({ p: [sx * pedX, 0.65, 0], s: [pedW - 0.06, 0.13, 2.44] });
+      [-1, 1].forEach((sz) => {
+        cols.push([sx * CW.pillarZ, sz * CW.pillarX]);
+        drumItems.push({ p: [sx * CW.pillarZ, 0.88, sz * CW.pillarX], s: [1, 0.32, 1] });
+        const bx = sx * (CW.pedOuter - 0.35), bz = sz * (CW.depthHalf - 0.22), by = CW.baseTop;
+        lotusBaseI.push({ p: [bx, by + 0.06, bz], s: [0.22, 0.12, 0.22] });
+        lotusTipI.push({ p: [bx, by + 0.6, bz], s: 0.1 });
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          petalItems.push({ p: [bx + Math.cos(a) * 0.13, by + 0.26, bz + Math.sin(a) * 0.13], r: [0.4 * Math.sin(a), 0, -0.4 * Math.cos(a)], s: [0.14, 0.26, 0.11] });
+        }
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2 + 0.3;
+          petalItems.push({ p: [bx + Math.cos(a) * 0.075, by + 0.38, bz + Math.sin(a) * 0.075], r: [0.2 * Math.sin(a), 0, -0.2 * Math.cos(a)], s: [0.12, 0.2, 0.1] });
+        }
+        petalItems.push({ p: [bx, by + 0.52, bz], s: [0.1, 0.19, 0.1] });
+      });
+    });
+    makeInst(UNIT_BOX, pedMat, pedItems, cheonwangmun);
+    makeInst(UNIT_BOX, M.stoneDark, capItems, cheonwangmun);
+    makeInst(new THREE.CylinderGeometry(0.46, 0.54, 1, 14), M.stonePlain, drumItems, cheonwangmun);
+    makeInst(UNIT_CYL, GOLD_L, lotusBaseI, cheonwangmun);
+    makeInst(UNIT_SPH, GOLD_L, lotusTipI, cheonwangmun);
+    makeInst(UNIT_SPH, GOLD_L, petalItems, cheonwangmun);
+
+    // 2) 굵은 붉은 기둥 4기 + 머리 단청 띠 · 금빛 고리
+    makeInst(new THREE.CylinderGeometry(0.32, 0.38, SH, 16), M.woodRed, cols.map(([x, z]) => ({ p: [x, PB + SH / 2, z], s: 1 })), cheonwangmun);
+    makeInst(new THREE.CylinderGeometry(0.42, 0.44, 0.34, 16), greenCap, cols.map(([x, z]) => ({ p: [x, PT - 0.17, z], s: 1 })), cheonwangmun);
+    makeInst(new THREE.TorusGeometry(0.4, 0.05, 6, 18), M.gold, cols.map(([x, z]) => ({ p: [x, PT - 0.72, z], r: [Math.PI / 2, 0, 0], s: 1 })), cheonwangmun);
+
+    // 3) 단청 들보 · 중방 · 공포
+    const beamItems = [
+      { p: [0, 6.98, CW.pillarX], s: [8.7, 0.52, 0.46] }, { p: [0, 6.98, -CW.pillarX], s: [8.7, 0.52, 0.46] },
+      { p: [0, 6.5, CW.pillarX], s: [8.1, 0.32, 0.36] }, { p: [0, 6.5, -CW.pillarX], s: [8.1, 0.32, 0.36] },
+      { p: [CW.pillarZ, 6.98, 0], s: [0.44, 0.52, 2.4] }, { p: [-CW.pillarZ, 6.98, 0], s: [0.44, 0.52, 2.4] }
+    ];
+    cols.forEach(([x, z]) => {
+      beamItems.push({ p: [x, 7.34, z], s: [1.0, 0.22, 0.78] });
+      beamItems.push({ p: [x, 7.54, z], s: [1.45, 0.2, 1.05] });
+    });
+    makeInst(UNIT_BOX, beamMatG, beamItems, cheonwangmun);
+
+    // 4) 맞배 기와지붕 (용마루는 좌우로 — 로컬 x = 세계 z)
+    const RGHX = 4.55, RGHW = 0.62, RGHD = 2.2, APEX = 9.15, EAVE = 7.78, LIFT = 0.55;
+    const roofHalfCW = (sign) => {
+      const su = 24, sv = 6, pos = [], uvs = [], idx = [];
+      for (let iv = 0; iv <= sv; iv++) {
+        const v = iv / sv;
+        for (let iu = 0; iu <= su; iu++) {
+          const u = (iu / su) * 2 - 1, ax = Math.abs(u);
+          const x = u * (RGHX + RGHW * Math.pow(v, 0.9));
+          const z = sign * (v * RGHD + ax * ax * 0.14 * v * v);
+          let y = APEX - (APEX - EAVE) * Math.pow(v, 0.85);
+          y += LIFT * Math.pow(ax, 2.4) * Math.pow(v, 2);
+          pos.push(x, y, z); uvs.push((u * 0.5 + 0.5) * 4.6, v * 2.4);
+        }
+      }
+      for (let iv = 0; iv < sv; iv++) for (let iu = 0; iu < su; iu++) {
+        const a = iv * (su + 1) + iu, b = a + 1, c = a + (su + 1), d = c + 1;
+        if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    };
+    const eaveTrimCW = (sign) => {
+      const su = 22, pos = [], idx = [];
+      for (let iu = 0; iu <= su; iu++) {
+        const u = (iu / su) * 2 - 1, ax = Math.abs(u);
+        const x = u * (RGHX + RGHW);
+        const z = sign * (RGHD + ax * ax * 0.14);
+        const y = EAVE + LIFT * Math.pow(ax, 2.4);
+        pos.push(x, y + 0.02, z, x, y - 0.26, z);
+      }
+      for (let iu = 0; iu < su; iu++) {
+        const a = iu * 2, b = a + 1, c = a + 2, d = a + 3;
+        if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    };
+    const roofCW1 = new THREE.Mesh(roofHalfCW(1), M.roof); roofCW1.receiveShadow = true; roofCW1.castShadow = true;
+    const roofCW2 = new THREE.Mesh(roofHalfCW(-1), M.roof); roofCW2.receiveShadow = true; roofCW2.castShadow = true;
+    cheonwangmun.add(roofCW1, roofCW2);
+    cheonwangmun.add(new THREE.Mesh(eaveTrimCW(1), M.eaveTrim), new THREE.Mesh(eaveTrimCW(-1), M.eaveTrim));
+    put(cheonwangmun, new THREE.BoxGeometry(10.1, 0.44, 0.56), M.roofRidge, 0, APEX + 0.02, 0);
+    put(cheonwangmun, new THREE.BoxGeometry(10.18, 0.14, 0.34), new THREE.MeshStandardMaterial({ color: 0x4c565c, roughness: 0.8 }), 0, APEX + 0.3, 0);
+    const chiMiCW = [];
+    [-1, 1].forEach((sx) => {
+      chiMiCW.push({ p: [sx * 5.02, APEX + 0.36, 0], s: [0.5, 0.95, 0.5], r: [0, 0, -sx * 0.34] });
+      chiMiCW.push({ p: [sx * 4.9, APEX + 0.12, 0], s: [0.52, 0.44, 0.62] });
+    });
+    makeInst(new THREE.ConeGeometry(1, 1, 6), M.roofRidge, chiMiCW, cheonwangmun);
+    put(cheonwangmun, new THREE.SphereGeometry(0.24, 14, 12), M.gold, 0, APEX + 0.5, 0);
+    put(cheonwangmun, new THREE.CylinderGeometry(0.07, 0.17, 0.36, 10), M.goldDark, 0, APEX + 0.26, 0);
+
+    // 박공면 (맞배지붕 양 끝 삼각 벽) + 금빛 둥근 장식
+    const gableMat = new THREE.MeshStandardMaterial({ color: 0xf0e6d0, roughness: 0.95, side: THREE.DoubleSide });
+    const gableBeam = [], gableDisc = [];
+    [-1, 1].forEach((sx) => {
+      const gx = sx * (RGHX - 0.04);
+      const tri = new THREE.BufferGeometry();
+      tri.setAttribute('position', new THREE.Float32BufferAttribute([
+        gx, 7.24, -RGHD + 0.06, gx, 7.24, RGHD - 0.06, gx, APEX - 0.06, 0
+      ], 3));
+      tri.setIndex([0, 1, 2]); tri.computeVertexNormals();
+      cheonwangmun.add(new THREE.Mesh(tri, gableMat));
+      gableBeam.push({ p: [gx + sx * 0.06, 7.26, 0], s: [0.16, 0.3, RGHD * 2 - 0.16] });
+      gableDisc.push({ p: [gx + sx * 0.1, 8.05, 0], r: [0, sx > 0 ? Math.PI / 2 : -Math.PI / 2, 0], s: 0.3 });
+    });
+    makeInst(UNIT_BOX, M.woodRedDark, gableBeam, cheonwangmun);
+    makeInst(new THREE.CircleGeometry(1, 20), M.gold, gableDisc, cheonwangmun);
+
+    // 처마 서까래 (앞뒤)
+    const rafG = [];
+    for (let i = 0; i < 18; i++) {
+      const x = -4.3 + i * (8.6 / 17);
+      rafG.push({ p: [x, 7.53, RGHD - 0.58], r: [1.2, 0, 0], s: [1, 1.27, 1] });
+      rafG.push({ p: [x, 7.53, -(RGHD - 0.58)], r: [-1.2, 0, 0], s: [1, 1.27, 1] });
+    }
+    makeInst(new THREE.CylinderGeometry(0.06, 0.06, 1, 6), greenCap, rafG, cheonwangmun);
+
+    // 5) 금빛 현판 「천왕문」 — 앞면(동쪽 다리 쪽)과 뒷면(서쪽 공원 쪽) 양쪽
+    const plaqueTex = texPlaque('천왕문');
+    const plaqueMat = new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.42, metalness: 0.45, emissive: 0x2a1a04, emissiveIntensity: 0.42 });
+    [1, -1].forEach((front) => {
+      const pg = new THREE.Group();
+      pg.position.set(0, 6.36, front * 1.2);
+      if (front < 0) pg.rotation.y = Math.PI;
+      cheonwangmun.add(pg);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.14, 0.1), M.woodRedDark);
+      frame.position.z = -0.04; frame.rotation.x = 0.1; frame.castShadow = true; pg.add(frame);
+      const plq = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.9, 0.12), plaqueMat);
+      plq.position.z = 0.03; plq.rotation.x = 0.1; plq.castShadow = true; pg.add(plq);
+      makeInst(UNIT_CYL, M.woodDark, [
+        { p: [-1.15, 0.78, 0], s: [0.02, 0.5, 0.02] }, { p: [1.15, 0.78, 0], s: [0.02, 0.5, 0.02] }
+      ], pg);
+    });
+
+    // 6) 사천왕 4기 — 양옆 2기씩, 중앙 통로를 마주 보고 선다 (동+남 · 서+남 · 서+북 · 동+북)
+    const plazaDefs = [];
+    CHEONWANG_GUARDIANS.forEach((gd) => {
+      const wx = CW.x + gd.x * CW.statueX;
+      const wz = CW.z + gd.z * CW.statueZ;
+      const ry = gd.z > 0 ? Math.PI : 0;     // 남쪽 기단 → 북쪽(통로)을, 북쪽 기단 → 남쪽(통로)을 본다
+      plazaDefs.push({ ...gd, wx, wz, ry });
+      // 돌 좌대 (기단 위 연꽃 좌대) + 이름표
+      const drumGW = new THREE.CylinderGeometry(0.72, 0.84, 0.56, 20);
+      const drumG = new THREE.Mesh(drumGW, pedMat);
+      drumG.position.set(wx, CW.baseTop + 0.28, wz); drumG.castShadow = true; drumG.receiveShadow = true; root.add(drumG);
+      const capGW = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.07, 8, 24), GOLD_L);
+      capGW.rotation.x = Math.PI / 2; capGW.position.set(wx, CW.baseTop + 0.55, wz); root.add(capGW);
+      const nameTex = canvasTex(512, 128, (c, w, h) => {
+        const gr = c.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, '#3a2a14'); gr.addColorStop(1, '#22160a');
+        c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        c.lineWidth = 6; c.strokeStyle = '#d9a84a'; c.strokeRect(4, 4, w - 8, h - 8);
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = '#ffe6a8'; c.font = '700 40px "TempleSerif", "Noto Serif KR", serif';
+        c.fillText(`${gd.dir} ${gd.hanja}`, w / 2, 40);
+        c.fillStyle = '#fff3d2'; c.font = '700 40px "TempleSerif", "Noto Serif KR", serif';
+        c.fillText(`${gd.name} · ${gd.item}`, w / 2, 92);
+      });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.44, 0.07), new THREE.MeshStandardMaterial({ map: nameTex, roughness: 0.6, emissive: 0x2a1a06, emissiveIntensity: 0.35 }));
+      plate.position.set(wx, 0.48, wz + (gd.z > 0 ? -(CW.statueZ - 0.75) : (CW.statueZ - 0.75)) - gd.z * CW.z * 0);
+      // 안쪽(통로 쪽) 기단 면에 세운다: z = CW.z ± (passHalf + 0.06)
+      plate.position.z = CW.z + gd.z * (CW.passHalf + 0.04);
+      plate.rotation.y = gd.z > 0 ? Math.PI : 0;
+      root.add(plate);
+    });
+
+    // 사천왕 입상 조형 — 갑옷·표정·지물(비파·칼·용/여의주·보탑)을 3D로 정성껏
+    const matArmor = new THREE.MeshStandardMaterial({ color: 0x2e6b5e, metalness: 0.4, roughness: 0.5, emissive: 0x0a1f1a, emissiveIntensity: 0.35 });
+    const matRed = new THREE.MeshStandardMaterial({ color: 0xa33224, metalness: 0.2, roughness: 0.6, emissive: 0x2a0a06, emissiveIntensity: 0.3 });
+    const matSkin = new THREE.MeshStandardMaterial({ color: 0xd9a05a, metalness: 0.35, roughness: 0.55, emissive: 0x3a220a, emissiveIntensity: 0.28 });
+    const matHair = new THREE.MeshStandardMaterial({ color: 0x2b1d12, roughness: 0.7 });
+    const matWhite = new THREE.MeshStandardMaterial({ color: 0xf5efe2, roughness: 0.6 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0xd7dde2, metalness: 0.8, roughness: 0.25 });
+    const matWoodG = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.7 });
+    const matBronzeG = new THREE.MeshStandardMaterial({ color: 0xb98a3c, metalness: 0.65, roughness: 0.4, emissive: 0x2a1a06, emissiveIntensity: 0.3 });
+    const matDragon = new THREE.MeshStandardMaterial({ color: 0x2f8f7a, metalness: 0.45, roughness: 0.45, emissive: 0x0a2a22, emissiveIntensity: 0.3 });
+
+    const makeGuardian = (def) => {
+      const g = new THREE.Group();
+      const B = { armor: [], red: [], gold: [], steel: [], wood: [], dark: [], white: [], skin: [], hair: [], bronze: [] };
+      const S = { armor: [], red: [], gold: [], steel: [], skin: [], hair: [], white: [], dark: [], bronze: [], wood: [] };
+      const limbs = { armor: [], gold: [], skin: [], red: [], wood: [], bronze: [] };
+      const box = (m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => B[m].push({ p: [x, y, z], s: [sx, sy, sz], r: [rx, ry, rz] });
+      const sph = (m, x, y, z, sx, sy = sx, sz = sx) => S[m].push({ p: [x, y, z], s: [sx, sy, sz] });
+      const limb = (m, ax, ay, az, bx, by, bz, r) => limbs[m].push([ax, ay, az, bx, by, bz, r]);
+
+      // 발 · 다리 (갑옷 투구 다리)
+      [-1, 1].forEach((sd) => {
+        box('armor', sd * 0.34, 0.16, 0.07, 0.5, 0.34, 0.66);              // 발목 장화
+        box('armor', sd * 0.34, 0.82, 0.02, 0.46, 1.1, 0.5);               // 정강이 갑옷
+        sph('gold', sd * 0.36, 0.98, 0.26, 0.2, 0.17, 0.15);               // 무릎
+        box('gold', sd * 0.34, 0.48, 0.3, 0.34, 0.12, 0.1);                // 발목 띠
+      });
+      // 치마 갑옷 (홍색 전포) · 허리띠
+      box('red', 0, 1.48, 0, 0.96, 0.66, 0.56);
+      box('red', -0.56, 1.36, 0, 0.24, 0.8, 0.5, 0, 0, 0.18);
+      box('red', 0.56, 1.36, 0, 0.24, 0.8, 0.5, 0, 0, -0.18);
+      box('gold', 0, 1.82, 0, 1.04, 0.16, 0.62);
+      sph('gold', 0, 1.82, 0.33, 0.17, 0.17, 0.1);
+      // 몸통 갑옷 · 가슴 판 · 배
+      box('armor', 0, 2.32, 0, 1.0, 1.0, 0.62);
+      box('gold', 0, 2.48, 0.32, 0.62, 0.08, 0.04);
+      box('gold', 0, 2.14, 0.32, 0.7, 0.07, 0.04);
+      sph('skin', 0, 2.06, 0.32, 0.35, 0.37, 0.28);
+      // 어깨 갑옷 · 목
+      [-1, 1].forEach((sd) => {
+        sph('armor', sd * 0.64, 2.68, 0, 0.38, 0.3, 0.4);
+        sph('gold', sd * 0.68, 2.84, 0, 0.25, 0.14, 0.27);
+      });
+      limb('skin', 0, 2.84, 0, 0, 3.02, 0, 0.17);
+      // 머리 · 얼굴 (부릅뜬 눈썹 · 수염 · 긴 귀)
+      sph('skin', 0, 3.2, 0.02, 0.31, 0.33, 0.31);
+      [-1, 1].forEach((sd) => {
+        sph('skin', sd * 0.32, 3.2, 0.02, 0.075, 0.14, 0.07);
+        sph('gold', sd * 0.34, 3.02, 0.03, 0.065);
+        box('dark', sd * 0.14, 3.3, 0.28, 0.18, 0.05, 0.05, 0, 0, sd * 0.38);   // 부릅뜬 눈썹
+        sph('white', sd * 0.14, 3.21, 0.285, 0.095, 0.065, 0.045);
+        sph('dark', sd * 0.145, 3.21, 0.315, 0.04, 0.045, 0.03);
+        box('dark', sd * 0.1, 3.02, 0.3, 0.19, 0.05, 0.05, 0, 0, sd * 0.32);    // 팔자 수염
+      });
+      sph('skin', 0, 3.12, 0.32, 0.065, 0.095, 0.085);
+      box('dark', 0, 2.99, 0.29, 0.17, 0.035, 0.035);
+      box('dark', 0, 2.9, 0.27, 0.17, 0.22, 0.09);                              // 턱수염
+      // 투구 · 관 · 상투
+      sph('hair', 0, 3.4, -0.01, 0.33, 0.25, 0.34);
+      box('gold', 0, 3.45, 0.02, 0.56, 0.1, 0.4);
+      sph('gold', 0, 3.66, 0, 0.11, 0.17, 0.11);
+      [-1, 1].forEach((sd) => sph('gold', sd * 0.16, 3.6, 0, 0.08, 0.13, 0.08));
+      // 등 뒤 천의 띠
+      [-1, 1].forEach((sd) => {
+        box('red', sd * 0.52, 2.95, -0.24, 0.14, 0.55, 0.08, 0, 0, sd * 0.3);
+        box('red', sd * 0.66, 3.24, -0.3, 0.55, 0.11, 0.07, 0, 0, sd * 0.5);
+      });
+
+      if (def.key === 'jiguk') {
+        // 지국천왕 — 비파를 두 손으로 받쳐 든다 (왼손 넥, 오른손 줄)
+        limb('armor', -0.62, 2.62, 0, -0.86, 2.24, 0.3, 0.2);
+        limb('skin', -0.86, 2.24, 0.3, -0.24, 2.66, 0.62, 0.15);
+        sph('skin', -0.24, 2.66, 0.64, 0.16);
+        limb('armor', 0.62, 2.62, 0, 0.86, 2.14, 0.32, 0.2);
+        limb('skin', 0.86, 2.14, 0.32, 0.16, 2.04, 0.64, 0.15);
+        sph('skin', 0.16, 2.04, 0.66, 0.16);
+        sph('gold', -0.74, 2.42, 0.38, 0.19, 0.18, 0.19);      // 팔찌
+        sph('gold', 0.76, 2.3, 0.4, 0.19, 0.18, 0.19);
+        // 비파 (몸통 · 넥 · 머리 · 줄감개 · 줄)
+        box('wood', -0.08, 2.18, 0.58, 0.64, 0.56, 0.15, 0, 0, 0.5);
+        sph('wood', -0.1, 2.16, 0.6, 0.32, 0.29, 0.1);
+        sph('gold', -0.1, 2.16, 0.66, 0.1, 0.1, 0.04);
+        box('wood', -0.4, 2.72, 0.58, 0.1, 0.66, 0.08, 0, 0, 0.5);
+        box('wood', -0.64, 3.06, 0.58, 0.13, 0.2, 0.08, 0, 0, 0.5);
+        [-1, 1].forEach((sd) => {
+          sph('gold', -0.72 + sd * 0.05, 3.16, 0.6, 0.045);
+          sph('gold', -0.66 + sd * 0.05, 3.06, 0.6, 0.045);
+        });
+        [-0.06, 0, 0.06].forEach((ox) => box('gold', -0.12 + ox, 2.42, 0.67, 0.015, 1.15, 0.015, 0, 0, 0.5));
+      } else if (def.key === 'jeungjang') {
+        // 증장천왕 — 오른손을 치켜들어 지혜의 칼을 세운다
+        limb('armor', 0.62, 2.62, 0, 0.96, 2.98, 0.12, 0.2);
+        limb('skin', 0.96, 2.98, 0.12, 0.92, 2.62, 0.34, 0.15);
+        sph('skin', 0.92, 2.62, 0.36, 0.16);
+        sph('gold', 0.95, 2.86, 0.24, 0.19, 0.18, 0.19);
+        limb('armor', -0.62, 2.62, 0, -0.84, 2.16, 0.24, 0.2);
+        limb('skin', -0.84, 2.16, 0.24, -0.54, 1.86, 0.42, 0.15);
+        sph('skin', -0.52, 1.86, 0.44, 0.16);
+        sph('gold', -0.72, 2.34, 0.32, 0.19, 0.18, 0.19);
+        // 칼 (칼자루 · 칼코등이 · 은빛 칼날 · 금빛 등줄)
+        limb('wood', 0.92, 2.5, 0.34, 0.92, 2.82, 0.34, 0.06);
+        sph('gold', 0.92, 2.5, 0.34, 0.1);
+        box('gold', 0.92, 2.86, 0.34, 0.42, 0.09, 0.13);
+        box('steel', 0.92, 3.58, 0.34, 0.12, 1.42, 0.04);
+        box('gold', 0.92, 3.58, 0.36, 0.03, 1.38, 0.02);
+        sph('steel', 0.92, 4.32, 0.34, 0.055, 0.1, 0.03);
+      } else if (def.key === 'gwangmok') {
+        // 광목천왕 — 왼손에 여의주를 들고, 용이 팔과 몸을 휘감는다
+        limb('armor', -0.62, 2.62, 0, -0.86, 2.24, 0.3, 0.2);
+        limb('skin', -0.86, 2.24, 0.3, -0.48, 2.58, 0.58, 0.15);
+        sph('skin', -0.46, 2.58, 0.6, 0.16);
+        sph('gold', -0.72, 2.4, 0.4, 0.19, 0.18, 0.19);
+        limb('armor', 0.62, 2.62, 0, 0.84, 2.2, 0.24, 0.2);
+        limb('skin', 0.84, 2.2, 0.24, 0.56, 1.9, 0.42, 0.15);
+        sph('skin', 0.54, 1.9, 0.44, 0.16);
+        sph('gold', 0.73, 2.36, 0.32, 0.19, 0.18, 0.19);
+        // 여의주 (빛나는 구슬) + 빛무리
+        sph('gold', -0.46, 2.8, 0.62, 0.16);
+        const orbGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffd27a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+        orbGlow.scale.set(1.25, 1.25, 1); orbGlow.position.set(-0.46, 2.82, 0.62); g.add(orbGlow);
+        // 용 — 몸통이 어깨에서 팔·가슴을 휘감아 여의주로 향한다
+        tubeFrom([[0.66, 2.9, -0.1], [0.3, 2.62, 0.5], [-0.2, 2.24, 0.62], [-0.62, 2.36, 0.56], [-0.58, 2.66, 0.58]], 0.09, matDragon, g, 26, 7);
+        sph('hair', -0.5, 2.9, 0.64, 0.14, 0.13, 0.22);            // 용 머리
+        sph('gold', -0.52, 3.04, 0.6, 0.045, 0.11, 0.045);       // 용 뿔
+        sph('gold', -0.4, 3.02, 0.62, 0.045, 0.1, 0.045);
+        sph('white', -0.42, 2.94, 0.76, 0.03, 0.03, 0.03);
+        sph('white', -0.58, 2.94, 0.76, 0.03, 0.03, 0.03);
+        sph('gold', -0.5, 2.8, 0.76, 0.06, 0.04, 0.04);
+      } else {
+        // 다문천왕 — 왼손에 보탑을 받들고 오른손에 창을 세운다
+        limb('armor', -0.62, 2.62, 0, -0.86, 2.2, 0.3, 0.2);
+        limb('skin', -0.86, 2.2, 0.3, -0.56, 2.54, 0.56, 0.15);
+        sph('skin', -0.54, 2.54, 0.58, 0.16);
+        sph('gold', -0.72, 2.38, 0.4, 0.19, 0.18, 0.19);
+        limb('armor', 0.62, 2.62, 0, 0.86, 2.24, 0.26, 0.2);
+        limb('skin', 0.86, 2.24, 0.26, 0.7, 2.34, 0.5, 0.15);
+        sph('skin', 0.7, 2.34, 0.52, 0.16);
+        sph('gold', 0.76, 2.32, 0.36, 0.19, 0.18, 0.19);
+        // 보탑 (3층 — 기단 · 탑신 · 지붕 · 상륜)
+        const px = -0.54, pz = 0.6;
+        box('bronze', px, 2.72, pz, 0.4, 0.09, 0.4);
+        box('gold', px, 2.9, pz, 0.3, 0.26, 0.3);
+        box('bronze', px, 3.07, pz, 0.44, 0.06, 0.44);
+        box('gold', px, 3.2, pz, 0.24, 0.2, 0.24);
+        box('bronze', px, 3.34, pz, 0.36, 0.06, 0.36);
+        box('gold', px, 3.46, pz, 0.18, 0.18, 0.18);
+        box('bronze', px, 3.59, pz, 0.28, 0.06, 0.28);
+        limb('gold', px, 3.62, pz, px, 3.98, pz, 0.035);
+        sph('gold', px, 4.0, pz, 0.07);
+        // 창 (긴 자루 + 금빛 창날)
+        limb('wood', 0.7, 1.5, 0.52, 0.7, 3.86, 0.52, 0.05);
+        sph('gold', 0.7, 4.0, 0.52, 0.085, 0.2, 0.045);
+      }
+
+      ['armor', 'red', 'gold', 'steel', 'wood', 'dark', 'white', 'skin', 'hair', 'bronze'].forEach((k) => {
+        if (B[k].length) makeInst(UNIT_BOX, { armor: matArmor, red: matRed, gold: GZ.gold, steel: matSteel, wood: matWoodG, dark: matHair, white: matWhite, skin: matSkin, hair: matHair, bronze: matBronzeG }[k], B[k], g);
+      });
+      ['armor', 'red', 'gold', 'steel', 'skin', 'hair', 'white', 'dark', 'bronze', 'wood'].forEach((k) => {
+        if (S[k].length) makeInst(UNIT_SPH, { armor: matArmor, red: matRed, gold: GZ.gold, steel: matSteel, skin: matSkin, hair: matHair, white: matWhite, dark: matHair, bronze: matBronzeG, wood: matWoodG }[k], S[k], g);
+      });
+      ['armor', 'gold', 'skin', 'red', 'wood', 'bronze'].forEach((k) => {
+        if (limbs[k].length) makeLimbs(limbs[k], { armor: matArmor, gold: GZ.gold, skin: matSkin, red: matRed, wood: matWoodG, bronze: matBronzeG }[k], g);
+      });
+      return g;
+    };
+    plazaDefs.forEach((def) => {
+      const gg = makeGuardian(def);
+      gg.name = 'cheonwang-' + def.key;
+      gg.position.set(def.wx, CW.baseTop + 0.56, def.wz);
+      gg.rotation.y = def.ry;
+      root.add(gg);
+    });
+  }
+
+  /* ══════════ v3.5.0 — 천왕문 안내도 · 공원 표지판 (이름표·안내도 곁들임) ══════════ */
+  function makeBoardSign(x, z, rotY, w, h, drawFn, postH = 2.0) {
+    const g = new THREE.Group();
+    const tex = canvasTex(512, Math.round(512 * h / w), (c, cw, ch) => { drawFn(c, cw, ch); });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, emissive: 0x2a1a06, emissiveIntensity: 0.26 }));
+    board.position.y = postH; board.castShadow = true; g.add(board);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.06), M.woodDark);
+    back.position.set(0, postH, -0.05); g.add(back);
+    [-1, 1].forEach((sd) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, postH + h / 2, 0.14), M.woodDark);
+      post.position.set(sd * (w / 2 - 0.22), (postH + h / 2) / 2, -0.02); post.castShadow = true; g.add(post);
+    });
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.3, 4), M.woodRedDark);
+    cap.position.set(0, postH + h / 2 + 0.2, 0); cap.rotation.y = Math.PI / 4; g.add(cap);
+    g.position.set(x, 0, z); g.rotation.y = rotY;
+    root.add(g);
+    return g;
+  }
+  {
+    // 천왕문 안내도 (다리에서 천왕문으로 들어서기 전 오른쪽 남쪽 기단 옆)
+    makeBoardSign(PARK_GUIDE.x, PARK_GUIDE.z, Math.PI / 2, 2.5, 1.9, (c, w, h) => {
+      c.fillStyle = '#f4e4bd'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#7a4a16'; c.lineWidth = 10; c.strokeRect(6, 6, w - 12, h - 12);
+      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '700 66px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('천왕문 · 사천왕 안내도', w / 2, 52);
+      c.font = '700 40px "TempleSerif", "Noto Serif KR", serif';
+      const rows = [
+        '東方 持國天王  지국천왕 — 비파 🎼',
+        '南方 增長天王  증장천왕 — 칼 🗡',
+        '西方 廣目天王  광목천왕 — 용·여의주 🐉',
+        '北方 多聞天王  다문천왕 — 보탑 🏯'
+      ];
+      rows.forEach((t, i) => c.fillText(t, w / 2, 122 + i * 48));
+      c.font = '700 30px "TempleSerif", "Noto Serif KR", serif';
+      c.fillStyle = '#5a3416';
+      c.fillText('사천왕을 지나 걸어 들어가면 치유의 공원 · 대불', w / 2, h - 34);
+    }, 2.15);
+    // 안내도 터치 판정
+    const gh = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.3, 0.5), lanternHitMat);
+    gh.position.set(PARK_GUIDE.x, 1.6, PARK_GUIDE.z); gh.userData = { kind: 'parkguide', id: 'parkguide' }; root.add(gh); hitMeshes.push(gh);
+
+    // 천왕문 안쪽 공원 안내 표지판
+    makeBoardSign(CHEONWANG.x - 2.75, CHEONWANG.z - 3.4, Math.PI / 2, 1.9, 1.35, (c, w, h) => {
+      c.fillStyle = '#f2dcaa'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '700 54px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('🌿 치유의 공원', w / 2, 58);
+      c.font = '700 34px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('대불 참배석 →  소원 연꽃 ↓', w / 2, 124);
+      c.fillText('인연의 쉼터 ↑  치유의 정자 ←', w / 2, 176);
+      c.font = '700 30px "TempleSerif", "Noto Serif KR", serif';
+      c.fillStyle = '#5a3416';
+      c.fillText('만남의 공간 — 참배객과 인연을 나누는 자리', w / 2, 228);
+    }, 1.8);
+
+    // 제1대웅전 마당 쪽 표지판 (다리 어귀 북쪽 풀밭) — 「치유의 공원 →」
+    makeBoardSign(-12.5, 3.2, Math.PI / 2, 1.7, 0.95, (c, w, h) => {
+      c.fillStyle = '#f2dcaa'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '700 56px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('← 치유의 공원', w / 2, 62);
+      c.font = '700 34px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('천왕문 · 연꽃 연못 · 대불', w / 2, 132);
+    }, 1.75);
+
+    // 소원 연꽃 자리 표지석
+    makeBoardSign(-64.8, 18.3, 2.2, 1.5, 0.9, (c, w, h) => {
+      c.fillStyle = '#f4e4bd'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '700 52px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('🪷 소원 연꽃', w / 2, 60);
+      c.font = '700 32px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('연못에 마음의 연꽃을 띄워 보세요', w / 2, 128);
+    }, 1.55);
+
+    // 인연의 쉼터 표지판
+    makeBoardSign(HEAL_SHELTER.x + 4.4, HEAL_SHELTER.z + 1.9, 0.5, 1.9, 1.2, (c, w, h) => {
+      c.fillStyle = '#f2dcaa'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '700 58px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('🍃 인연의 쉼터', w / 2, 56);
+      c.font = '700 33px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('만남의 공간 · 참배객과 함께', w / 2, 112);
+      c.fillText('오늘의 치유 한마디를 뽑아 보세요', w / 2, 164);
+    }, 1.85);
+
+    // 연못 입구 「만남의 공간」 안내 테이블 (동쪽 참배석 옆)
+    makeBoardSign(-45.4, -3.2, Math.PI / 2, 1.9, 1.05, (c, w, h) => {
+      c.fillStyle = '#f4e4bd'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '700 58px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('🧭 만남의 공간', w / 2, 60);
+      c.font = '700 32px "TempleSerif", "Noto Serif KR", serif';
+      c.fillText('연못 둘레 산책로 · 실시간 참배객과 인사하세요', w / 2, 132);
+    }, 1.7);
+  }
+
+  /* ══════════ v3.5.0 — 치유의 정자 (서쪽) · 인연의 쉼터 (북쪽) ══════════ */
+  {
+    const PV = HEAL_PAVILION;
+    // ── 치유의 정자 (전통 사각 정자) ──
+    const pavG = new THREE.Group();
+    pavG.position.set(PV.x, 0, PV.z);
+    healPark.add(pavG);
+    const floorP = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.08, 5.4), new THREE.MeshStandardMaterial({ map: texStone, color: 0xe6dcc4, roughness: 0.95 }));
+    floorP.position.y = 0.04; floorP.receiveShadow = true; pavG.add(floorP);
+    const stepP = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.5), M.stoneDark);
+    stepP.position.set(2.9, 0.06, 0); pavG.add(stepP);
+    const pilP = [];
+    [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => {
+      pilP.push({ p: [sx * 2.15, 1.62, sz * 2.15], s: 1 });
+    }));
+    makeInst(new THREE.CylinderGeometry(0.19, 0.22, 3.1, 12), M.woodRed, pilP, pavG);
+    makeInst(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 12), M.stonePlain, pilP.map((it) => ({ p: [it.p[0], 0.16, it.p[2]], s: 1 })), pavG);
+    const beamP = [];
+    [-1, 1].forEach((sd) => {
+      beamP.push({ p: [0, 3.22, sd * 2.15], s: [4.9, 0.26, 0.22] });
+      beamP.push({ p: [sd * 2.15, 3.22, 0], s: [0.22, 0.26, 4.9] });
+    });
+    makeInst(UNIT_BOX, M.dancheong, beamP, pavG);
+    const eaveP = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.16, 6.0), M.roofRidge);
+    eaveP.position.y = 3.62; eaveP.castShadow = true; pavG.add(eaveP);
+    const roofP = new THREE.Mesh(new THREE.ConeGeometry(4.5, 2.0, 4), M.roof);
+    roofP.position.y = 4.55; roofP.rotation.y = Math.PI / 4; roofP.castShadow = true; pavG.add(roofP);
+    const topP = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), M.gold);
+    topP.position.y = 5.6; pavG.add(topP);
+    // 현판 「치유의 정자」
+    const pvPlq = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 0.1), new THREE.MeshStandardMaterial({ map: texPlaque('치유의 정자'), roughness: 0.45, metalness: 0.4, emissive: 0x2a1a04, emissiveIntensity: 0.4 }));
+    pvPlq.position.set(2.12, 3.0, 0); pvPlq.rotation.y = Math.PI / 2; pavG.add(pvPlq);
+    // 정자 안쪽 돌 벤치
+    const benchP = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 2.6), M.stonePlain);
+    benchP.position.set(-1.9, 0.29, 0); benchP.castShadow = true; benchP.receiveShadow = true; pavG.add(benchP);
+    // 정자 연등 (따뜻한 등불 두 기)
+    [-1, 1].forEach((sd) => {
+      const lampG = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb347, emissiveIntensity: 1.0, roughness: 0.5 }));
+      lampG.position.set(0.6, 2.95, sd * 1.0); pavG.add(lampG);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffcf7a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      glow.scale.set(1.6, 1.6, 1); glow.position.set(0.6, 2.95, sd * 1.0); pavG.add(glow);
+    });
+
+    // ── 인연의 쉼터 (북쪽) — 큰 인연의 나무 + 둥근 돌벤치 + 작은 돌벤치 4기 ──
+    const SH = HEAL_SHELTER;
+    const shelG = new THREE.Group();
+    shelG.position.set(SH.x, 0, SH.z);
+    healPark.add(shelG);
+    const shelFloor = new THREE.Mesh(new THREE.CircleGeometry(3.9, 48), new THREE.MeshStandardMaterial({ map: texStone, color: 0xece2ca, roughness: 0.95 }));
+    shelFloor.rotation.x = -Math.PI / 2; shelFloor.position.y = 0.028; shelFloor.receiveShadow = true; shelG.add(shelFloor);
+    // 인연의 나무 (굵은 줄기 + 봄꽃빛 수관)
+    const trunkS = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.84, 3.8, 14), M.bark);
+    trunkS.position.y = 1.9; trunkS.castShadow = true; trunkS.receiveShadow = true; shelG.add(trunkS);
+    const branchItems = [
+      { p: [0.7, 3.9, 0.1], r: [0, 0, -0.6], s: [0.22, 1.5, 0.22] },
+      { p: [-0.7, 3.9, -0.1], r: [0, 0, 0.6], s: [0.22, 1.5, 0.22] },
+      { p: [0, 3.9, 0.65], r: [0.55, 0, 0], s: [0.2, 1.4, 0.2] },
+      { p: [0, 3.9, -0.65], r: [-0.55, 0, 0], s: [0.2, 1.4, 0.2] }
+    ];
+    makeInst(new THREE.CylinderGeometry(1, 0.7, 1, 8), M.bark, branchItems, shelG);
+    const canCols = [0xffc4d6, 0xffd9e3, 0xffb3c9, 0xffe6ee, 0xffd1dc];
+    const canopy = [];
+    [[0, 5.4, 0, 2.5], [1.7, 5.0, 0.4, 1.7], [-1.7, 5.0, -0.3, 1.75], [0.4, 4.8, 1.7, 1.55], [-0.4, 4.9, -1.7, 1.6], [0.2, 6.3, 0.2, 1.5], [-0.9, 5.6, 0.9, 1.35]].forEach(([x, y, z, r], i) => {
+      canopy.push({ p: [x, y, z], r: [i * 0.4, i * 0.7, i * 0.2], s: [r, r * 0.82, r], c: canCols[i % canCols.length] });
+    });
+    makeInst(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true, emissive: 0x3a1822, emissiveIntensity: 0.28 }), canopy, shelG);
+    // 나무에 매단 소원 패 (금빛 · 분홍 작은 패)
+    const tags = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + 0.2, rr = 1.25 + (i % 3) * 0.22;
+      tags.push({ p: [Math.cos(a) * rr, 2.9 + (i % 4) * 0.22, Math.sin(a) * rr], r: [0, a, 0], s: [0.16, 0.22, 0.04], c: i % 3 === 0 ? 0xffd36a : (i % 3 === 1 ? 0xffb3c9 : 0xfff0d0) });
+    }
+    makeInst(UNIT_BOX, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x3a2408, emissiveIntensity: 0.35 }), tags, shelG);
+    // 둥근 돌벤치 (나무 둘레 2.25m)
+    const ringBench = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      ringBench.push({ p: [Math.cos(a) * 2.3, 0.3, Math.sin(a) * 2.3], r: [0, -(a + Math.PI / 2), 0], s: [1.05, 0.42, 0.5] });
+    }
+    makeInst(UNIT_BOX, M.stonePlain, ringBench, shelG);
+    // 작은 돌벤치 4기 (대각선)
+    [[3.05, 3.05], [-3.05, 3.05], [3.05, -3.05], [-3.05, -3.05]].forEach(([bx, bz]) => {
+      const bn = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.42, 0.52), M.stonePlain);
+      bn.position.set(bx, 0.24, bz); bn.rotation.y = Math.atan2(bx, bz) + Math.PI / 2; bn.castShadow = true; bn.receiveShadow = true; shelG.add(bn);
+    });
+    // 치유 한마디 뽑기 안내 돌 (쉼터 입구 남쪽)
+    const drawMark = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.14, 24), new THREE.MeshStandardMaterial({ color: 0xffd98a, metalness: 0.4, roughness: 0.4, emissive: 0x6a4a10, emissiveIntensity: 0.55 }));
+    drawMark.position.set(0, 0.08, 2.9); shelG.add(drawMark);
   }
 
   /* ══════════ 석등 (다리 어귀 기둥 8기 + 입상 광장 4기 + 제2대웅전 앞 2기 + 산언덕 7기) — 인스턴스 7콜 ══════════ */
@@ -3831,6 +4850,16 @@ export function createWorld(THREE, renderer) {
     [[80.75, -1.35, 1.05], [84.25, -1.25, 0.95], [82.6, -6.2, 0.95], [88.2, -4.8, 0.95], [83.9, 10.35, 0.95], [98.5, 11.45, 0.95]].forEach(([x, z, s]) => L.push([x, HILL.H, z, s]));
     // 12지신 광장 석등 4기 (v3.4.3 — 다리 어귀 양옆 · 광장 북서·북동)
     ZODIAC.lanterns.forEach(([x, z]) => L.push([x, ZODIAC.y, z, 1.05]));
+    // v3.5.0 — 네 번째 다리(BRIDGE4) 어귀 기둥 위 4기 · 치유의 공원 석등 13기
+    [[BRIDGE4.x0 + 0.55, -1], [BRIDGE4.x0 + 0.55, 1], [BRIDGE4.x1 - 0.45, -1], [BRIDGE4.x1 - 0.45, 1]].forEach(([px, sd]) => {
+      const pz = BRIDGE4.z + sd * (BRIDGE4.outerHalf - 0.02);
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.5, 0.56), M.stonePlain);
+      pil.position.set(px, 0.86, pz); pil.castShadow = true; root.add(pil);
+      const pilCap = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.14, 0.72), M.stoneDark);
+      pilCap.position.set(px, 1.66, pz); root.add(pilCap);
+      L.push([px, 1.66, pz, 0.72]);
+    });
+    PARK_LANTERNS.forEach(([x, z, s]) => L.push([x, 0, z, s]));
     makeInst(new THREE.BoxGeometry(0.66, 0.22, 0.66), M.stonePlain, L.map(([x, y, z, s]) => ({ p: [x, y + 0.11 * s, z], s })), root);
     makeInst(new THREE.CylinderGeometry(0.14, 0.19, 0.86, 10), M.stonePlain, L.map(([x, y, z, s]) => ({ p: [x, y + 0.65 * s, z], s })), root);
     makeInst(new THREE.BoxGeometry(0.58, 0.12, 0.58), M.stonePlain, L.map(([x, y, z, s]) => ({ p: [x, y + 1.12 * s, z], s })), root);
@@ -4048,18 +5077,7 @@ export function createWorld(THREE, renderer) {
     gl.position.set(0, 0.05, -0.35);
     haloGrp2.add(gl);
 
-    // ── 위에서 내려오는 황금 빛기둥(god-ray) — 하늘에서 입상 위로 쏟아지는 빛줄기 ──
-    const rayMatWide = makeGodRayMat(0.62);
-    const rayMatCore = makeGodRayMat(0.6);
-    const beamH = 30, beamBottom = 0.8, beamY = beamBottom + beamH / 2;
-    [0, Math.PI / 2].forEach((ry) => {
-      const bm = new THREE.Mesh(new THREE.PlaneGeometry(6.4, beamH), rayMatWide);
-      bm.position.set(0, beamY, -0.55); bm.rotation.y = ry; g.add(bm);
-    });
-    [Math.PI / 4, (Math.PI * 3) / 4].forEach((ry) => {
-      const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, beamH), rayMatCore);
-      bm.position.set(0, beamY, -0.5); bm.rotation.y = ry; g.add(bm);
-    });
+    // (v3.5.0) 하늘로 뻗던 수직 빛줄기(빛기둥)는 대표님 요청으로 삭제 — 햇살 광배·후광·조명은 그대로
     return g;
   }
 
@@ -5150,18 +6168,7 @@ export function createWorld(THREE, renderer) {
         gl.position.set(0, 0.05, -0.35);
         halo.add(gl);
 
-        // ── 위에서 내려오는 황금 빛기둥(god-ray) — 석상 높이·너비에 맞춰 조율(석상을 가리지 않게 문턱 밝기) ──
-        const rayMatWide = makeGodRayMat(0.5);
-        const rayMatCore = makeGodRayMat(0.46);
-        const beamH = 27, beamBottom = 0.4, beamY = beamBottom + beamH / 2;
-        [0, Math.PI / 2].forEach((ry) => {
-          const bm = new THREE.Mesh(new THREE.PlaneGeometry(5.4, beamH), rayMatWide);
-          bm.position.set(0, beamY, -0.72); bm.rotation.y = ry; standingBuddha.add(bm);
-        });
-        [Math.PI / 4, (Math.PI * 3) / 4].forEach((ry) => {
-          const bm = new THREE.Mesh(new THREE.PlaneGeometry(2.1, beamH), rayMatCore);
-          bm.position.set(0, beamY, -0.66); bm.rotation.y = ry; standingBuddha.add(bm);
-        });
+        // (v3.5.0) 석조 입상 위로 뻗던 수직 빛줄기(빛기둥)는 대표님 요청으로 삭제 — 후광·조명은 그대로
         statueInfo.relief = true;
         statueInfo.geo = geo;
       } catch (e) { /* 실패 시 기존 조형 유지 */ }
@@ -5458,6 +6465,10 @@ export function createWorld(THREE, renderer) {
     [-5.3, -30.0], [0.0, -33.3], [5.8, -32.8],
     // 동쪽 섬(제2대웅전 구역) 가장자리 해송
     ...[2.34, 2.78, 3.62, 0.32, 0.92, -0.62, -1.12, -1.72].map((th) => [ISLAND.cx + Math.cos(th) * (islandR(th) - 0.55), ISLAND.cz + Math.sin(th) * (islandR(th) - 0.55)]),
+    // v3.5.0 치유의 공원 가장자리 해송 (다리 축·정자·쉼터 자리는 비운다)
+    ...[0.55, 1.15, 1.75, 2.35, 2.95, 3.55, 4.15, 4.75, 5.35, 5.95]
+      .map((th) => [PARK.cx + Math.cos(th) * (parkR(th) - 2.4), PARK.cz + Math.sin(th) * (parkR(th) - 2.4)])
+      .filter(([x, z]) => !nearBridgeCorridor(x, z, 1.5) && Math.hypot(x - HEAL_PAVILION.x, z - HEAL_PAVILION.z) > 5.5 && Math.hypot(x - HEAL_SHELTER.x, z - HEAL_SHELTER.z) > 5.5),
     // 산언덕 비탈 · 꼭대기 돌난간 밖 해송 (y = 산언덕 지형 높이 — 아래에서 붙인다)
   ];
   // 산언덕 해송 — 지형 높이를 따로 계산해 붙인다 (v3.4.3: 남쪽 (90, 12.6) 해송은 새 다리 자리를 비켜 (83.8, 13.4) 로 옮김 · v3.4.4: 넓어진 꼭대기 마당 바깥 사면으로 정리)
@@ -5510,8 +6521,39 @@ export function createWorld(THREE, renderer) {
     [ISLAND.cx + Math.cos(2.05) * (islandR(2.05) - 0.75), ISLAND.cz + Math.sin(2.05) * (islandR(2.05) - 0.75), 0.8],
     [ISLAND.cx + Math.cos(1.05) * (islandR(1.05) - 0.85), ISLAND.cz + Math.sin(1.05) * (islandR(1.05) - 0.85), 0.8],   // v3.4.0: 소원 연못 앞을 가리지 않도록 남쪽으로 옮김
     // 산언덕 비탈 활엽수 (v3.4.0 · y = 지형 높이 · v3.4.4: 넓어진 마당 바깥으로)
-    [77.8, 9.6, 0.85, hillHeightAt(77.8, 9.6)], [102.8, 11.8, 0.8, hillHeightAt(102.8, 11.8)]
+    [77.8, 9.6, 0.85, hillHeightAt(77.8, 9.6)], [102.8, 11.8, 0.8, hillHeightAt(102.8, 11.8)],
+    // v3.5.0 치유의 공원 활엽수 (연못 둘레길 바깥 잔디밭)
+    [-42.5, 12.5, 0.85], [-50.5, 20.5, 0.9], [-63.5, 27.0, 0.85], [-75.0, 21.0, 0.9],
+    [-86.0, -3.0, 0.85], [-76.0, -17.0, 0.9], [-51.0, -15.8, 0.85], [-88.5, 8.5, 0.8]
   ];
+  // v3.5.0 치유의 공원 꽃나무 (분홍·연분홍 봄꽃 수관)
+  {
+    const flowerTrees = [
+      [-42.0, 9.0, 0.9], [-52.0, 22.5, 0.95], [-72.0, 24.5, 0.9], [-89.5, 11.5, 0.85],
+      [-89.0, -7.5, 0.9], [-70.0, -24.5, 0.95], [-49.0, -21.0, 0.9], [-40.5, 15.5, 0.85]
+    ].filter(([x, z]) => !nearBridgeCorridor(x, z, 1.5));
+    const nF = flowerTrees.length;
+    const trunkGeoF = new THREE.CylinderGeometry(0.16, 0.3, 2.7, 8);
+    trunkGeoF.translate(0, 1.35, 0);
+    const tInstF = new THREE.InstancedMesh(trunkGeoF, M.bark, nF);
+    const bInstF = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true, emissive: 0x3a1a24, emissiveIntensity: 0.25 }), nF * 4);
+    const colsF = [0xffc4d6, 0xffdde7, 0xffb3c9, 0xffe9f0];
+    flowerTrees.forEach(([x, z, s], i) => {
+      dummy.position.set(x, 0, z); dummy.rotation.set(0, i * 0.9, 0); dummy.scale.set(s, s, s);
+      dummy.updateMatrix(); tInstF.setMatrixAt(i, dummy.matrix);
+      [[0, 3.3, 0, 1.6], [0.95, 2.85, 0.3, 1.1], [-0.9, 2.9, -0.35, 1.15], [0.1, 3.95, -0.1, 1.05]].forEach(([dx, dy, dz, r], pi) => {
+        dummy.position.set(x + dx * s, dy * s, z + dz * s);
+        dummy.rotation.set(i * 0.4, i + pi, 0);
+        dummy.scale.set(r * s, r * s * 0.85, r * s);
+        dummy.updateMatrix(); bInstF.setMatrixAt(i * 4 + pi, dummy.matrix);
+        _col.set(colsF[(i + pi) % colsF.length]);
+        bInstF.setColorAt(i * 4 + pi, _col);
+      });
+    });
+    tInstF.castShadow = true; bInstF.castShadow = true; bInstF.receiveShadow = true;
+    if (bInstF.instanceColor) bInstF.instanceColor.needsUpdate = true;
+    root.add(tInstF, bInstF);
+  }
   {
     const n = roundTrees.length;
     const trunkGeo = new THREE.CylinderGeometry(0.2, 0.34, 3.0, 8);
@@ -5547,7 +6589,7 @@ export function createWorld(THREE, renderer) {
       const rx2 = 12.35 + Math.random() * 0.5, rz2 = z + Math.random() * 0.5;
       const lx2 = -12.35 - Math.random() * 0.5, lz2 = z + Math.random() * 0.5;
       if (!(rx2 > 11.3 && rz2 > -0.6 && rz2 < 3.9)) bushes.push([rx2, rz2, 0]);   // 다리 어귀는 비워 둔다
-      bushes.push([lx2, lz2, 0]);
+      if (!nearBridgeCorridor(lx2, lz2, 0.9)) bushes.push([lx2, lz2, 0]);           // v3.5.0: 네 번째 다리(BRIDGE4) 어귀는 비워 둔다
     }
     for (let x = -11; x <= 11; x += 1.7) {
       if (Math.abs(x) < 3.2) continue;
@@ -5756,11 +6798,7 @@ export function createWorld(THREE, renderer) {
     // 삼존불 · 부처님 입상의 두광 숨결
     GZ.haloDisc.opacity = 0.24 + 0.05 * Math.sin(time * 1.15);
     haloGlowMat.opacity = 0.55 + 0.09 * Math.sin(time * 1.35 + 0.6);
-    beamMat.opacity = 0.34 + 0.06 * Math.sin(time * 0.9);
-    for (let i = 0; i < godRayMats.length; i++) {
-      const m = godRayMats[i];
-      m.opacity = m.userData.baseOpacity * (0.86 + 0.14 * Math.sin(time * 0.75 + i * 1.7));
-    }
+    // v3.5.0: 수직 빛줄기(빛기둥) 삭제로 godRayMats 는 비어 있다
     statueLight.intensity = 1.25 * (0.95 + 0.05 * Math.sin(time * 0.8));
 
     // 범종 흔들림
@@ -5848,10 +6886,54 @@ export function createWorld(THREE, renderer) {
     for (const c of clouds) {
       c.g.position.x = c.x0 + ((time * c.speed) % 140) - 20;
     }
+    // v3.5.0 치유의 공원 — 연못 수면 · 소원 연꽃이 천천히 흘러간다
+    if (parkWater) parkWater.position.y = HEAL_POND.waterY + Math.sin(time * 0.9) * 0.006;
+    if (wishLotusState.pet) {
+      const WS = wishLotusState;
+      for (let i = 0; i < WS.items.length; i++) {
+        const WL = WS.items[i];
+        if (!WL) continue;
+        WL.rad = Math.max(WL.rMin, WL.rad - WL.drift * dt);
+        WL.ang += 0.02 * dt;
+        const lx = HEAL_POND.x + Math.cos(WL.ang) * WL.rad;
+        const lz = HEAL_POND.z + Math.sin(WL.ang) * WL.rad;
+        const ly = HEAL_POND.waterY + 0.05 + Math.sin(time * 1.3 + i * 1.7) * 0.022;
+        _p3.set(lx, ly - 0.02, lz); _q.setFromEuler(_e.set(0, WL.spin * time + i, 0)); _s3.set(0.62, 0.04, 0.62);
+        _m4.compose(_p3, _q, _s3); WS.pad.setMatrixAt(i, _m4);
+        _p3.set(lx, ly + 0.2, lz); _s3.set(0.15, 0.11, 0.15);
+        _m4.compose(_p3, _q, _s3); WS.cen.setMatrixAt(i, _m4);
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + WL.spin * time;
+          const bx = lx + Math.cos(a) * 0.1, bz = lz + Math.sin(a) * 0.1;
+          const tx = lx + Math.cos(a) * 0.5, tz = lz + Math.sin(a) * 0.5;
+          _dir.set(tx - bx, 0.44, tz - bz);
+          const len = _dir.length();
+          _q.setFromUnitVectors(_up, _dir.clone().normalize());
+          _p3.set((bx + tx) / 2, ly + 0.24, (bz + tz) / 2);
+          _s3.set(0.15, len, 0.15);
+          _m4.compose(_p3, _q, _s3);
+          WS.pet.setMatrixAt(i * 8 + k, _m4);
+        }
+      }
+      WS.pet.instanceMatrix.needsUpdate = true; WS.cen.instanceMatrix.needsUpdate = true; WS.pad.instanceMatrix.needsUpdate = true;
+    }
     if (motes) {
       motes.rotation.y = time * 0.018;
       motes.position.y = Math.sin(time * 0.45) * 0.28;
     }
+  }
+
+  /* v3.5.0 — 소원 연꽃 한 송이를 남쪽 연못가(소원 연꽃 자리)에서 띄운다 */
+  function releaseWishLotus() {
+    const WS = wishLotusState;
+    const slot = WS.next % WS.max;
+    WS.next += 1;
+    const off = (Math.random() - 0.5) * 0.9;
+    WS.items[slot] = {
+      ang: Math.PI / 2 + off * 0.06, rad: 9.9 + Math.random() * 0.3, rMin: 6.5 + Math.random() * 0.7,
+      drift: 0.28 + Math.random() * 0.14, spin: (Math.random() > 0.5 ? 1 : -1) * (0.25 + Math.random() * 0.25)
+    };
+    return WS.next;
   }
 
   function counts() {
@@ -5876,7 +6958,11 @@ export function createWorld(THREE, renderer) {
       stoneTower: stoneTowerStones.filter((m) => m.visible).length,
       hall3Relief: triad3Info.relief,
       zodiacStatues: ZODIAC_STATUES.length,
-      zodiacPlaques: ZODIAC_STATUES.length
+      zodiacPlaques: ZODIAC_STATUES.length,
+      parkObstacles: PARK_OBSTACLES.length,
+      parkLanterns: PARK_LANTERNS.length,
+      bridge4: !!bridge4,
+      wishLotuses: wishLotusState.items.filter(Boolean).length
     };
   }
 
@@ -5908,7 +6994,14 @@ export function createWorld(THREE, renderer) {
       get towerCount() { return stoneTowerStones.filter((m) => m.visible).length; }
     },
     statue: { plaza: statuePlaza, buddha: standingBuddha, light: statueLight, info: statueInfo },
-    bridge, bridge2, bridge3, ISLAND, BRIDGE, BRIDGE2, BRIDGE3, hallAt, islandR,
+    bridge, bridge2, bridge3, bridge4, ISLAND, BRIDGE, BRIDGE2, BRIDGE3, BRIDGE4, hallAt, islandR,
+    park: {
+      PARK, HEAL_POND, HEAL_PATH, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
+      CHEONWANG, CHEONWANG_GUARDIANS, PARK_OBSTACLES, group: healPark, bridge4, gate: cheonwangmun,
+      buddha: healBuddha, water: parkWater, light: parkLight, releaseLotus: releaseWishLotus, parkR,
+      get lotusCount() { return wishLotusState.items.filter(Boolean).length; },
+      get lotusNext() { return wishLotusState.next; }
+    },
     zodiac: { ZODIAC, statues: ZODIAC_STATUES, group: zodiacPlaza, altar: { x: ZODIAC.cx, z: ZODIAC.cz } },
     taenghwa: { mesh: taenghwaMesh, get texture() { return taenghwaTex; } },
     smoke,

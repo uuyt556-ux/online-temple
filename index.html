@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.4.4">
-<link rel="stylesheet" href="./styles-live.css?v=3.4.4">
+<link rel="stylesheet" href="./styles.css?v=3.5.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.5.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -173,6 +173,7 @@
         <button type="button" class="travel-item" data-tp="lookout" role="menuitem"><span>🌄</span>해돋이 전망 포토존</button>
         <button type="button" class="travel-item" data-tp="tower" role="menuitem"><span>🪨</span>소원 돌탑</button>
         <button type="button" class="travel-item" data-tp="zodiac" role="menuitem"><span>🐲</span>12지신 광장</button>
+        <button type="button" class="travel-item" data-tp="healpark" role="menuitem"><span>🌿</span>치유의 공원</button>
       </div>
     </div>
 
@@ -410,6 +411,21 @@
     </div>
   </div>
 
+  <!-- ───────── 천왕문 · 사천왕 · 치유의 공원 안내 시트 (v3.5.0) ───────── -->
+  <div id="parkModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="parkModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="parkTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow" id="parkEyebrow">치유의 공원 · 천왕문</p>
+          <h2 id="parkTitle">천왕문 · 사천왕과 치유의 공원</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="parkModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="parkBody"></div>
+    </div>
+  </div>
+
   <!-- ───────── 결제 확인 모달 ───────── -->
   <div id="payModal" class="modal modal--center" hidden>
     <div class="modal-backdrop" data-close="payModal"></div>
@@ -547,6 +563,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.4.4"></script>
+<script type="module" src="./js/game.js?v=3.5.0"></script>
 </body>
 </html>

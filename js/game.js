@@ -8,23 +8,25 @@ import {
   LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
-  ZODIAC_SIGNS
-} from './data.js?v=3.4.3';
+  ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
+} from './data.js?v=3.5.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey
-} from './store.js?v=3.4.3';
-import { Sfx } from './audio.js?v=3.4.3';
-import { createMonk } from './avatar.js?v=3.4.3';
-import { createDevotees } from './devotees.js?v=3.4.3';
+} from './store.js?v=3.5.0';
+import { Sfx } from './audio.js?v=3.5.0';
+import { createMonk } from './avatar.js?v=3.5.0';
+import { createDevotees } from './devotees.js?v=3.5.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
-  ZODIAC, BRIDGE3, ZODIAC_STATUES
-} from './world.js?v=3.4.3';
-import { createLive } from './live.js?v=3.4.3';
+  ZODIAC, BRIDGE3, ZODIAC_STATUES,
+  PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
+  CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4
+} from './world.js?v=3.5.0';
+import { createLive } from './live.js?v=3.5.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.4.3';
+} from './mala.js?v=3.5.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -116,6 +118,21 @@ const __temple = {
     altar: { x: ZODIAC.cx, z: ZODIAC.cz }
   },
   hallAt: (x, z) => hallAt(x, z),
+  park: {
+    openGuide: () => openParkGuide(),
+    worship: () => healWorshipByUser(),
+    lotus: () => wishLotusByUser(),
+    word: () => drawHealingWord(),
+    lotusCount: () => (world && world.park ? world.park.lotusCount : 0),
+    state: () => {
+      const h = healToday();
+      return { day: h.day, worship: !!h.worship, wordDay: h.wordDay, wordDrawn: h.wordDay === h.day, lotus: h.lotus || 0 };
+    },
+    info: {
+      PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE, CHEONWANG, BRIDGE4,
+      guardians: CHEONWANG_GUARDIANS.map((g) => ({ key: g.key, name: g.name, dir: g.dir, item: g.item, x: CHEONWANG.x + g.x * CHEONWANG.statueX, z: CHEONWANG.z + g.z * CHEONWANG.statueZ }))
+    }
+  },
   get bigBell() { return { tolls: world && world.bell3 ? world.bell3.state.tolls : 0, lastAt: world && world.bell3 ? world.bell3.state.lastAt : 0, anim: !!(world && world.bell3 && world.bell3.state.pivot) }; },
   get cine() { return { active: cine.active, t: Number(cine.t.toFixed(2)), dur: cine.dur }; },
   get eventSpots() {
@@ -187,7 +204,7 @@ function closeModal(id) {
   if (el) el.hidden = true;
 }
 function isModalOpen() {
-  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'malaModal', 'quoteModal', 'zodiacModal'].some((id) => {
+  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -211,7 +228,8 @@ const TRAVEL_SPOTS = {
   bell3: { x: 81.35, z: 4.7, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
   lookout: { x: 80.0, z: -4.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
   tower: { x: 84.77, z: -1.36, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
-  zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' }
+  zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' },
+  healpark: { x: -47.6, z: 1.6, yaw: Math.PI / 2, pitch: 0.16, dist: 9.5, rot: -Math.PI / 2, name: '치유의 공원' }
 };
 let travelBusy = false;
 
@@ -713,6 +731,100 @@ function nearestZodiacStatue(rad = 2.7) {
 }
 function nearZodiacAltar(rad = 4.2) {
   return Math.hypot(player.x - ZODIAC.cx, player.z - ZODIAC.cz) < rad;
+}
+
+/* ───────────── v3.5.0 치유의 공원 — 대불 참배 · 소원 연꽃 · 인연의 쉼터 · 천왕문 안내 ───────────── */
+const HEAL_WORSHIP_MERIT = 30;
+const HEAL_LOTUS_MERIT = 15;
+const HEAL_WORD_MERIT = 20;
+function healToday() {
+  const today = dayKey();
+  if (!state.heal || typeof state.heal !== 'object') state.heal = { day: today, worship: false, worshipAt: 0, wordDay: '', wordIdx: -1, lotus: 0 };
+  if (state.heal.day !== today) { state.heal.day = today; state.heal.worship = false; save(); }
+  return state.heal;
+}
+/** 오늘의 치유 한마디 — 날짜에서 정해지는 한마디 (하루 첫 뽑기 공덕 +20) */
+function healingWordToday() {
+  const h = healToday();
+  let hh = 0;
+  const d = h.day;
+  for (let i = 0; i < d.length; i++) hh = (hh * 33 + d.charCodeAt(i)) % 1000003;
+  const idx = hh % HEALING_WORDS.length;
+  return { word: HEALING_WORDS[idx], idx, drawn: h.wordDay === d };
+}
+/** 대불 참배 · 치유 기도 — 하루 첫 참배 공덕 +30 + 항상 치유 메시지 */
+function healWorshipByUser() {
+  if (bellCd > 0) return false;
+  bellCd = 1.2;
+  const h = healToday();
+  Sfx.unlock(); Sfx.bowl(0.18, 523.25, true); Sfx.chime(0.14);
+  vibrate([15, 30, 15]);
+  if (monk && !monk.busy) { try { monk.playHapjang(() => {}); } catch (e) { /* 무시 */ } }
+  const first = !h.worship;
+  if (first) {
+    h.worship = true; h.worshipAt = Date.now();
+    addMerit(HEAL_WORSHIP_MERIT); save(); updateHud();
+    showFloater(`\u{1F64F} 대불 참배 +${HEAL_WORSHIP_MERIT} 공덕`, { small: true, dy: 1.8 });
+    toast(`\u{1F64F} ${pick(HEAL_PRAY_LINES)} (오늘의 대불 참배 공덕 +${HEAL_WORSHIP_MERIT})`, 3800);
+  } else {
+    toast(`\u{1F64F} ${pick(HEAL_PRAY_LINES)}`, 3200);
+  }
+  return first;
+}
+/** 소원 연꽃 띄우기 — 연못 위에 연꽃 한 송이 (공덕 +15) */
+function wishLotusByUser() {
+  if (bellCd > 0) return 0;
+  bellCd = 0.9;
+  Sfx.unlock(); Sfx.chime(0.16);
+  vibrate([12, 24, 12]);
+  const n = world && world.park ? world.park.releaseLotus() : 0;
+  const h = healToday();
+  h.lotus = (h.lotus || 0) + 1;
+  addMerit(HEAL_LOTUS_MERIT); save(); updateHud();
+  showFloater(`\u{1FAB7} 소원 연꽃 +${HEAL_LOTUS_MERIT} 공덕`, { small: true, dy: 1.7 });
+  toast(`\u{1FAB7} ${pick(WISH_LOTUS_LINES)} (공덕 +${HEAL_LOTUS_MERIT})`, 3300);
+  return n;
+}
+/** 인연의 쉼터 — 오늘의 치유 한마디 뽑기 (하루 첫 뽑기 공덕 +20) */
+function drawHealingWord() {
+  if (bellCd > 0) return null;
+  bellCd = 1.0;
+  const h = healToday();
+  const f = healingWordToday();
+  const first = !f.drawn;
+  if (first) {
+    h.wordDay = h.day; h.wordIdx = f.idx;
+    addMerit(HEAL_WORD_MERIT); save(); updateHud();
+  }
+  Sfx.unlock(); Sfx.woodblock(0.22); Sfx.chime(0.12);
+  vibrate([15, 30, 15]);
+  showFloater(`\u{1F343} ${first ? `+${HEAL_WORD_MERIT} 공덕` : '치유 한마디'}`, { small: true, dy: 1.6 });
+  toast(`\u{1F343} ${f.word}${first ? ` (오늘의 치유 한마디 · 공덕 +${HEAL_WORD_MERIT})` : ''}`, 4400);
+  return { word: f.word, first };
+}
+/** 천왕문 · 사천왕 안내도 · 치유의 공원 안내 모달 */
+function openParkGuide() {
+  if (isModalOpen()) return;
+  const h = healToday();
+  const f = healingWordToday();
+  const body = $('#parkBody');
+  if (!body) return;
+  $('#parkEyebrow').textContent = '치유의 공원 · 천왕문';
+  $('#parkTitle').textContent = '\u{1F6D5} 천왕문 · 사천왕과 치유의 공원';
+  const rows = CHEONWANG_GUARDIANS.map((g) => `
+    <div class="park-guardian">
+      <span class="park-guardian-emoji">${g.emoji}</span>
+      <div><b>${g.dir} ${g.hanja} · ${g.name}</b><small>${g.dirKo}을 지키는 수호신 · 지물: ${g.item} — ${esc(g.desc)}</small></div>
+    </div>`).join('');
+  body.innerHTML = `
+    <p class="zodiac-lead">제1대웅전 옆 네 번째 다리를 건너면 <b>천왕문</b>입니다. 좌우에 사천왕 네 분이 두 기씩 마주 보고 서서 치유의 공원을 지킵니다. 그 사이 <b>넓은 통로(4.1m)</b>로 걸어 들어가세요.</p>
+    <div class="park-guardians">${rows}</div>
+    <div class="zodiac-today"><small>\u{1F33F} 치유의 공원 — 만남의 공간</small><p>정중앙 연꽃 연못의 <b>대불</b>께 참배하고, 연못에 <b>소원 연꽃</b>을 띄우고, <b>인연의 쉼터</b>에서 오늘의 치유 한마디를 뽑아 보세요. 연못 둘레 산책로에서는 실시간 참배객과 마주칠 수 있습니다.</p></div>
+    <p class="zodiac-progress">오늘의 대불 참배 <b>${h.worship ? '완료 ✓' : '전 — 공덕 +30'}</b> · 치유 한마디 <b>${f.drawn ? '뽑음 ✓' : '전 — 공덕 +20'}</b> · 띄운 소원 연꽃 <b>${num(h.lotus || 0)}송이</b></p>
+    <button type="button" class="btn btn-gold btn-block" data-close="parkModal">닫기</button>
+    <p class="pay-note">사천왕은 동방 지국천왕 · 남방 증장천왕 · 서방 광목천왕 · 북방 다문천왕입니다</p>`;
+  openModal('parkModal');
+  Sfx.uiClick();
 }
 
 /* ───────────── 연등 작성 시트 ───────────── */
@@ -1798,6 +1910,18 @@ function updatePrompt() {
     } else if (nearPray) {
       text = '\u{1F647} 기도의 자리 · 큰절 올리기 (절하기)';
       promptAction = doBow;
+    } else if (Math.hypot(player.x - HEAL_PRAY.x, player.z - HEAL_PRAY.z) < 2.5) {
+      text = '\u{1F64F} 대불 참배 · 치유 기도 (공덕 +30)';
+      promptAction = healWorshipByUser;
+    } else if (Math.hypot(player.x - WISH_LOTUS_SPOT.x, player.z - WISH_LOTUS_SPOT.z) < 2.9) {
+      text = '\u{1FAB7} 소원 연꽃 띄우기 (공덕 +15)';
+      promptAction = wishLotusByUser;
+    } else if (Math.hypot(player.x - HEAL_SHELTER.x, player.z - HEAL_SHELTER.z) < 3.35) {
+      text = '\u{1F343} 인연의 쉼터 · 오늘의 치유 한마디 뽑기 (공덕 +20)';
+      promptAction = drawHealingWord;
+    } else if (Math.hypot(player.x - PARK_GUIDE.x, player.z - PARK_GUIDE.z) < 2.7) {
+      text = '\u{1F6D5} 천왕문 · 사천왕 안내도 보기';
+      promptAction = openParkGuide;
     } else if (hNow === 2) {
       text = '\u{1F3EE} 제2대웅전 천장 · 소원 연등 달기 (3,000원)';
       promptAction = openLanternModal;
@@ -1974,12 +2098,14 @@ function onTap(clientX, clientY) {
   else if (ud.kind === 'donation') openDonateModal();
   else if (ud.kind === 'zodiac') openZodiacModal(ud.id);
   else if (ud.kind === 'zodiacaltar') openZodiacAltar();
+  else if (ud.kind === 'parkguide') openParkGuide();
+  else if (ud.kind === 'bigbuddha') { Sfx.wake(); Sfx.chime(0.14); toast('\u{1F64F} 연꽃 연못 위 대불님이 굽어보십니다 — 참배석에서 치유 기도를 올려 보세요', 2800); }
 }
 
 function bindKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      const order = ['wishPop', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal'];
+      const order = ['wishPop', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
       let closed = false;
       for (const id of order) {
         const el = document.getElementById(id);
