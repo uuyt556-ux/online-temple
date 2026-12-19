@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.5.0) 서비스 워커 · 캐시 online-temple-v3.5.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.5.1) 서비스 워커 · 캐시 online-temple-v3.5.1
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -38,23 +38,27 @@
    v3.5.0: 제1대웅전 서쪽(왼쪽) 네 번째 전통 아치 목교(BRIDGE4 · 실폭 3.2m)와 사천왕 입구 천왕문(사천왕 4기 · 비파·칼·용/여의주·보탑 · 이름표·안내도) ·
            아주 큰 치유의 공원(잔디·원형 산책로·석등·소나무/활엽수/꽃나무·치유의 정자·인연의 쉼터) ·
            중앙 연꽃 연못과 근엄한 금동 대불(연화대좌 · 높이 약 18m) · 이벤트(대불 참배 +30 · 소원 연꽃 띄우기 +15 · 치유 한마디 뽑기 +20) ·
-           구역 이동 '🌿 치유의 공원' · 다리 위로 삐져나오던 가장자리 바위 정리(BRIDGE1~4) · 수직 빛줄기(빛기둥) 삭제 */
-const CACHE = 'online-temple-v3.5.0';
+           구역 이동 '🌿 치유의 공원' · 다리 위로 삐져나오던 가장자리 바위 정리(BRIDGE1~4) · 수직 빛줄기(빛기둥) 삭제
+   v3.5.1: 치유의 공원 중앙 연못의 대불을 대표님이 보내주신 참고 사진의 청동 대불로 교체 —
+           녹청(patina) 청동 바탕 + 금빛 두광·배광 아치 · 연꽃 부조가 있는 타원형 거신광(뒷면 청동판 마감) ·
+           나발 육계·백호·반쯤 감은 눈·긴 귓불 · 오른손 시무외인·왼손 받친 수인 · 통견 법의 주름 ·
+           두 겹 청동 연화대좌(복련·앙련) · 높이 약 18.6m · 위치/방향 유지 · sw 캐시 online-temple-v3.5.1 */
+const CACHE = 'online-temple-v3.5.1';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.5.0',
-  './styles-live.css?v=3.5.0',
+  './styles.css?v=3.5.1',
+  './styles-live.css?v=3.5.1',
   './manifest.json',
-  './js/game.js?v=3.5.0',
-  './js/mala.js?v=3.5.0',
-  './js/world.js?v=3.5.0',
-  './js/avatar.js?v=3.5.0',
-  './js/devotees.js?v=3.5.0',
-  './js/live.js?v=3.5.0',
-  './js/audio.js?v=3.5.0',
-  './js/data.js?v=3.5.0',
-  './js/store.js?v=3.5.0',
+  './js/game.js?v=3.5.1',
+  './js/mala.js?v=3.5.1',
+  './js/world.js?v=3.5.1',
+  './js/avatar.js?v=3.5.1',
+  './js/devotees.js?v=3.5.1',
+  './js/live.js?v=3.5.1',
+  './js/audio.js?v=3.5.1',
+  './js/data.js?v=3.5.1',
+  './js/store.js?v=3.5.1',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
