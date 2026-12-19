@@ -1759,7 +1759,8 @@ function updateCamera(dt, snap) {
     if (t >= cine.dur) stopCine();
     return;
   }
-  const inside1 = player.x < 20 && player.z < -4.55;
+  // v3.5.0: 서쪽 치유의 공원(z<−4.55)도 있어 본섬 제1대웅전 범위로 한정
+  const inside1 = player.x > -11.5 && player.x < 20 && player.z < -4.55;
   const hInside = hallAt(player.x, player.z);
   const inside2 = hInside === 2;
   const inside3 = hInside === 3;
