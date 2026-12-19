@@ -40,7 +40,9 @@ async def main():
     # 1) 헬스 · CORS
     st, hd, js = http("GET", "/health")
     check("health", st == 200 and js.get("ok") is True, f"HTTP {st}")
-    check("CORS woncheollab", hd.get("Access-Control-Allow-Origin") == ORIGIN, hd.get("Access-Control-Allow-Origin", "-"))
+    # v3.5.3 이후 응답 헤더는 Access-Control-Allow-Origin: * (회원가입·로그인 API 를 앱·TWA 에서도 부르기 위해)
+    # 다만 Origin 이 허용 목록이 아니면 Worker 진입점에서 403 으로 막는다(다음 검사)
+    check("CORS woncheollab", hd.get("Access-Control-Allow-Origin") in ("*", ORIGIN), hd.get("Access-Control-Allow-Origin", "-"))
     st, hd, js = http("GET", "/health", origin="https://evil.example.com")
     check("CORS 다른 출처 차단", st == 403, f"HTTP {st}")
 
