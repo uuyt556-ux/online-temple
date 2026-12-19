@@ -7,8 +7,9 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.9.0';
-import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.9.0';
+import { createDevotee } from './avatar.js?v=3.10.0';
+import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.10.0';
+import { t, isEn } from './strings.js?v=3.10.0';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';
@@ -109,7 +110,7 @@ export function createLive(ctx) {
   let urlGender = null;
 
   const prof = () => ({
-    nick: urlNick || (state && state.profile && state.profile.nickname) || '참배객',
+    nick: urlNick || (state && state.profile && state.profile.nickname) || t('참배객'),
     gender: (urlGender || (state && state.profile && state.profile.gender)) === 'female' ? 'female' : 'male'
   });
 
@@ -206,11 +207,11 @@ export function createLive(ctx) {
 
       const label = document.createElement('div');
       label.className = 'live-name';
-      label.textContent = u.nick || '참배객';
+      label.textContent = u.nick || t('참배객');
       if (els.overlay) els.overlay.appendChild(label);
 
       p = {
-        id: u.id, nick: u.nick || '참배객', gender: u.gender === 'female' ? 'female' : 'male',
+        id: u.id, nick: u.nick || t('참배객'), gender: u.gender === 'female' ? 'female' : 'male',
         avatar: normalizeAvatar(u.avatar), avatarSig: avatarSig(u.avatar),
         dev, group: dev.group, labelEl: label,
         x, z, rot: Number(u.rot) || 0,
@@ -258,12 +259,15 @@ export function createLive(ctx) {
   function updateRosterCount() {
     const n = peers.size + 1;
     if (els.count) els.count.textContent = String(n);
-    if (els.who) els.who.textContent = peers.size ? `함께 ${peers.size + 1}명` : '혼자 수행 중';
+    if (els.who) els.who.textContent = peers.size ? t('함께 {n}명', { n: peers.size + 1 }) : t('혼자 수행 중');
   }
 
   /* ───────── 채팅 로그 ───────── */
   function timeLabel(ts) {
     const d = new Date(ts || now());
+    if (isEn()) {
+      try { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) { /* 아래 기본 */ }
+    }
     const h = d.getHours(), m = d.getMinutes();
     return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}`;
   }
@@ -423,7 +427,7 @@ export function createLive(ctx) {
     }
     if (m.t === 'join') {
       const p = addPeer(m.u);
-      if (p) addLog({ text: `${p.nick}님이 법당에 들어왔어요`, ts: now(), sys: true });
+      if (p) addLog({ text: t('{nick}님이 법당에 들어왔어요', { nick: p.nick }), ts: now(), sys: true });
       return;
     }
     if (m.t === 'pos' || m.t === 'hb') {
@@ -455,7 +459,7 @@ export function createLive(ctx) {
     }
     if (m.t === 'leave') { dropPeer(m.id); return; }
     if (m.t === 'err') {
-      if (m.code === 'rate') toast('조금 천천히 보내 주세요 🙂', 1600);
+      if (m.code === 'rate') toast(t('조금 천천히 보내 주세요 🙂'), 1600);
       return;
     }
   }
@@ -464,18 +468,18 @@ export function createLive(ctx) {
   function sendChat(raw) {
     const text = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
     if (!text) return false;
-    const t = now();
-    if (t - lastChatAt < COOLDOWN_MS) {
-      toast('1초에 한 번만 보낼 수 있어요', 1500);
+    const tNow = now();
+    if (tNow - lastChatAt < COOLDOWN_MS) {
+      toast(t('1초에 한 번만 보낼 수 있어요'), 1500);
       return false;
     }
-    lastChatAt = t;
+    lastChatAt = tNow;
 
     // 내 화면에는 바로 표시(응답이 오면 cid 로 중복 제거)
-    addLog({ nick: '나', text, ts: t, mine: true });
+    addLog({ nick: t('나'), text, ts: tNow, mine: true });
     showBubble('self', 'me', text);
 
-    const cid = 'c' + t.toString(36) + Math.random().toString(36).slice(2, 6);
+    const cid = 'c' + tNow.toString(36) + Math.random().toString(36).slice(2, 6);
     ownCids.add(cid);
     if (ownCids.size > 20) ownCids = new Set(Array.from(ownCids).slice(-10));
     setTimeout(() => ownCids.delete(cid), 12000);
@@ -495,9 +499,9 @@ export function createLive(ctx) {
     if (dev) {
       clearTimeout(devoteeReplyTimer);
       devoteeReplyTimer = setTimeout(() => {
-        const line = rand(DEVOTEE_REPLY);
+        const line = t(rand(DEVOTEE_REPLY));
         showBubble('devotee', dev.name, line, 5200);
-        addLog({ nick: `${dev.name} 도반`, text: line, ts: now(), devotee: true });
+        addLog({ nick: t('{name} 도반', { name: t(dev.name) }), text: line, ts: now(), devotee: true });
       }, 1100 + Math.random() * 700);
     }
     return true;
@@ -513,7 +517,7 @@ export function createLive(ctx) {
       const arr = Array.from(eventSeen).slice(-120);
       eventSeen.clear(); arr.forEach((id) => eventSeen.add(id));
     }
-    const rec = { id: e.id, kind: e.kind, from: e.from || null, nick: e.nick || '참배객', text: e.text || '', x: Number(e.x) || 0, z: Number(e.z) || 0, ts: Number(e.ts) || now(), count: Number(e.count) || 1 };
+    const rec = { id: e.id, kind: e.kind, from: e.from || null, nick: e.nick || t('참배객'), text: e.text || '', x: Number(e.x) || 0, z: Number(e.z) || 0, ts: Number(e.ts) || now(), count: Number(e.count) || 1 };
     eventsLog.push(rec);
     while (eventsLog.length > EVENT_LOG_MAX) eventsLog.shift();
     const stale = replay && (now() - rec.ts > 5000);
@@ -590,9 +594,9 @@ export function createLive(ctx) {
       const nick = np.peer.nick;
       if (!(meetTarget && meetTarget.type === 'peer' && meetTarget.key === key)) {
         meetTarget = { type: 'peer', key, name: nick };
-        showMeet(`<span class="live-meet-ico" aria-hidden="true">👋</span><b>${esc(nick)}님과 마주쳤어요</b><i>인사해 보세요</i>`, () => {
+        showMeet(`<span class="live-meet-ico" aria-hidden="true">👋</span><b>${esc(t('{nick}님과 마주쳤어요', { nick }))}</b><i>${t('인사해 보세요')}</i>`, () => {
           setPanel(true);
-          toast(`${nick}님에게 덕담을 건네 보세요`, 1800);
+          toast(t('{nick}님에게 덕담을 건네 보세요', { nick }), 1800);
         });
       }
       return;
@@ -601,10 +605,10 @@ export function createLive(ctx) {
     if (nd) {
       if (meetTarget && meetTarget.type === 'devotee' && meetTarget.key === nd.name) return;
       meetTarget = { type: 'devotee', key: nd.name, name: nd.name };
-      showMeet(`<span class="live-meet-ico" aria-hidden="true">🙏</span><b>${esc(nd.name)} 도반님이 곁에 있어요</b><i>말 걸어 보세요</i>`, () => {
-        const line = rand(DEVOTEE_HELLO);
+      showMeet(`<span class="live-meet-ico" aria-hidden="true">🙏</span><b>${esc(t('{name} 도반님이 곁에 있어요', { name: t(nd.name) }))}</b><i>${t('말 걸어 보세요')}</i>`, () => {
+        const line = t(rand(DEVOTEE_HELLO));
         showBubble('devotee', nd.name, line, 5200);
-        addLog({ nick: `${nd.name} 도반`, text: line, ts: now(), devotee: true });
+        addLog({ nick: t('{name} 도반', { name: t(nd.name) }), text: line, ts: now(), devotee: true });
         if (!panelOpen) setPanel(true);
       });
       return;
@@ -827,9 +831,9 @@ export function createLive(ctx) {
     greetDevotee: () => {
       const nd = nearestDevotee();
       if (!nd) return null;
-      const line = rand(DEVOTEE_HELLO);
+      const line = t(rand(DEVOTEE_HELLO));
       showBubble('devotee', nd.name, line, 5200);
-      addLog({ nick: `${nd.name} 도반`, text: line, ts: now(), devotee: true });
+      addLog({ nick: t('{name} 도반', { name: t(nd.name) }), text: line, ts: now(), devotee: true });
       return line;
     }
   };

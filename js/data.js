@@ -5,25 +5,33 @@
 export const LANTERN_TYPES = {
   white: {
     label: '백련 소원등', short: '백련', hint: '맑은 마음',
+    labelEn: 'White Lotus Lantern', shortEn: 'White', hintEn: 'Pure heart',
     css: '#ffe3ee', css2: '#ffffff',
     body: 0xffe6ee, emissive: 0xffc7dc, glow: 0xffe2ee, petal: 0xffffff, tassel: 0xd0658f
   },
   pink: {
     label: '홍련 소원등', short: '홍련', hint: '따뜻한 축원',
+    labelEn: 'Red Lotus Lantern', shortEn: 'Red', hintEn: 'Warm blessing',
     css: '#ff8db8', css2: '#ffd0e0',
     body: 0xff5e99, emissive: 0xf23f84, glow: 0xff9cc4, petal: 0xffdbe8, tassel: 0xc9436f
   },
   gold: {
     label: '금련 소원등', short: '금련', hint: '빛나는 소망',
+    labelEn: 'Golden Lotus Lantern', shortEn: 'Gold', hintEn: 'Radiant hope',
     css: '#ffc64d', css2: '#ffe9a8',
     body: 0xffb233, emissive: 0xf3940c, glow: 0xffd780, petal: 0xfff0c2, tassel: 0xc9861a
   },
   blue: {
     label: '청련 소원등', short: '청련', hint: '고요한 평안',
+    labelEn: 'Blue Lotus Lantern', shortEn: 'Blue', hintEn: 'Calm peace',
     css: '#7fb4f4', css2: '#d6e7ff',
     body: 0x6aa4f0, emissive: 0x3f7ee0, glow: 0x9cc8ff, petal: 0xddeaff, tassel: 0x3a67b0
   }
 };
+/** 언어별 연등 표기 (ko/en) */
+export function lanternLabel(t, loc) { return loc === 'en' ? (t.labelEn || t.label) : t.label; }
+export function lanternShort(t, loc) { return loc === 'en' ? (t.shortEn || t.short) : t.short; }
+export function lanternHint(t, loc) { return loc === 'en' ? (t.hintEn || t.hint) : t.hint; }
 export const TYPE_ORDER = ['white', 'pink', 'gold', 'blue'];
 
 export const QUOTES = [
@@ -94,15 +102,17 @@ export const TEMPLE_TAGLINE = '소원이 이루어지는 절';
 export const TEMPLE_FULL = `${TEMPLE_NAME} — ${TEMPLE_TAGLINE}`;
 
 export const CHANT_TRACKS = {
-  banya: { label: '반야심경', file: './assets/audio/banya.mp3?v=3.2.0', hint: '스님 염불 독송 · 목탁 장단 · 약 1분 34초' },
-  cheonsu: { label: '산사 염불', file: './assets/audio/cheonsu.mp3?v=3.2.0', hint: '법당 염불·목탁·새소리 · 약 1분 29초' },
-  off: { label: '끄기', file: null, hint: '염불 없이 산새·바람·계곡물소리만' }
+  banya: { label: '반야심경', labelEn: 'Heart Sutra', file: './assets/audio/banya.mp3?v=3.2.0', hint: '스님 염불 독송 · 목탁 장단 · 약 1분 34초', hintEn: 'Monastic chanting with moktak · about 1 min 34 sec' },
+  cheonsu: { label: '산사 염불', labelEn: 'Mountain Temple Chant', file: './assets/audio/cheonsu.mp3?v=3.2.0', hint: '법당 염불·목탁·새소리 · 약 1분 29초', hintEn: 'Temple chanting, moktak and birdsong · about 1 min 29 sec' },
+  off: { label: '끄기', labelEn: 'Off', file: null, hint: '염불 없이 산새·바람·계곡물소리만', hintEn: 'Only birdsong, wind and stream' }
 };
 export const CHANT_ORDER = ['banya', 'cheonsu', 'off'];
 
 export const NICKNAME_PRESETS = ['느긋한 구름', '푸른 솔잎', '고요한 물결', '연꽃마음', '맑은 하늘', '느린 발걸음'];
+export const NICKNAME_PRESETS_EN = ['Easygoing Cloud', 'Blue Pine Needle', 'Still Ripple', 'Lotus Heart', 'Clear Sky', 'Slow Steps'];
 
 export const GENDER_LABEL = { male: '남자', female: '여자' };
+export const GENDER_LABEL_EN = { male: 'Male', female: 'Female' };
 
 /** 대웅전 안팎을 함께 수행하는 도반(참배객) 이름 */
 export const DEVOTEE_NAMES = [
@@ -111,12 +121,24 @@ export const DEVOTEE_NAMES = [
   '산새소리', '솔바람', '맑은 연못', '해질녘',
   '연꽃바람', '바다마음', '노을빛', '등대지기', '동해바람'
 ];
+export const DEVOTEE_NAMES_EN = [
+  'Blue Pine Needle', 'Slow Steps', 'Lotus Heart', 'Still Ripple', 'Clear Sky',
+  'Faint Incense', 'Moonlight Sound', 'Dawn Dew', 'Midday Sun', 'Quiet Wind', 'Mountain Shade', 'Lotus Leaf Breeze',
+  'Mountain Birdsong', 'Pine Breeze', 'Clear Pond', 'Dusk Light',
+  'Lotus Breeze', 'Ocean Heart', 'Sunset Glow', 'Lighthouse Keeper', 'East Sea Wind'
+];
 
 export const DEVOTEE_GREETINGS = [
   '{name}님이 합장으로 인사했어요',
   '{name}님이 삼배를 올리고 있어요',
   '{name}님이 조용히 염불하고 있어요',
   '{name}님이 방석에 앉아 마음을 가다듬어요'
+];
+export const DEVOTEE_GREETINGS_EN = [
+  '{name} greeted you with joined palms',
+  '{name} is offering three bows',
+  '{name} is chanting quietly',
+  '{name} sits on a cushion, settling the mind'
 ];
 
 /** v3.4.0 이벤트 스팟 — 행운의 소원 연못(동전 던지기) 오늘의 덕담 */
@@ -286,4 +308,233 @@ export const HEALING_WORDS = [
   '마음의 짐을 조금 내려놓으면 두 손이 가벼워집니다.',
   '오늘의 당신도 충분히 애쓰고 있습니다. 조금 천천히 가도 괜찮아요.',
   '인연은 바람처럼 옵니다. 오늘 마주친 사람에게 좋은 기운을 나눠 주세요.'
+];
+
+/* ============================================================
+   v3.10.0 — English (EN) 번역 묶음
+   한국어 원본과 같은 순서·같은 키를 가진다. game.js 에서 getLocale()==='en' 일 때 사용.
+   ============================================================ */
+export const QUOTES_EN = [
+  { t: 'When the mind is still, the world is still. It is always the mind that wavers, never the world.', s: 'Dhammapada' },
+  { t: 'All things are made by the mind. When the mind is tamed, the world changes.', s: 'Avatamsaka Sutra' },
+  { t: 'Form is emptiness, emptiness is form. Seeing things as they are, there is nothing to grasp and nothing to discard.', s: 'Heart Sutra' },
+  { t: 'Do not chase the past or long for the future. This very moment is the most precious.', s: 'Dhammapada' },
+  { t: 'The one who knows contentment is the wealthiest of all.', s: 'Dhammapada' },
+  { t: 'A mind that hates is like holding a hot coal — you are the first to be burned.', s: 'Traditional saying' },
+  { t: 'One turn of thought and you reach the other shore. Even a darkened mind brightens when it turns.', s: 'Avatamsaka Sutra' },
+  { t: 'When eating, just eat. When sleeping, just sleep. Then the whole world is at peace.', s: 'Zen Master Joshu' },
+  { t: 'Mountain is mountain, water is water. Peace begins when you accept yourself just as you are.', s: 'Seongcheol Sunim' },
+  { t: 'Non-possession is not owning nothing; it is not owning what is unnecessary.', s: 'Beopjeong Sunim' },
+  { t: 'When conditions meet, we meet; when they end, we part. Do not cling to those who come or chase those who go.', s: 'Traditional saying' },
+  { t: 'The hardship before me now is the teacher that makes me stronger.', s: 'Zen saying' },
+  { t: 'Like a lotus blooming from the mud, the fragrance of the mind rises out of hardship.', s: 'Avatamsaka Sutra' },
+  { t: 'Empty it, and it fills. An empty bowl can hold far more.', s: 'Zen saying' },
+  { t: 'Before blaming others, look once into your own mind. There the quarrel ends.', s: 'Dhammapada' },
+  { t: 'One small good deed lights the world. Smile at someone today.', s: 'Traditional saying' },
+  { t: 'See one flower and you see the whole world. Gratitude for small things brings great fortune.', s: 'Zen saying' },
+  { t: 'Worry is borrowing tomorrow\'s trouble. Take one deep breath right now.', s: 'Traditional saying' },
+  { t: 'When anger rises, breathe three times and take three steps. When the mind steps back, the path appears.', s: 'Traditional saying' },
+  { t: 'The more I care to notice others, the wider my world becomes.', s: 'Dhammapada' },
+  { t: 'Do not put off until tomorrow what you can do today. One step today becomes tomorrow\'s road.', s: 'Traditional saying' },
+  { t: 'One chant clears ten thousand worries; one joined palms lightens the heart.', s: 'Traditional saying' },
+  { t: 'In a quiet place the mind clears, and a clear mind sees things rightly.', s: 'Dhammapada' },
+  { t: 'Joy and sorrow both pass. So today, it is fine to be a little gentler.', s: 'Traditional saying' }
+];
+
+export const MALA_HEARTS_EN = [
+  'One hundred and eight mindful hearts have brightened your day.',
+  'Letting each bead fall, the heart found a little more room.',
+  'As you set down the beads, try setting down the worry you were holding.',
+  'May today\'s sincerity carry peace to your family.',
+  'At the end of one hundred and eight sounds, stillness remains.'
+];
+
+export const HAPJANG_MSGS_EN = [
+  'You have joined your palms. The mind grows still.',
+  'Bringing two hands together gathers the mind too.',
+  'Take a breath and walk on with a lighter heart.'
+];
+export const BOW_MSGS_EN = [
+  'Three bows offered. Each one adds to your sincerity.',
+  'Bowing low, the heart grows light.',
+  'You have offered your heart to the Buddha.'
+];
+
+export const BADGE_LABEL_EN = {
+  hapjang1: 'First Palms',
+  bow1: 'First Bow',
+  goal: 'Daily Goal Complete',
+  mala108: '108 Beads Complete',
+  lantern: 'First Lantern',
+  candle: 'First Candle',
+  donate: 'First Offering'
+};
+
+export const WEIGHT_MESSAGES_EN = {
+  bell: 'The temple bell rings deep — may all beings be free from suffering 🙏',
+  defaultLantern: 'A softly glowing temple lantern. Hang one with your own wish.',
+  defaultCandle: 'A simple lamp lighting the Buddha\'s altar.'
+};
+
+export const POND_LUCK_EN = [
+  'The coin splashes into the pond — today\'s luck spreads in gentle ripples',
+  'One shining coin, one wish — the day it comes true is not far off',
+  'As the ripples circle outward, good news circles outward too',
+  'A single coin touches the pond — may your heart feel lighter today',
+  'The Dragon Palace pond has received your wish — good energy is with you',
+  'Where the coin sank, good fortune rises',
+  'Today\'s blessing — good things come in their own time, no need to hurry',
+  'Today\'s blessing — small sincerity brings great fortune',
+  'The pond\'s turtle nodded its head — your wish was delivered well',
+  'The lucky pouch gave a little shake — a pleasant surprise awaits today',
+  'A sunrise heart upon the water — have a beautiful day today',
+  'A wish-carrying coin gleams — what you set your heart on will come to pass'
+];
+
+export const ZODIAC_SIGNS_EN = [
+  { key: 'rat', hanja: '子', branch: 'Hour of the Rat', animal: 'Rat', label: 'Rat', emoji: '🐭',
+    guardian: 'Guardian of diligence and wealth',
+    wish: 'Planting even one small seed calls in great fortune. Start just one thing you have been putting off today.',
+    fortunes: [
+      'A diligent step brings luck today — gather small things up one by one.',
+      'Thrifty wisdom shines today — saving brings unexpected ease.',
+      'Reaching out first draws good connections. Today\'s small kindness becomes a seed of fortune.'
+    ] },
+  { key: 'ox', hanja: '丑', branch: 'Hour of the Ox', animal: 'Ox', label: 'Ox', emoji: '🐮',
+    guardian: 'Guardian of diligence, sincerity and perseverance',
+    wish: 'The step that does not stop, however slow, goes farthest. Take just one more step today.',
+    fortunes: [
+      'Quiet, steady work is finally recognized today — no need to rush, your light shows.',
+      'Steadfast sincerity is your strongest tool. Take today\'s tasks one at a time, in order.',
+      'Patience brings good news. Let your body rest warmly this evening.'
+    ] },
+  { key: 'tiger', hanja: '寅', branch: 'Hour of the Tiger', animal: 'Tiger', label: 'Tiger', emoji: '🐯',
+    guardian: 'Guardian of courage and valor who wards off ill fortune',
+    wish: 'The spirit of the mountain lord is with you. Take courage today and try what you have been afraid of.',
+    fortunes: [
+      'Tiger energy rises today — anything needing a decision goes well if done in the morning.',
+      'A confident bearing catches a benefactor\'s eye. Believe in yourself a little more today.',
+      'Bad energy withdraws and only good remains — this is your stage, right here.'
+    ] },
+  { key: 'rabbit', hanja: '卯', branch: 'Hour of the Rabbit', animal: 'Rabbit', label: 'Rabbit', emoji: '🐰',
+    guardian: 'Guardian of wisdom, peace and good fortune',
+    wish: 'The moon\'s gentle energy wraps around your heart. Let go of haste and the path appears.',
+    fortunes: [
+      'Prick up your ears and good news arrives — listening is today\'s key to luck.',
+      'Gentleness overcomes strength today — one kind word revives a relationship.',
+      'Light steps bring good company. You will find joy on a walk today.'
+    ] },
+  { key: 'dragon', hanja: '辰', branch: 'Hour of the Dragon', animal: 'Dragon', label: 'Dragon', emoji: '🐲',
+    guardian: 'Guardian of vitality and achievement who rules wind and rain',
+    wish: 'The lord of the Dragon Palace is with you. Set a high aim and heaven\'s gate will open.',
+    fortunes: [
+      'As rain clouds open the road, what was blocked clears — try the big thing today.',
+      'Dragon energy surges today — confidence itself calls in fortune.',
+      'One who flies high rides the wind. Today\'s choice can change the course of the year.'
+    ] },
+  { key: 'snake', hanja: '巳', branch: 'Hour of the Snake', animal: 'Snake', label: 'Snake', emoji: '🐍',
+    guardian: 'Guardian of wisdom, renewal and long life',
+    wish: 'Like a snake shedding its skin, lay down an old worry today.',
+    fortunes: [
+      'Wisdom flows today — careful judgment prevents loss and invites gain.',
+      'Patience that waits for the right moment bears fruit. No need to hurry today.',
+      'Clear away the old and new energy enters. Let go of just one thing today.'
+    ] },
+  { key: 'horse', hanja: '午', branch: 'Hour of the Horse', animal: 'Horse', label: 'Horse', emoji: '🐴',
+    guardian: 'Guardian of passion and leaps that open the road',
+    wish: 'As hoofbeats carry far, your passion will reach the world.',
+    fortunes: [
+      'A fast-moving day — an overdue message or offer gets a good answer.',
+      'Passion gets through today — if there is something you want to do, step up first.',
+      'The road opens and the wind helps you. Good energy for travel or long journeys.'
+    ] },
+  { key: 'sheep', hanja: '未', branch: 'Hour of the Sheep', animal: 'Sheep', label: 'Sheep', emoji: '🐑',
+    guardian: 'Guardian of gentleness, harmony and shared abundance',
+    wish: 'A gentle heart gathers people. Speak warmly first to family and fellow practitioners today.',
+    fortunes: [
+      'Harmony fills the day — blessing gathers wherever people come together.',
+      'A generous heart makes a generous day. Fortune grows the more it is shared.',
+      'A gentle smile attracts benefactors — avoiding conflict is today\'s winning way.'
+    ] },
+  { key: 'monkey', hanja: '申', branch: 'Hour of the Monkey', animal: 'Monkey', label: 'Monkey', emoji: '🐵',
+    guardian: 'Guardian of wit and cleverness who seizes the moment',
+    wish: 'Wit is a net that calls in opportunity. Put your head to work and find a good path today.',
+    fortunes: [
+      'A clever idea shines today — an unexpected solution solves the problem at a stroke.',
+      'Opportunity hides inside relationships. Do not miss today\'s conversations.',
+      'Quick judgment catches luck. Hesitation lets opportunity pass — try it today.'
+    ] },
+  { key: 'rooster', hanja: '酉', branch: 'Hour of the Rooster', animal: 'Rooster', label: 'Rooster', emoji: '🐔',
+    guardian: 'Guardian of diligence and dawn who awakens people',
+    wish: 'As the first crow pushes back the dark, your one word lights someone\'s day today.',
+    fortunes: [
+      'A diligent day brings fortune — starting early makes the day longer.',
+      'A good day to spread news — the one who tells first seizes the chance.',
+      'A day to look your best — neat clothes and speech add trust.'
+    ] },
+  { key: 'dog', hanja: '戌', branch: 'Hour of the Dog', animal: 'Dog', label: 'Dog', emoji: '🐶',
+    guardian: 'Guardian of loyalty and protection who keeps the gate',
+    wish: 'Sincerity moves people. Trust one person to the end and stay by their side today.',
+    fortunes: [
+      'Keeping faith returns as great trust — keeping your promise is today\'s key to luck.',
+      'A loyal heart protects a precious bond. Look after those near you today.',
+      'Guard the doors of home and heart and you will be at peace — tidy up loose ends today.'
+    ] },
+  { key: 'pig', hanja: '亥', branch: 'Hour of the Pig', animal: 'Pig', label: 'Pig', emoji: '🐷',
+    guardian: 'Guardian of fortune, generosity and abundance',
+    wish: 'It is a day the lucky pig smiles. The more you give and share, the greater the fortune returns.',
+    fortunes: [
+      'Fortune rolls in today — share something delicious and joy doubles.',
+      'A generous heart gathers both wealth and people. Laugh broadly today.',
+      'Luck follows eating, drinking and sharing — a small feast brings blessing.'
+    ] }
+];
+
+export const PHOTO_LINES_EN = [
+  'The East Sea and the whole view of Yonggungsa open before you — take a moment to breathe',
+  'Waves and temple halls in one frame — keep this moment in your heart',
+  'Yonggungsa seen from the hillside, today\'s most serene view',
+  'The energy of sunrise blows in from the distant sea',
+  'Two legs and the whole temple view — every step you walked is visible'
+];
+
+export const HEAL_PRAY_LINES_EN = [
+  'You have offered your heart to the Great Buddha. A gentle peace seeps into your tired mind — well done today',
+  'Eyes of compassion look down over the lotus pond — set down your worries and breathe deeply',
+  'Even a heavy heart can be laid down before the Great Buddha. Today is blessed for you',
+  'Like the still ripples of the pond, the mind grows calm — may your wishes come true warmly',
+  'Pausing a moment for the body and mind that worked hard today — may comfort be with you',
+  'Together we pray that the light of the Great Buddha brightens your path and your family\'s',
+  'One visit brightens the lamp of the heart — do not forget a grateful heart',
+  'The solemn Great Buddha holds all the world\'s worries in your place — walk on with ease'
+];
+
+export const WISH_LOTUS_LINES_EN = [
+  'A lotus floats slowly along the pond — so too your wish comes true',
+  'A pink lotus drifts over the ripples — today\'s breeze is on your side',
+  'The lotus glides pushing gentle ripples — a clear fragrance spreads through the mind',
+  'A wish lotus sparkles on the pond — your sincere heart was delivered well',
+  'One lotus carries one hope across — good news will reach you soon',
+  'The lotus drifts toward the center of the pond — what you hope for draws closer',
+  'Ripples open in welcome around the lotus — joyful things spread round and round',
+  'The wish lotus lingers in the Great Buddha\'s pond — spend today with a beautiful heart'
+];
+
+export const HEALING_WORDS_EN = [
+  'The busier the day, the more you should look up at the sky once. Clouds always drift slowly.',
+  'It is all right if your steps are slow. Every flower blooms in its own time.',
+  'For a tired heart, one warm cup of tea and one deep breath are good medicine.',
+  'As much as you care for others, take care of your own heart too.',
+  'Praise yourself for one small thing you did today. That becomes tomorrow\'s strength.',
+  'When the mind wavers, look at the pond\'s ripples. When they calm, everything is reflected clearly.',
+  'A good day comes even without expectation. Joy stays with a prepared heart.',
+  'Let the hard things flow away and keep the good things for a long time.',
+  'A kind word you gave today may have brightened someone\'s whole day.',
+  'Breathe, and the path appears. Not hurrying is also courage.',
+  'Spring comes to everyone. The longer the winter, the sweeter the flower.',
+  'Resting well is living well. Be gentle with yourself today.',
+  'One word of thanks warms the whole day. Tell someone close to you.',
+  'Set down a little of the mind\'s burden and both hands feel lighter.',
+  'You are already doing enough today. It is fine to go a little slower.',
+  'Connections come like the wind. Share good energy with the person you meet today.'
 ];

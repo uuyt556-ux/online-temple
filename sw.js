@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.9.0) 서비스 워커 · 캐시 online-temple-v3.9.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.10.0) 서비스 워커 · 캐시 online-temple-v3.10.0
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -83,27 +83,32 @@
            🌿 야외 공양단(석재·목재 제단 · 대형 청동 향로 · 청자 꽃병 · 찻잔 올림대 · 안내판) — 향 · 꽃 · 차 올리기(3D 연기·연꽃·국화·찻잔 김) ·
            🍵 사찰 공양간(한옥 다실·툇마루·다과상·방석·현판·안내판·공양간 도반) — 연잎차 마시기 · 공양 한 그릇 · 잠시 쉬어가기 ·
            🔔 공동 이벤트 3종(합동 타종 · 소원등 함께 띄우기 · 광장 공동 발원) — Worker v1.3.0 `ev` 이벤트 동기화 ·
-           구역 이동에 야외 공양단 · 사찰 공양간 추가 · js/strings.js(향후 EN 전환용 문구 분리) · sw 캐시 online-temple-v3.9.0 */
-const CACHE = 'online-temple-v3.9.0';
+           구역 이동에 야외 공양단 · 사찰 공양간 추가 · js/strings.js(향후 EN 전환용 문구 분리) · sw 캐시 online-temple-v3.9.0
+   v3.10.0: 🌍 한국어(KO) ↔ English(EN) 다국어 전환 — 첫 화면·로그인·HUD 상단·설정 시트의 원터치 KO/EN 토글 ·
+           localStorage('onlineTemple.lang') 저장 · 첫 방문 navigator.language 로 자동(ko면 한국어, 그 외 English) ·
+           js/strings.js 에 STRINGS.en · EN_PHRASES(약 640개 원문) · DOM 자동 번역 · js/data.js 에 영문 콘텐츠(법문 24편·12지신·치유 한마디 등) 추가 ·
+           전 모달·프롬프트·토스트·도반 대화·아바타 꾸미기·공양품점·12지신·구역 이동 14곳·108염주·실시간 채팅 영어 번역 ·
+           3D 안내판·현판은 한국어 사찰 미감 유지(근접 프롬프트·모달은 선택 언어로 표시) · sw 캐시 online-temple-v3.10.0 */
+const CACHE = 'online-temple-v3.10.0';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.9.0',
-  './styles-live.css?v=3.9.0',
+  './styles.css?v=3.10.0',
+  './styles-live.css?v=3.10.0',
   './manifest.json',
-  './js/game.js?v=3.9.0',
-  './js/strings.js?v=3.9.0',
-  './js/mala.js?v=3.9.0',
-  './js/world.js?v=3.9.0',
-  './js/avatar.js?v=3.9.0',
-  './js/deco.js?v=3.9.0',
-  './js/devotees.js?v=3.9.0',
-  './js/live.js?v=3.9.0',
-  './js/audio.js?v=3.9.0',
-  './js/data.js?v=3.9.0',
-  './js/store.js?v=3.9.0',
-  './js/auth.js?v=3.9.0',
+  './js/game.js?v=3.10.0',
+  './js/strings.js?v=3.10.0',
+  './js/mala.js?v=3.10.0',
+  './js/world.js?v=3.10.0',
+  './js/avatar.js?v=3.10.0',
+  './js/deco.js?v=3.10.0',
+  './js/devotees.js?v=3.10.0',
+  './js/live.js?v=3.10.0',
+  './js/audio.js?v=3.10.0',
+  './js/data.js?v=3.10.0',
+  './js/store.js?v=3.10.0',
+  './js/auth.js?v=3.10.0',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -114,10 +119,10 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.9.0',
-  './assets/recline-v382-normal.webp?v=3.9.0',
-  './assets/recline-v382-height.png?v=3.9.0',
-  './assets/hall2-taenghwa.webp?v=3.9.0',
+  './assets/recline-v382.webp?v=3.10.0',
+  './assets/recline-v382-normal.webp?v=3.10.0',
+  './assets/recline-v382-height.png?v=3.10.0',
+  './assets/hall2-taenghwa.webp?v=3.10.0',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',

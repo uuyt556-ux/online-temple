@@ -1941,3 +1941,40 @@ html.is-play .pay-note { color: #7a5a1e; font-weight: 700; }
 .vow-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .vow-chip { padding: 4px 9px; border-radius: 999px; background: #fff7e2; border: 1px solid rgba(170, 125, 45, 0.35); font-size: 11.5px; font-weight: 700; color: #5a3f12; }
 #vowText { margin-bottom: 10px; }
+
+/* ══════════ v3.10.0 한국어(KO) ↔ English(EN) 언어 전환 ══════════ */
+.lang-switch {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 11px; border-radius: 999px; cursor: pointer;
+  font-family: inherit; font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
+  background: #fffaf0; color: #6a5a3a; border: 1px solid #d9cdb0;
+  box-shadow: 0 3px 10px rgba(74, 58, 26, 0.12);
+  -webkit-tap-highlight-color: transparent;
+}
+.lang-switch .lang-opt { opacity: 0.5; transition: opacity 0.15s ease, color 0.15s ease; }
+.lang-switch .lang-opt.is-on { opacity: 1; color: #2c5a44; font-weight: 900; }
+.lang-switch > i { font-style: normal; opacity: 0.4; }
+.lang-switch:active { transform: scale(0.96); }
+.lang-switch--corner {
+  position: absolute; z-index: 5;
+  top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px;
+}
+.pill--lang { cursor: pointer; gap: 2px; font-family: inherit; font-weight: 800; color: #fff2d4; }
+.pill--lang .lang-opt { opacity: 0.55; color: #fff2d4; }
+.pill--lang .lang-opt.is-on { opacity: 1; color: #ffe08e; font-weight: 900; }
+.pill--lang > i { font-style: normal; opacity: 0.45; color: #fff2d4; }
+.pill--lang:active { transform: scale(0.95); }
+
+.lang-picker { display: flex; gap: 8px; margin: 4px 0 14px; }
+.lang-pick {
+  flex: 1 1 0; padding: 10px 8px; border-radius: 12px; cursor: pointer;
+  font-family: inherit; font-size: 12.5px; font-weight: 800;
+  background: #fbf3dd; color: #5a3f12; border: 1px solid rgba(150, 115, 45, 0.3);
+  -webkit-tap-highlight-color: transparent;
+}
+.lang-pick.is-on {
+  background: linear-gradient(180deg, #e6f5ea, #d4ead9);
+  border-color: #3f9a72; color: #235a47;
+  box-shadow: inset 0 0 0 1px rgba(63, 154, 114, 0.25);
+}
+.lang-pick:active { transform: scale(0.98); }

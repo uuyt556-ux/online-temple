@@ -1,8 +1,13 @@
 /* ============================================================
-   용궁사 — v3.9.0 새 기능 UI 문구 모음 (한국어 / 향후 EN 전환 대비)
-   새로 추가한 야외 공양단 · 사찰 공양간 · 공동 이벤트(합동 타종 ·
-   소원등 함께 띄우기 · 광장 공동 발원)의 모든 표시 문구를 한곳에 모아 두었다.
-   언어 전환을 붙일 때 STRINGS.en 을 같은 키로 채우고 setLocale('en') 을 부르면 된다.
+   용궁사 — v3.10.0 한국어(KO) · 영어(EN) 다국어 전환 모듈
+   - STRINGS.ko / STRINGS.en : v3.9.0 새 기능(야외 공양단 · 사찰 공양간 ·
+     광장 공동 발원 · 공동 이벤트)의 구조화 문구
+   - EN_PHRASES : 화면·토스트·프롬프트·모달에서 쓰는 한국어 원문 → English
+   - t(text, vars) : 한국어 원문을 현재 언어로 (문구에 {name} 자리표시자 지원)
+   - setLocale / toggleLocale / detectLocale : localStorage('onlineTemple.lang') 저장 ·
+     첫 방문 시 navigator.language 가 ko 로 시작하면 ko, 그 외는 en
+   - DOM 자동 번역(localizeDom / startDomLocalizer) : index.html 정적 문구와
+     JS 가 innerHTML 로 넣은 문구 중 사전에 있는 조각을 안전하게 번역한다.
    ============================================================ */
 
 export const STRINGS = {
@@ -90,22 +95,1036 @@ export const STRINGS = {
       altar: '야외 공양단',
       rest: '사찰 공양간'
     }
+  },
+
+  en: {
+    common: {
+      close: 'Close',
+      merit: 'Merit'
+    },
+    altar: {
+      name: 'Outdoor Offering Altar',
+      prompt: '🌿 Outdoor Offering Altar · Incense · Flowers · Tea',
+      eyebrow: 'Outdoor Offering Altar · Incense · Flowers · Tea',
+      title: '🌿 Outdoor Offering Altar',
+      lead: 'Light incense in the bronze censer, place flowers in the celadon vase, and offer a warm cup of tea on the cup stand. Each offering rises upon the altar in turn.',
+      items: {
+        incense: { ico: '🪔', label: 'Offer Incense', desc: 'Light three sticks of incense in the bronze censer', done: 'Fragrant smoke rises softly' },
+        flower: { ico: '🪷', label: 'Offer Flowers', desc: 'Place lotuses and chrysanthemums in the celadon vase', done: 'Lotuses and chrysanthemums bloom brightly in the vase' },
+        tea: { ico: '🍵', label: 'Offer Tea', desc: 'Place a warm cup of tea on the cup stand', done: 'Warm steam rises from the teacup' }
+      },
+      offerBtn: 'Offer · Merit +{n}',
+      offerBtnFirst: 'First offering today · Merit +{n}',
+      todayTitle: 'Offerings made today',
+      todayLine: 'Incense ×{incense} · Flowers ×{flower} · Tea ×{tea}',
+      note: 'Offerings are free of charge, and the first offering of each kind today earns bonus merit',
+      floorNote: 'Approach the altar to see the button that opens it'
+    },
+    rest: {
+      name: 'Temple Tea House',
+      prompt: '🍵 Temple Tea House · Lotus Tea · Temple Meal · Rest',
+      eyebrow: 'Temple Tea House · Tea Room · Rest Area',
+      title: '🍵 Temple Tea House',
+      lead: 'Sit in the warm tea room and share a cup of lotus-leaf tea, or rest your mind with a bowl of temple food. A fellow practitioner will gladly serve you.',
+      items: {
+        tea: { ico: '🍵', label: 'Drink Lotus-Leaf Tea', desc: 'A warm cup of tea with a gentle lotus-leaf fragrance', done: 'You share a cup of lotus-leaf tea — its fragrance reaches the heart' },
+        bowl: { ico: '🍚', label: 'Share a Temple Meal', desc: 'A bowl of food prepared with the temple\u2019s care', done: 'You share a bowl of temple food — with a grateful heart' },
+        rest: { ico: '🌿', label: 'Rest a While', desc: 'Sit on the wooden porch, settle your mind and hear a word of peace', done: 'You rest a while' }
+      },
+      actBtn: 'Share · Merit +{n}',
+      actBtnFirst: 'First visit today · Merit +{n}',
+      todayTitle: 'At the tea house today',
+      todayLine: 'Lotus tea ×{tea} · Meals ×{bowl} · Rests ×{rest}',
+      note: 'Everyone is welcome to rest here for free, and the first visit of each kind today earns bonus merit',
+      peace: [
+        'With one sip of tea, the mind grows still.',
+        'It is all right not to hurry. This breath is enough.',
+        'You worked hard today. Rest a while.',
+        'Empty the mind, and peace settles into its place.',
+        'Like warm tea, let your heart settle warmly too.'
+      ],
+      floorNote: 'Approach the tea house to see the button that opens it'
+    },
+    vow: {
+      name: 'Plaza Group Vow',
+      prompt: '🪷 Plaza Group Vow · Make a wish together',
+      eyebrow: 'Plaza Group Vow · Lotus Vow Stone',
+      title: '🪷 Plaza Group Vow',
+      lead: 'Place a wish upon the lotus vow stone in the front courtyard. The vows of everyone gathered now rise in gold above the plaza.',
+      presets: [
+        'May my family be healthy and at peace',
+        'May I live today with gratitude',
+        'May my wish come true',
+        'May the world be a little warmer'
+      ],
+      inputLabel: 'Your Vow',
+      inputPlaceholder: 'e.g. May my family be healthy and happy',
+      submit: 'Offer Vow · Merit +{n}',
+      submitFirst: 'First vow today · Merit +{n}',
+      participantsTitle: 'Vowing together right now',
+      participantsEmpty: 'You are vowing alone so far — when another visitor joins, group merit +25',
+      participantsLine: '{n} visitors vowing together',
+      note: 'When visitors gathered in the plaza make a vow together within the same 20 seconds, a group merit bonus is added'
+    },
+    joint: {
+      bellToast: '🔔 {nick} is ringing the great bell — ring it together',
+      bellJoint: '🔔 Group Bell! The sound of {n} people rings out as one · Group merit +{m}',
+      bellOwnToast: 'The great hillside bell rings deep — one sound is said to clear the 108 afflictions 🙏',
+      bellCountLine: '{n} visitors ringing together now',
+      wishToast: '🏮 {nick}\u2019s wish lantern rises',
+      wishJoint: '🏮 Wish lanterns rise together — {n} wishes light the night sky · Group merit +{m}',
+      wishOwn: '🏮 You set your heart in a lantern and sent it over the pond',
+      vowToast: '🪷 {nick}\u2019s vow echoes across the plaza',
+      vowJoint: '🪷 Group Vow! The wishes of {n} people gather in the plaza · Group merit +{m}'
+    },
+    travel: {
+      altar: 'Outdoor Offering Altar',
+      rest: 'Temple Tea House'
+    }
   }
 };
 
+/* ============================================================
+   한국어 원문 → English 문구 사전
+   · 키: 코드에서 쓰는 한국어 원문 그대로 (자리표시자는 {name} 형식)
+   · DOM 자동 번역도 이 사전을 조각(trimmed text node) 단위로 찾는다.
+   ============================================================ */
+export const EN_PHRASES = {
+  /* ── 브랜드 · 공통 ── */
+  '용궁사 — 소원이 이루어지는 절 (3D)': 'Yonggungsa — Temple of Wishes (3D)',
+  '용궁사': 'Yonggungsa',
+  '소원이 이루어지는 절': 'Temple of Wishes',
+  '소원이 이루어지는 절 · 법당을 여는 중': 'Temple of Wishes · Opening the hall',
+  '온라인 가상 사찰': 'Online Virtual Temple',
+  '제작': 'Created by',
+  '원철프로그램연구소': 'Woncheol Program Lab',
+  '나': 'Me',
+  '느긋한 구름': 'Easygoing Cloud',
+  '닫기': 'Close',
+  '취소': 'Cancel',
+  '공덕': 'Merit',
+  '오늘': 'Today',
+  '배': ' bows',
+  '원': 'KRW',
+  '3,000원': '₩3,000',
+  '1,000원': '₩1,000',
+  '🚶‍♂️': '🚶‍♂️',
+
+  /* ── 첫 화면 · 로그인/회원가입 ── */
+  '로그인': 'Sign In',
+  '회원가입': 'Sign Up',
+  '아이디': 'Username',
+  '비밀번호': 'Password',
+  '법명': 'Dharma Name',
+  '머리 위 말풍선에 표시됩니다': 'Shown in the bubble above your head',
+  '캐릭터 선택': 'Choose Character',
+  '동자승': 'Novice Monk',
+  '회색 승복 · 황금 가사': 'Gray robe · Golden sash',
+  '동녀승': 'Novice Nun',
+  '연옥색 법복 · 연분홍 가사': 'Celadon robe · Pink sash',
+  '입장하기': 'Enter',
+  '가입하고 입장하기': 'Sign Up & Enter',
+  '가입하고 입장하는 중…': 'Signing up…',
+  '입장하는 중…': 'Entering…',
+  '처음 오셨다면': 'First time here?',
+  '탭에서 법명을 정하고 입장하세요': 'tab to choose a dharma name and enter',
+  '아이디는 한글·영문·숫자로 2~32자 적어 주세요.': 'Username must be 2–32 letters or numbers.',
+  '아이디에는 공백을 넣을 수 없습니다.': 'Username cannot contain spaces.',
+  '비밀번호는 4자 이상으로 적어 주세요.': 'Password must be at least 4 characters.',
+  '법명(닉네임)을 적어 주세요. 예) 느긋한 구름': 'Please enter a dharma name. e.g. Easygoing Cloud',
+  '영문·한글·숫자·이메일 (2~32자)': 'Letters, numbers or email (2–32 chars)',
+  '4자 이상': '4 characters or more',
+  '예) 느긋한 구름': 'e.g. Easygoing Cloud',
+  '법명 추천': 'Suggest a dharma name',
+  '로그인 또는 회원가입': 'Sign in or sign up',
+  '용궁사 회원가입 · 로그인': 'Yonggungsa Sign Up · Sign In',
+  '로그아웃하고 다른 계정으로 입장': 'Sign out and enter with another account',
+  '로그아웃했습니다': 'Signed out',
+  '회원 탈퇴': 'Delete Account',
+  '회원 탈퇴를 마치지 못했습니다. 잠시 후 다시 시도해 주세요': 'Could not complete account deletion. Please try again shortly.',
+  '회원 탈퇴가 완료되었습니다': 'Your account has been deleted',
+  '탈퇴 처리 중…': 'Deleting…',
+  '로그인 정보가 없습니다. 다시 로그인해 주세요': 'No sign-in information found. Please sign in again.',
+  '정말 탈퇴하시겠어요?': 'Delete your account?',
+  '탈퇴할 계정': 'Account to delete',
+  '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.': 'Cannot connect to the server. Please try again shortly.',
+  '알 수 없는 오류가 났습니다. 다시 시도해 주세요.': 'An unknown error occurred. Please try again.',
+  '아이디는 한글·영문·숫자로 2~32자여야 합니다.': 'Username must be 2–32 letters or numbers.',
+  '비밀번호는 4자 이상이어야 합니다.': 'Password must be at least 4 characters.',
+  '법명(닉네임)을 1~12자로 적어 주세요.': 'Dharma name must be 1–12 characters.',
+  '이미 가입된 아이디입니다. 다른 아이디를 쓰거나 로그인해 주세요.': 'That username is taken. Use another or sign in.',
+  '가입되지 않은 아이디입니다. 회원가입 탭에서 새로 가입해 주세요.': 'No account with that username. Please sign up first.',
+  '비밀번호가 맞지 않습니다. 다시 확인해 주세요.': 'Incorrect password. Please check again.',
+  '로그인이 만료되었습니다. 다시 로그인해 주세요.': 'Your session has expired. Please sign in again.',
+  '요청을 이해하지 못했습니다. 다시 시도해 주세요.': 'The request could not be understood. Please try again.',
+  '요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.': 'Too many requests. Please try again shortly.',
+  '문제가 생겼습니다. 잠시 후 다시 시도해 주세요.': 'Something went wrong. Please try again shortly.',
+
+  /* ── 로딩 · 안내 ── */
+  '산사의 아침 공기를 준비하는 중': 'Preparing the morning air of the mountain temple',
+  '푸른 산과 기와지붕을 짓는 중': 'Raising green hills and tiled roofs',
+  '법당의 연등과 금동불상을 모시는 중': 'Placing lanterns and the gilded Buddha',
+  '캐릭터와 도반을 법당에 모시는 중': 'Welcoming your character and fellow practitioners',
+  '법당을 여는 중': 'Opening the hall',
+  '법당의 문이 열렸습니다': 'The hall doors are open',
+  '바로 입장합니다...': 'Entering right away…',
+  '그래픽을 다시 연결하는 중입니다...': 'Reconnecting graphics…',
+  '이 브라우저에서는 3D 그래픽(WebGL)을 열 수 없습니다. 삼성 인터넷 또는 크롬 최신 버전에서 다시 열어 주세요.': 'This browser cannot run 3D graphics (WebGL). Please open it in the latest Samsung Internet or Chrome.',
+  '이 브라우저에서는 3D 그래픽(WebGL)을 열 수 없습니다.': 'This browser cannot run 3D graphics (WebGL).',
+  '🕹 왼쪽 조이스틱으로 걷고 · 화면을 드래그하면 시점이 돌아갑니다': '🕹 Walk with the left joystick · drag the screen to turn the view',
+
+  /* ── HUD · 동작 버튼 ── */
+  '합장': 'Palms',
+  '절하기': 'Bow',
+  '멈추기': 'Stop',
+  '108염주': '108 Beads',
+  '연등달기': 'Lantern',
+  '수능촛불': 'Prayer Candle',
+  '불전 올리기': 'Offering',
+  '소리 끄기': 'Mute sound',
+  '소리 켜기': 'Unmute sound',
+  '내 프로필과 설정': 'My profile and settings',
+  '아바타 꾸미기': 'Customize Avatar',
+  '오늘의 법문': "Today's Dharma",
+  '염불 트랙 바꾸기': 'Change chant track',
+  '누적 공덕': 'Total merit',
+  '오늘의 절': "Today's bows",
+  '반야심경': 'Heart Sutra',
+  '산사 염불': 'Mountain Temple Chant',
+  '끄기': 'Off',
+  '이동 조이스틱': 'Movement joystick',
+  '캐릭터 행동': 'Character actions',
+  '3D 사찰 월드': '3D temple world',
+  '🙏 합장': '🙏 Palms',
+  '{n}배': '{n} bows',
+  '방석에 이마와 두 손을 대고 큰절을 올립니다 · 1배': 'Forehead and palms to the cushion — offering a full bow · 1',
+  '삼배를 올리는 중 — 1배 · 2배 · 3배': 'Offering three bows — 1 · 2 · 3',
+  '큰절을 멈추었습니다 — 언제든 다시 올릴 수 있어요': 'Bowing stopped — you can offer bows again anytime',
+  '오늘의 목표 {n}배를 채우셨습니다 🙏': 'You have reached today\'s goal of {n} bows 🙏',
+  '{n}배 · 마음이 한결 가벼워집니다': '{n} bows · your heart feels lighter',
+  '합장하셨습니다. 마음이 고요해집니다.': 'You have joined your palms. The mind grows still.',
+  '두 손을 모으니 마음도 모입니다.': 'Bringing two hands together gathers the mind too.',
+  '잠시 숨을 고르고 다시 나아가세요.': 'Take a breath and walk on with a lighter heart.',
+  '삼배를 올렸습니다. 한 배의 정성이 쌓였습니다.': 'Three bows offered. Each one adds to your sincerity.',
+  '몸을 낮추니 마음이 가벼워집니다.': 'Bowing low, the heart grows light.',
+  '부처님께 마음을 올렸습니다.': 'You have offered your heart to the Buddha.',
+
+  /* ── 구역 이동 (14곳) ── */
+  '구역 빠른 이동': 'Quick travel',
+  '구역 이동': 'Quick Travel',
+  '🧭 구역 이동': '🧭 Quick Travel',
+  '이동할 구역': 'Places to travel',
+  '제1대웅전': '1st Great Hall',
+  '제2대웅전': '2nd Great Hall',
+  '제3대웅전': '3rd Great Hall',
+  '공양품점': 'Offering Shop',
+  '아치 다리': 'Arch Bridge',
+  '제2대웅전': '2nd Great Hall',
+  '부처님 입상': 'Standing Buddha',
+  '행운의 소원 연못': 'Lucky Wish Pond',
+  '제3대웅전(산언덕)': '3rd Great Hall (Hillside)',
+  '산언덕 큰 범종각': 'Hillside Great Bell Pavilion',
+  '해돋이 전망 포토존': 'Sunrise View Photo Spot',
+  '소원 돌탑': 'Wish Stone Tower',
+  '12지신 광장': '12 Zodiac Plaza',
+  '치유의 공원': 'Healing Park',
+  '야외 공양단': 'Outdoor Offering Altar',
+  '사찰 공양간': 'Temple Tea House',
+  '제1대웅전 앞마당': '1st Great Hall Courtyard',
+  '전통 아치 다리': 'Traditional Arch Bridge',
+  '제2대웅전 와불상': '2nd Great Hall — Reclining Buddha',
+  '부처님 입상 광장': 'Standing Buddha Plaza',
+  '산언덕 제3대웅전': 'Hillside 3rd Great Hall',
+  '산언덕 큰 범종각': 'Hillside Great Bell Pavilion',
+  '제3대웅전 불단': '3rd Great Hall altar',
+  '제2대웅전 불단': '2nd Great Hall altar',
+  '불상 앞 제단': 'Altar before the Buddha',
+  '제1대웅전 불상 앞 제단': 'Altar before the 1st Great Hall Buddha',
+  '{name}으로 이동했습니다': 'Moved to {name}',
+
+  /* ── 해돋이 시네마틱 ── */
+  '龍宮 海日出 · 용궁 해돋이 전망 포토존': '龍宮 海日出 · Yonggungsa Sunrise Photo Spot',
+  '동해 바다와 용궁사 전경이 한눈에': 'The East Sea and Yonggungsa at a glance',
+  '잠시 숨을 고르며 오늘의 소원을 떠올려 보세요': 'Take a breath and bring today\'s wish to mind',
+
+  /* ── 설정·프로필 ── */
+  '내 프로필 · 설정': 'My Profile · Settings',
+  '용궁사에서의 나': 'Me at Yonggungsa',
+  '로그인 계정': 'Account',
+  '개인정보처리방침 보기': 'View Privacy Policy',
+  '캐릭터 성별': 'Character Gender',
+  '🎨 아바타 꾸미기': '🎨 Customize Avatar',
+  '법복 · 가사 · 모자 · 소품': 'Robe · Sash · Hat · Item',
+  '남자': 'Male',
+  '여자': 'Female',
+  '닉네임': 'Nickname',
+  '염불 소리': 'Chant',
+  '스님 염불 독송 · 약 1분 34초': 'Monastic chanting · about 1 min 34 sec',
+  '법당 염불·목탁·새소리 · 약 1분 29초': 'Temple chanting, moktak & birdsong · about 1 min 29 sec',
+  '산새 · 바람 · 물소리만': 'Birdsong, wind and water only',
+  '염불 음량': 'Chant Volume',
+  '닉네임 추천': 'Suggest a nickname',
+  '염불 트랙': 'Chant track',
+  '💰 불전함 열기': '💰 Open Offering Box',
+  '저장하고 닫기': 'Save & Close',
+  '캐릭터를 {gender}로 바꾸었습니다': 'Character changed to {gender}',
+  '소리를 켰습니다 · 바람 · 물소리 · 염불 화음': 'Sound on · wind · water · chant harmony',
+  '소리를 껐습니다': 'Sound off',
+  '염불을 끄고 산새·바람·계곡물소리만 들려드립니다': 'Chant off — only birdsong, wind and stream',
+  '염불 트랙 · {label}': 'Chant track · {label}',
+  '언어 · Language': 'Language',
+  '한국어': '한국어',
+  'English': 'English',
+
+  /* ── 소원 연등 시트 ── */
+  '소원 연등 · 1등 3,000원': 'Wish Lantern · ₩3,000 each',
+  '🏮 소원 연등 달기': '🏮 Hang a Wish Lantern',
+  '법당 천장에 달릴 연등 미리보기': 'Preview of the lantern to hang from the hall ceiling',
+  '이름을 적어 주세요': 'Enter a name',
+  '소원이 이 축원표에 적힙니다': 'Your wish will be written on this lantern tag',
+  '올릴 법당': 'Hall for Offering',
+  '어느 부처님 앞에 달까요?': 'Before which Buddha shall it be hung?',
+  '🛕 제1대웅전': '🛕 1st Great Hall',
+  '🏯 제2대웅전': '🏯 2nd Great Hall',
+  '⛩️ 제3대웅전': '⛩️ 3rd Great Hall',
+  '제1대웅전 천장': '1st Great Hall ceiling',
+  '제2대웅전 천장': '2nd Great Hall ceiling',
+  '제3대웅전 천장': '3rd Great Hall ceiling',
+  '연등 종류': 'Lantern Style',
+  '이름': 'Name',
+  '소원 · 축원': 'Wish · Blessing',
+  '소원 연등 달기 · 3,000원': 'Hang Wish Lantern · ₩3,000',
+  '웹에서는 실제 결제 없이 테스트로 체험할 수 있어요 · Google Play 앱에서는 인앱결제로 공양이 올라갑니다': 'On the web you can try this as a test without real payment · In the Google Play app, offerings are made through in-app purchase',
+  '내가 단 연등': 'My Lanterns',
+  '올릴 법당 선택': 'Choose Offering Hall',
+  '연등 종류 선택': 'Choose a lantern style',
+  '법당 천장에 달리는 소원 연등 1등 — 이름과 축원표': 'One wish lantern for the hall ceiling — with name and blessing tag',
+  '예) 이원철': 'e.g. Alex Kim',
+  '예) 예솔이와 예찬이가 건강하게 자라게 해주세요': 'e.g. Please help Yeseol and Yechan grow up healthy',
+  '{hall} 천장에 달릴 연등 미리보기': 'Preview of the lantern to hang from the {hall} ceiling',
+  '{hall} 천장': '{hall} ceiling',
+  '연등 내리기': 'Take down lantern',
+  '{name} 님의 {label} 상세 보기': '{name}\u2019s {label} — details',
+  '{short} 소원등': 'Lotus Wish Lantern',
+  '수능 촛불': 'Prayer Candle',
+  '아직 달아 둔 연등이 없습니다.': 'You have no lanterns yet.',
+  '이름과 소원을 적어 첫 연등을 달아 보세요.': 'Enter a name and wish to hang your first lantern.',
+  '"{name}" 님의 소원 연등을 내릴까요?': 'Take down {name}\u2019s wish lantern?',
+  '내리면 법당에서 사라집니다.': 'It will disappear from the hall.',
+  '연등을 내렸습니다': 'Lantern taken down',
+
+  /* ── 수능기원 촛불 시트 ── */
+  '수능 · 합격 기원 촛불 · 1개 3,000원': 'Exam · Success Prayer Candle · ₩3,000 each',
+  '🕯️ 수능기원 촛불 올리기': '🕯️ Light a Prayer Candle',
+  '법당 불단에 켜질 촛불 미리보기': 'Preview of the candle to be lit on the altar',
+  '수험생 이름을 적어 주세요': 'Enter the student\'s name',
+  '기원 문구가 금빛 명패에 적힙니다': 'Your prayer will be written on the golden plaque',
+  '어느 부처님 앞에 켤까요?': 'Before which Buddha shall it be lit?',
+  '수험생 · 기도 대상 이름': 'Student / Person in Prayer',
+  '합격 기원 문구': 'Prayer for Success',
+  '수능기원 촛불 올리기 · 3,000원': 'Light Prayer Candle · ₩3,000',
+  '제단에 올린 촛불': 'Candles on the Altar',
+  '수능기원 촛불': 'Prayer Candle',
+  '수능기원 촛불 1개': 'Prayer Candle',
+  '수능 촛불': 'Prayer Candle',
+  '예) 이예솔': 'e.g. Yeseol Lee',
+  '예) 2027학년도 수능에서 원하는 대학에 합격하게 해주세요': 'e.g. Please help me get into my dream university in the 2027 exam',
+  '{hall}에 켜질 촛불 미리보기': 'Preview of the candle to be lit at the {hall}',
+  '{hall}에 켜질 촛불 미리보기 ': 'Preview of the candle to be lit at the {hall} ',
+  '촛불 끄기': 'Put out candle',
+  '{name} 님의 기원 촛불 상세 보기': '{name}\u2019s prayer candle — details',
+  '제단이 아직 비어 있습니다.': 'The altar is still empty.',
+  '수험생 이름과 기원을 적어 촛불을 올려 보세요.': 'Enter a name and prayer to light a candle.',
+  '"{name}" 님의 기원 촛불을 끌까요?': 'Put out {name}\u2019s prayer candle?',
+  '끄면 제단에서 사라집니다.': 'It will disappear from the altar.',
+  '촛불을 끄고 제단을 정리했습니다': 'Candle put out and altar cleared',
+
+  /* ── 불전함(시주) ── */
+  '불전 · 시주 1,000원 ~ 700,000원': 'Offering · Donation ₩1,000 – ₩700,000',
+  '💰 불전함에 마음 올리기': '💰 Make an Offering',
+  '대웅전 · 제2대웅전 · 부처님 입상 앞 · 원목 불전함': 'Great Halls · Standing Buddha · wooden offering boxes',
+  '부처님께 올리는 불전': 'An offering to the Buddha',
+  '올리신 불전은 사찰 유지와 공양에 쓰입니다': 'Your offering helps maintain the temple and its offerings',
+  '불전 금액': 'Offering Amount',
+  '1,000원부터 700,000원까지 올리실 수 있습니다.': 'You can offer from ₩1,000 up to ₩700,000.',
+  'Google Play 앱에서는 아래 금액 버튼(1,000원~700,000원) 중에서 선택해 주세요.': 'In the Google Play app, please choose one of the amount buttons below (₩1,000–₩700,000).',
+  '시주자 이름': 'Donor Name',
+  '발원 (선택)': 'Wish (optional)',
+  '올릴 불전': 'Offering',
+  '공덕 +10 · 테스트 버전에서는 실제 결제가 없습니다': 'Merit +10 · No real payment in the test version',
+  '불전 올리기 · 1,000원': 'Make Offering · ₩1,000',
+  '내가 올린 불전': 'My Offerings',
+  '직접 입력 (1,000 이상)': 'Enter amount (1,000+)',
+  '예) 가족 모두 건강하고 소원이 이루어지길': 'e.g. May my family be healthy and all wishes come true',
+  '불전 금액 선택': 'Choose offering amount',
+  '금액 확인': 'Check amount',
+  '금액을 확인해 주세요': 'Please check the amount',
+  '{a}원부터 {b}원까지 올리실 수 있습니다': 'You can offer from ₩{a} to ₩{b}',
+  '공덕 +{n} · Google Play 인앱결제로 올립니다': 'Merit +{n} · Offered via Google Play in-app purchase',
+  '공덕 +{n} · 테스트 버전에서는 실제 결제가 없습니다': 'Merit +{n} · No real payment in the test version',
+  '아직 올린 불전이 없습니다.': 'No offerings yet.',
+  '정성을 담아 첫 불전을 올려 보세요.': 'Make your first offering with sincerity.',
+  '정성을 올렸습니다': 'Offered with sincerity',
+  '불전은 {n}원 이상 올리실 수 있어요': 'The minimum offering is ₩{n}',
+  '한 번에 {n}원까지 올리실 수 있어요': 'The maximum per offering is ₩{n}',
+  'Google Play 앱에서는 아래 금액 버튼 중에서 선택해 주세요': 'In the Google Play app, please choose one of the amount buttons below',
+  '불전 올리기 · {n}원': 'Make Offering · ₩{n}',
+  '불전': 'Offering',
+  '불전 1,000원': 'Offering ₩1,000',
+  '불전 2,000원': 'Offering ₩2,000',
+  '불전 3,000원': 'Offering ₩3,000',
+  '불전 5,000원': 'Offering ₩5,000',
+  '불전 10,000원': 'Offering ₩10,000',
+  '불전 30,000원': 'Offering ₩30,000',
+  '불전 50,000원': 'Offering ₩50,000',
+  '불전 100,000원': 'Offering ₩100,000',
+  '불전 500,000원': 'Offering ₩500,000',
+  '불전 700,000원': 'Offering ₩700,000',
+  '{name} 님의 불전 {amount}원을 부처님께 올렸습니다 💰': '{name}\u2019s offering of ₩{amount} is presented to the Buddha 💰',
+  '{name} 님의 불전 {amount}원을 부처님께 올렸습니다 💰 ': '{name}\u2019s offering of ₩{amount} is presented to the Buddha 💰 ',
+  '💰 +{n} 공덕': '💰 +{n} merit',
+  '{name} 님의 소원 연등이 {hall} 천장에 걸렸습니다 🏮': '{name}\u2019s wish lantern now hangs from the {hall} ceiling 🏮',
+  '{name} 님의 기원 촛불이 {hall}에 켜졌습니다 🕯️': '{name}\u2019s prayer candle is lit at the {hall} 🕯️',
+  '🏮 +100 공덕': '🏮 +100 merit',
+  '🕯️ +100 공덕': '🕯️ +100 merit',
+  '💰 불전함 열기': '💰 Open Offering Box',
+
+  /* ── 결제 확인 · Google Play ── */
+  '결제 확인': 'Confirm Payment',
+  '소원 연등 달기': 'Hang a Wish Lantern',
+  '불전 올리기': 'Offering',
+  '불전 · 시주': 'Offering · Donation',
+  '{n}원 · 불전함에 올림': '₩{n} · placed in the offering box',
+  '수능기원 촛불 올리기': 'Light a Prayer Candle',
+  '수능 · 합격 기원 촛불': 'Exam · Success Prayer Candle',
+  '1등 · 이름과 소원 축원표 포함': '1 lantern · includes name & wish tag',
+  '1등 · 이름과 소원 축원표 포함 · {hall} 천장 점등': '1 lantern · name & wish tag included · lit on the {hall} ceiling',
+  '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.': 'This is currently a <b>web test version</b>, so no real payment is taken. In the Google Play app you can use <b>in-app purchase</b> for ₩3,000 each.',
+  '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 불전함에 올리실 수 있어요.': 'This is currently a <b>web test version</b>, so no real payment is taken. In the Google Play app you can make an offering to the box through <b>in-app purchase</b>.',
+  '법명과 캐릭터는 언제든 <b>내 정보 · 설정</b>에서 바꿀 수 있어요': 'You can change your dharma name and character anytime in <b>My Profile · Settings</b>',
+  '처음 오셨다면 <b>회원가입</b> 탭에서 법명을 정하고 입장하세요': 'First time here? Open the <b>Sign Up</b> tab to choose a dharma name and enter',
+  '🏮 제2대웅전 천장 · 소원 연등 달기 (3,000원)': '🏮 2nd Great Hall ceiling · Hang a Wish Lantern (₩3,000)',
+  '💰 불전함 · 불전 올리기 (1,000원 ~ 700,000원)': '💰 Offering Box · Make an Offering (₩1,000 – ₩700,000)',
+  '1개 · 이름과 기원 명패 포함 · {hall} 점화': '1 candle · name & prayer plaque included · lit at the {hall}',
+  '결제 예정 금액': 'Amount to Pay',
+  '테스트로 달기': 'Hang (Test)',
+  '테스트로 올리기': 'Offer (Test)',
+  '테스트로 점화': 'Light (Test)',
+  '결제를 취소했습니다': 'Payment cancelled',
+  '지금 환경에서는 스토어 결제를 열 수 없습니다. 플레이스토어에서 설치한 앱에서 이용해 주세요': 'The store payment cannot be opened here. Please use the app installed from Google Play.',
+  '등록되지 않은 상품입니다': 'This product is not registered',
+  '결제를 마치지 못했습니다. 잠시 후 다시 시도해 주세요': 'Payment could not be completed. Please try again shortly.',
+  'Google Play 결제창을 여는 중…': 'Opening the Google Play payment window…',
+  'Google Play 인앱결제로 결제됩니다 · 결제가 확인되면 바로 공양이 올라갑니다': 'Paid via Google Play in-app purchase · your offering is placed as soon as payment is confirmed',
+  '금액 버튼에서 선택': 'Choose an amount button',
+  'Google Play 인앱결제로 올립니다': 'Offered via Google Play in-app purchase',
+  'Google Play 인앱결제': 'Google Play in-app purchase',
+  '테스트 버전': 'test version',
+  '테스트 버전에서는 실제 결제가 없습니다': 'No real payment in the test version',
+  '{name} 님의 소원 연등을 확인했습니다 🏮': '{name}\u2019s wish lantern is confirmed 🏮',
+  '{name} 님의 기원 촛불을 확인했습니다 🕯️': '{name}\u2019s prayer candle is confirmed 🕯️',
+
+  /* ── 아바타 꾸미기 ── */
+  '아바타 꾸미기 · 공덕으로 해금': 'Customize Avatar · Unlock with Merit',
+  '🎨 나의 아바타 꾸미기': '🎨 Customize My Avatar',
+  '내 공덕': 'My Merit',
+  '참배 · 절 · 108염주로 모은 공덕으로 새 꾸밈을 열 수 있어요': 'Use merit earned from visiting, bowing and 108 beads to unlock new looks',
+  '꾸미기 부위': 'Customize part',
+  '선택하면 3D 캐릭터에 바로 반영되고, 함께 수행하는 참배객에게도 그대로 보입니다': 'Your choice applies to your 3D character right away and is visible to fellow visitors',
+  '꾸미기 완료': 'Done',
+  '착용 중': 'Equipped',
+  '보유': 'Owned',
+  '🔒 공덕 {n}': '🔒 Merit {n}',
+  '공덕이 {n} 부족해요 — 참배·절·108염주로 공덕을 모아 보세요': 'You need {n} more merit — earn merit by visiting, bowing and 108 beads',
+  '🎨 {name} 해금': '🎨 {name} unlocked',
+  '🎨 {name} 공덕 {cost}으로 열었어요!': '🎨 {name} unlocked with {cost} merit!',
+  '🎨 {name} 착용': '🎨 {name} equipped',
+  '법복 색': 'Robe Color',
+  '가사 · 띠': 'Sash · Belt',
+  '머리 · 모자': 'Hair · Hat',
+  '염주 · 소품': 'Beads · Item',
+  '기본 법복': 'Basic Robe',
+  '동자승 회색 · 동녀승 연옥색': 'Gray for monks · Celadon for nuns',
+  '남색 법복': 'Navy Robe',
+  '단정한 쪽빛 승복': 'Neat indigo robe',
+  '연분홍 법복': 'Pink Robe',
+  '봄꽃 같은 연분홍': 'Pink like spring blossoms',
+  '쑥색 법복': 'Mugwort Robe',
+  '산사의 쑥빛': 'Mugwort green of the mountain temple',
+  '황토색 법복': 'Ochre Robe',
+  '따뜻한 황토빛': 'Warm ochre',
+  '흰색 법복': 'White Robe',
+  '맑고 정갈한 백의': 'Pure, neat white',
+  '기본 가사': 'Basic Sash',
+  '동자승 황금 · 동녀승 연분홍': 'Gold for monks · Pink for nuns',
+  '홍색 가사': 'Red Sash',
+  '가사(袈裟)의 붉은빛': 'The red of a kasaya',
+  '청자색 가사': 'Celadon Sash',
+  '고요한 청자빛': 'Serene celadon',
+  '비취색 가사': 'Jade Sash',
+  '옥처럼 맑은 비취': 'Clear jade green',
+  '보라색 가사': 'Violet Sash',
+  '단정한 보랏빛': 'Neat violet',
+  '맨머리': 'Bare Head',
+  '단정한 동자승 머리': 'Neat novice haircut',
+  '스님 삿갓': 'Monk\u2019s Hat',
+  '대나무로 엮은 넓은 삿갓': 'Wide woven bamboo hat',
+  '연꽃 머리장식': 'Lotus Hairpiece',
+  '머리 위에 핀 작은 연꽃': 'A small lotus blooming on your head',
+  '염주 머리띠': 'Bead Headband',
+  '둥근 염주를 두른 띠': 'A band of round prayer beads',
+  '기본': 'None',
+  '소품 없이 단정하게': 'Neat, with no item',
+  '손목 108염주': 'Wrist 108 Beads',
+  '손목에 두른 원목 염주': 'Wooden prayer beads on the wrist',
+  '작은 연꽃등': 'Small Lotus Lamp',
+  '손에 든 은은한 연꽃등': 'A softly glowing lotus lamp in hand',
+  '목탁': 'Moktak',
+  '손에 든 나무 목탁': 'A wooden moktak in hand',
+
+  /* ── 공양품점 ── */
+  '공양품점 · 법물점': 'Offering Shop · Temple Goods',
+  '🏮 공양품점': '🏮 Offering Shop',
+  '🏮 공양품점 · 법물점': '🏮 Offering Shop · Temple Goods',
+  '올릴 법당 선택': 'Choose Offering Hall',
+  '어느 부처님 앞에 올릴까요?': 'Which Buddha shall receive it?',
+  '천장 연등 · 불상 앞 제단': 'Ceiling lanterns · altar before the Buddha',
+  '와불상 천장 · 불단 촛불': 'Reclining Buddha ceiling · altar candles',
+  '산언덕 법당 천장 · 불단': 'Hillside hall ceiling · altar',
+  '{hall} 부처님 앞에 올라갑니다': 'Offered before the Buddha of the {hall}',
+  '소원 연등': 'Wish Lantern',
+  '연등 달기': 'Hang Lantern',
+  '촛불 올리기': 'Light Candle',
+  '불전함에 마음을 올려요 · 1,000원 ~ 700,000원': 'Offer from the heart · ₩1,000 – ₩700,000',
+  '불전함 열기': 'Open Offering Box',
+  '법복 · 가사 · 모자 · 염주/소품 — 공덕으로 해금': 'Robe · Sash · Hat · Beads/Item — unlock with merit',
+  '내가 올린 공양': 'My Offerings',
+  '🏮 연등 {n}': '🏮 Lanterns {n}',
+  '🕯️ 촛불 {n}': '🕯️ Candles {n}',
+  '연등': 'wish lantern',
+  '촛불': 'prayer candle',
+  '법당 천장에 달리는 소원 연등 1등 — 이름과 축원표': 'One wish lantern for the hall ceiling — with name and blessing tag',
+  '부처님 앞 제단에 켜지는 수능·합격 기원 촛불 1개': 'One exam & success prayer candle for the Buddha\u2019s altar',
+
+  /* ── 12지신 · 점괴 ── */
+  '12지신 광장 · 수호신': '12 Zodiac Plaza · Guardian',
+  '12지신 광장 · 중앙 제단': '12 Zodiac Plaza · Central Altar',
+  '수호신': 'Guardian',
+  '🔯 십이지신 제단': '🔯 Twelve Zodiac Altar',
+  '오늘의 12지신 순례': 'Today\'s 12 Zodiac Pilgrimage',
+  '순례 완성 ✨': 'Pilgrimage complete ✨',
+  '✓ 참배': '✓ Honored',
+  '· 미참배': '· Not yet',
+  '아직 오늘의 점괴를 뽑지 않았습니다 — 아래 버튼을 눌러 오늘의 수호신을 만나 보세요.': 'You have not drawn today\'s fortune yet — press the button below to meet today\'s guardian.',
+  '오늘의 점괴 다시 보기': 'View today\'s fortune again',
+  '오늘의 수호신 점괴 뽑기 · 공덕 +{n}': 'Draw today\'s guardian fortune · Merit +{n}',
+  '오늘의 수호신 점괴': 'Today\'s Guardian Fortune',
+  '오늘의 덕담 · 운세': 'Today\'s Blessing · Fortune',
+  '오늘 참배 완료': '✓ Honored Today',
+  '✓ 오늘 참배 완료': '✓ Honored Today',
+  '🙏 소원 빌기(참배) · 공덕 +{n}': '🙏 Make a Wish (Honor) · Merit +{n}',
+  '🔯 광장 제단 · 순례 현황과 오늘의 점괴': '🔯 Plaza Altar · Pilgrimage & Today\'s Fortune',
+  '오늘의 점괴는 날짜에 따라 정해집니다 · 하루 한 번 공덕을 받을 수 있어요': 'Today\'s fortune is set by the date · Merit can be earned once a day',
+  '참배는 띠별로 하루 한 번 공덕 +{n} · 12지신을 모두 참배하면 보너스': 'Honoring each sign once a day gives Merit +{n} · Honor all 12 for a bonus',
+  '석상 앞에서 참배하면 띠별 스탬프가 찍히고 공덕 +{n}을 받습니다. 12개를 모두 채우면 보너스 공덕 +{m}.': 'Honoring a statue earns a sign stamp and Merit +{n}. Complete all 12 for a bonus Merit +{m}.',
+  '{hanja} {label} 자세히': '{hanja} {label} details',
+  '{hanja} {label} 수호신': '{hanja} {label} Guardian',
+  '{hanja} {label} · {branch}': '{hanja} {label} · {branch}',
+  '오늘은 {hanja} {label} 수호신께 이미 참배를 올렸습니다 🙏': 'You have already honored the {hanja} {label} Guardian today 🙏',
+  '12지신 순례 완성! 모든 수호신께 참배를 올렸습니다 — 공덕 +{bonus} 보너스 🐲': '12 Zodiac pilgrimage complete! You have honored every guardian — Merit +{bonus} bonus 🐲',
+  '{hanja} {label} 수호신께 소원을 빌었습니다 — 오늘의 순례 {count}/{total} (공덕 +{n})': 'You made a wish to the {hanja} {label} Guardian — today\'s pilgrimage {count}/{total} (Merit +{n})',
+  '오늘의 수호신은 {hanja} {label} — {msg}': 'Today\'s guardian is {hanja} {label} — {msg}',
+  '{emoji} {hanja} {label} 수호신': '{emoji} {hanja} {label} Guardian',
+  '{hanja} {label} 수호신 · 오늘의 덕담 보기': '{hanja} {label} Guardian · Today\'s blessing',
+  '🔮 +{n} 공덕': '🔮 +{n} merit',
+  '🙏 +{n} 공덕': '🙏 +{n} merit',
+  '🙏 +{n} (+{bonus}) 공덕': '🙏 +{n} (+{bonus}) merit',
+  '🔯 12지신 제단 · 순례 현황 · 오늘의 점괴': '🔯 12 Zodiac Altar · Pilgrimage & Today\'s Fortune',
+  '쥐띠': 'Rat', '소띠': 'Ox', '호랑이띠': 'Tiger', '토끼띠': 'Rabbit', '용띠': 'Dragon', '뱀띠': 'Snake',
+  '말띠': 'Horse', '양띠': 'Sheep', '원숭이띠': 'Monkey', '닭띠': 'Rooster', '개띠': 'Dog', '돼지띠': 'Pig',
+
+  /* ── 치유의 공원 · 천왕문 ── */
+  '치유의 공원 · 천왕문': 'Healing Park · Temple Gate',
+  '🛕 천왕문 · 사천왕과 치유의 공원': '🛕 Heavenly Kings Gate & Healing Park',
+  '천왕문 · 사천왕과 치유의 공원': 'Heavenly Kings Gate & Healing Park',
+  '🛕 천왕문 · 사천왕 안내도 보기': '🛕 Heavenly Kings Gate · Guide Map',
+  '🌿 치유의 공원 — 만남의 공간': '🌿 Healing Park — Place of Meeting',
+  '완료 ✓': 'Done ✓',
+  '전 — 공덕 +30': 'Not yet — Merit +30',
+  '뽑음 ✓': 'Drawn ✓',
+  '전 — 공덕 +20': 'Not yet — Merit +20',
+  '{n}송이': '{n}',
+  '오늘의 대불 참배': 'Today\'s Great Buddha Visit',
+  '치유 한마디': 'Healing Word',
+  '띄운 소원 연꽃': 'Wish Lotuses Released',
+  '사천왕은 동방 지국천왕 · 남방 증장천왕 · 서방 광목천왕 · 북방 다문천왕입니다': 'The Four Heavenly Kings are Dhrtarastra of the East, Virudhaka of the South, Virupaksa of the West and Vaisravana of the North',
+  '대불 참배': 'Great Buddha Visit',
+  '소원 연꽃': 'Wish Lotus',
+  '🙏 대불 참배 +{n} 공덕': '🙏 Great Buddha Visit +{n} merit',
+  '🙏 {line} (오늘의 대불 참배 공덕 +{n})': '🙏 {line} (first Great Buddha visit today: Merit +{n})',
+  '🙏 {line}': '🙏 {line}',
+  '🪷 소원 연꽃 +{n} 공덕': '🪷 Wish Lotus +{n} merit',
+  '🪷 {line} (공덕 +{n})': '🪷 {line} (Merit +{n})',
+  '🍃 +{n} 공덕': '🍃 +{n} merit',
+  '🍃 {word} (오늘의 치유 한마디 · 공덕 +{n})': '🍃 {word} (first healing word today · Merit +{n})',
+  '🍃 {word}': '🍃 {word}',
+  '🙏 대불 참배 · 치유 기도 (공덕 +30)': '🙏 Great Buddha · Healing Prayer (Merit +30)',
+  '🪷 소원 연꽃 띄우기 (공덕 +15)': '🪷 Release a Wish Lotus (Merit +15)',
+  '🍃 인연의 쉼터 · 오늘의 치유 한마디 뽑기 (공덕 +20)': '🍃 Shelter of Connection · Draw Today\'s Healing Word (Merit +20)',
+  '🙏 연꽃 연못 위 대불님이 굽어보십니다 — 참배석에서 치유 기도를 올려 보세요': '🙏 The Great Buddha gazes over the lotus pond — offer a healing prayer from the prayer seat',
+  '제1대웅전 옆 네 번째 다리를 건너면 <b>천왕문</b>입니다. 좌우에 사천왕 네 분이 두 기씩 마주 보고 서서 치유의 공원을 지킵니다. 그 사이 <b>넓은 통로(4.1m)</b>로 걸어 들어가세요.': 'Cross the fourth bridge beside the 1st Great Hall to reach the <b>Heavenly Kings Gate</b>. Four guardian kings stand in pairs on either side, protecting the Healing Park. Walk through the <b>wide passage (4.1 m)</b> between them.',
+  '정중앙 연꽃 연못의 <b>대불</b>께 참배하고, 연못에 <b>소원 연꽃</b>을 띄우고, <b>인연의 쉼터</b>에서 오늘의 치유 한마디를 뽑아 보세요. 연못 둘레 산책로에서는 실시간 참배객과 마주칠 수 있습니다.': 'Pay respects to the <b>Great Buddha</b> at the central lotus pond, release a <b>wish lotus</b> on the water, and draw today\'s healing word at the <b>Shelter of Connection</b>. Along the pond path you may meet fellow visitors in real time.',
+  '오늘의 대불 참배 <b>{worship}</b> · 치유 한마디 <b>{word}</b> · 띄운 소원 연꽃 <b>{lotus}</b>': 'Great Buddha today <b>{worship}</b> · Healing word <b>{word}</b> · Wish lotuses <b>{lotus}</b>',
+  '{dir}을 지키는 수호신 · 지물: {item} — {desc}': 'Guardian of the {dir} · Symbol: {item} — {desc}',
+
+  /* ── v3.9.0 야외 공양단 · 사찰 공양간 · 광장 공동 발원 ── */
+  '오늘 {n}번': 'Today ×{n}',
+  '{ico} {label} +{n} 공덕': '{ico} {label} +{n} merit',
+  '{ico} {done} (공덕 +{n})': '{ico} {done} (Merit +{n})',
+  '🌿 {peace} +{n} 공덕': '🌿 {peace} +{n} merit',
+  '🌿 {peace} (공덕 +{n})': '🌿 {peace} (Merit +{n})',
+  '발원 문구를 한 줄 적어 주세요': 'Please write your vow in one line',
+  '참배객': 'Visitor',
+  '🪷 발원 올리기 +{n} 공덕': '🪷 Offer Vow +{n} merit',
+  '🪷 “{text}” — 발원이 광장에 울려 퍼집니다 (공덕 +{n})': '🪷 “{text}” — your vow echoes across the plaza (Merit +{n})',
+  '🏮 소원등 +{n} 공덕': '🏮 Wish Lantern +{n} merit',
+  '✨ 공동 공덕 +{n}': '✨ Group merit +{n}',
+  '함께': 'Together',
+  '공동 발원 — 마음이 모였습니다': 'Group vow — hearts gathered as one',
+  '소원이 이루어지기를': 'May your wish come true',
+  '{nick}님의 소원등': '{nick}\u2019s wish lantern',
+  '🏮 소원등 띄우기 · 연못 위로 소원을 띄워요 (공덕 +15)': '🏮 Float a Wish Lantern · send a wish over the pond (Merit +15)',
+  '🌿 야외 공양단': '🌿 Outdoor Offering Altar',
+  '🍵 사찰 공양간': '🍵 Temple Tea House',
+  '🪷 광장 공동 발원': '🪷 Plaza Group Vow',
+  '야외 공양단 · 향 · 꽃 · 차': 'Outdoor Offering Altar · Incense · Flowers · Tea',
+  '사찰 공양간 · 다실 · 쉼터': 'Temple Tea House · Tea Room · Rest',
+  '광장 공동 발원 · 연꽃 발원석': 'Plaza Group Vow · Lotus Vow Stone',
+
+  /* ── 108 염주 ── */
+  '108 염주': '108 Beads',
+  '한 알씩, 마음을 모읍니다': 'One bead at a time, gathering the mind',
+  '첫 번째 바퀴': '1st Round',
+  '{ord} 번째 바퀴': '{ord} Round',
+  '{n}번째 바퀴': 'Round {n}',
+  '진동 켜짐': 'Vibration On',
+  '진동 꺼짐': 'Vibration Off',
+  '소리 켜짐': 'Sound On',
+  '소리 꺼짐': 'Sound Off',
+  '쓸어 넘기거나 눌러 한 알씩 굴려 보세요': 'Swipe or tap to roll one bead at a time',
+  '오늘 돈 바퀴': 'Rounds Today',
+  '최고 기록': 'Best Record',
+  '완주 표창': 'Completions',
+  '처음부터 다시 돌리기': 'Start Over',
+  '108염주 완주': '108 Beads Complete',
+  '한 바퀴 더': 'One More Round',
+  '108염주 — 쓸어 넘기거나 눌러 한 알씩 굴립니다': '108 Beads — swipe or tap to roll one bead at a time',
+  '염주 재질': 'Bead material',
+  '염주 소리 켜짐/꺼짐': 'Bead sound on/off',
+  '염주를 처음 자리로 되돌렸습니다': 'Beads returned to the start',
+  '첫 알을 돌렸습니다': 'You rolled the first bead',
+  '{n}알 — 마음이 한결 고요해집니다': '{n} beads — the mind grows calmer',
+  '📿 108염주 완주!': '📿 108 Beads complete!',
+  '원목': 'Wood', '흑단': 'Ebony', '비취': 'Jade', '호박': 'Amber', '백단향': 'Sandal', '자수정': 'Amethyst',
+  '{name} 염주': '{name} beads',
+  '삼나무 · 대추나무': 'Cedar · Jujube wood',
+  '검은 나무 + 금빛 매듭': 'Black wood with golden knot',
+  '청옥 · 맑은 에메랄드': 'Jade · clear emerald',
+  '금빛 보석 · 반투명': 'Golden gem · translucent',
+  '상아빛 · 은은한 결': 'Ivory tone · soft grain',
+  '보랏빛 보석': 'Violet gem',
+  '첫': '1st', '두': '2nd', '세': '3rd', '네': '4th', '다섯': '5th', '여섯': '6th', '일곱': '7th', '여덟': '8th', '아홉': '9th', '열': '10th',
+  '한 모금 차에 마음이 고요해집니다.': 'With one sip of tea, the mind grows still.',
+  '서두르지 않아도 괜찮습니다. 지금 이 숨이면 충분합니다.': 'It is all right not to hurry. This breath is enough.',
+  '오늘 하루도 애쓰셨습니다. 잠시 쉬어 가세요.': 'You worked hard today. Rest a while.',
+  '마음을 비우면 그 자리에 평안이 스며듭니다.': 'Empty the mind, and peace settles into its place.',
+  '따뜻한 차처럼, 마음도 따뜻하게 식혀 보세요.': 'Like warm tea, let your heart settle warmly too.',
+
+  /* ── 오늘의 법문 ── */
+  '오늘의 법문 ·': 'Today\'s Dharma ·',
+  '마음에 닿는 한 줄': 'A Line That Touches the Heart',
+  '다른 법문 보기': 'Another Passage',
+  '마음에 새겼습니다': 'I will keep this in heart',
+  '법문': 'Dharma passages',
+  '편 · 매일 자정에 새 법문이 도착합니다': ' passages · A new passage arrives every midnight',
+
+  /* ── 소원 연등/촛불 상세 말풍선 ── */
+  '{label} · {date} 점등 · {hall} 천장': '{label} · lit {date} · {hall} ceiling',
+  '{name} 님의 소원': '{name}\u2019s wish',
+  '{hall}의 기본 연등': 'Default lantern in the {hall}',
+  '은은한 등불': 'Softly glowing lamp',
+  '은은히 빛나는 기본 연등입니다. 소원을 담은 연등을 직접 달아 보세요.': 'A softly glowing temple lantern. Hang one with your own wish.',
+  '수능 · 합격 기원 촛불 · {date} 점화 · {hall}': 'Exam & Success Prayer Candle · lit {date} · {hall}',
+  '{name} 님의 기원': '{name}\u2019s prayer',
+  '부처님 앞 기본 등불': 'Default lamp before the Buddha',
+  '환한 등불': 'Bright lamp',
+  '부처님 앞을 환히 밝히는 기본 등불입니다.': 'A simple lamp lighting the Buddha\u2019s altar.',
+  '🏯 {hall}에서 내 {kind} 보기 →': '🏯 View my {kind} in the {hall} →',
+  '{hall}에서 내 {kind}을 확인합니다': 'Viewing your {kind} at the {hall}',
+  '범종이 깊이 울립니다 — 일체중생이 고통을 여의기를 🙏': 'The temple bell rings deep — may all beings be free from suffering 🙏',
+
+  /* ── 이벤트 스팟 ── */
+  '🔔 큰 범종 +30 공덕': '🔔 Great Bell +30 merit',
+  '🪙 +20 공덕': '🪙 +20 merit',
+  '🪨 +{n} 공덕': '🪨 +{n} merit',
+  '소원 돌탑이 {n}층으로 완성되었습니다 — 소원이 정성껏 쌓였습니다 🙏 (공덕 +50)': 'The wish stone tower is complete at {n} tiers — your wishes are stacked with care 🙏 (Merit +50)',
+  '새 돌탑의 첫 돌을 올렸습니다 — 돌 하나에 소원 하나 🙏': 'You placed the first stone of a new tower — one stone, one wish 🙏',
+  '{n}층 돌을 올렸습니다 — 소원 {n}번째 (공덕 +10)': 'You placed stone {n} — wish number {n} (Merit +10)',
+  '(오늘의 전경 감상 공덕 +30)': ' (first view today: Merit +30)',
+  '🌅 +30 공덕': '🌅 +30 merit',
+  '🌅 {line}': '🌅 {line}',
+  '🪙 {msg}': '🪙 {msg}',
+  '🧘 기도의 자리 · 큰절 올리기 (절하기)': '🧘 Prayer Seat · Offer a Full Bow',
+  '🙏 기도의 자리 · 큰절 올리기 (절하기)': '🙏 Prayer Seat · Offer a Full Bow',
+  '💎 불전함 · 불전 올리기 (1,000원 ~ 700,000원)': '💰 Offering Box · Make an Offering (₩1,000 – ₩700,000)',
+  '🕯️ 부처님 앞 제단 · 수능기원 촛불 올리기 (3,000원)': '🕯️ Altar before the Buddha · Light a Prayer Candle (₩3,000)',
+  '🏮 법당 천장 · 소원 연등 달기 (3,000원)': '🏮 Hall ceiling · Hang a Wish Lantern (₩3,000)',
+  '🕯️ 제3대웅전 불단 · 수능기원 촛불 올리기 (3,000원)': '🕯️ 3rd Great Hall altar · Light a Prayer Candle (₩3,000)',
+  '🏮 제3대웅전 천장 · 소원 연등 달기 (3,000원)': '🏮 3rd Great Hall ceiling · Hang a Wish Lantern (₩3,000)',
+  '🏮 공양품점 · 소원 연등 · 수능 촛불 · 불전 올리기': '🏮 Offering Shop · Wish Lantern · Prayer Candle · Offering',
+  '🌅 용궁 해돋이 전망 포토존 · 전경 감상': '🌅 Sunrise View Photo Spot · Enjoy the View',
+  '🪨 완성된 소원 돌탑 · 새 탑 쌓기': '🪨 Completed Wish Stone Tower · Build a New Tower',
+  '🪨 소원 돌탑 · 돌 하나 올리기 ({n}/{max}층)': '🪨 Wish Stone Tower · Place a Stone ({n}/{max})',
+  '🔔 산언덕 큰 범종 울리기 (타종)': '🔔 Ring the Hillside Great Bell',
+  '🪙 행운의 소원 연못 · 동전 던지기 (공덕 +20)': '🪙 Lucky Wish Pond · Toss a Coin (Merit +20)',
+  '🔔 범종 울리기': '🔔 Ring the Temple Bell',
+  '🔔 {nick}님이 큰 범종을 울립니다 — 함께 타종해 보세요': '🔔 {nick} is ringing the great bell — ring it together',
+  '🏮 {nick}님의 소원등이 떠오릅니다': '🏮 {nick}\u2019s wish lantern rises',
+  '🪷 {nick}님의 발원이 광장에 울려 퍼집니다': '🪷 {nick}\u2019s vow echoes across the plaza',
+
+  /* ── 실시간 참배객 · 채팅 ── */
+  '실시간 채팅 열기': 'Open live chat',
+  '실시간 채팅': 'Live chat',
+  '채팅 닫기': 'Close chat',
+  '덕담을 나눠 보세요 (80자)': 'Share a kind word (80 chars)',
+  '보내기': 'Send',
+  '혼자 수행 중': 'Practicing alone',
+  '함께 {n}명': '{n} here together',
+  '{nick}님이 법당에 들어왔어요': '{nick} entered the hall',
+  '조금 천천히 보내 주세요 🙂': 'Please slow down a little 🙂',
+  '1초에 한 번만 보낼 수 있어요': 'You can send once per second',
+  '{nick}님과 마주쳤어요': 'You met {nick}',
+  '인사해 보세요': 'Say hello',
+  '{nick}님에게 덕담을 건네 보세요': 'Share a kind word with {nick}',
+  '{name} 도반님이 곁에 있어요': 'Fellow practitioner {name} is nearby',
+  '말 걸어 보세요': 'Say hello',
+  '{name} 도반': 'Fellow practitioner {name}',
+  '도반': 'Fellow practitioner',
+  '공양품점 안내 도반': 'Offering Shop Guide',
+  '공양간 도반': 'Tea House Attendant',
+  '푸른 솔잎': 'Blue Pine Needle', '느린 발걸음': 'Slow Steps', '연꽃마음': 'Lotus Heart', '고요한 물결': 'Still Ripple',
+  '맑은 하늘': 'Clear Sky', '은은한 향': 'Faint Incense', '달빛소리': 'Moonlight Sound', '새벽이슬': 'Dawn Dew',
+  '한낮햇살': 'Midday Sun', '조용한 바람': 'Quiet Wind', '산그늘': 'Mountain Shade', '연잎바람': 'Lotus Leaf Breeze',
+  '산새소리': 'Mountain Birdsong', '솔바람': 'Pine Breeze', '맑은 연못': 'Clear Pond', '해질녘': 'Dusk Light',
+  '연꽃바람': 'Lotus Breeze', '바다마음': 'Ocean Heart', '노을빛': 'Sunset Glow', '등대지기': 'Lighthouse Keeper',
+  '동해바람': 'East Sea Wind',
+  '오전 {h}:{m}': '{h}:{m} AM',
+  '오후 {h}:{m}': '{h}:{m} PM',
+  '{nick}님이 {kind}을 했습니다': '{nick} {kind}',
+  '어서 오세요, 오늘 마음이 참 고르시네요.': 'Welcome — your mind is so serene today.',
+  '부처님의 가피가 함께하시길 바랍니다.': 'May the Buddha\u2019s blessing be with you.',
+  '한 걸음 오시니 마음도 한결 가볍겠습니다.': 'One step in, and the heart feels lighter.',
+  '오늘 하루도 평안하기를 기원합니다.': 'Wishing you a peaceful day today.',
+  '소원은 마음속에 오래 두어야 이루어집니다.': 'A wish kept long in the heart comes true.',
+  '천천히 쉬어 가셔도 괜찮습니다.': 'It is all right to rest a while.',
+  '마음을 내려놓으면 길이 보입니다.': 'Set down the mind, and the path appears.',
+  '예솔이와 예찬이처럼 밝은 웃음이 머무시길.': 'May bright laughter, like Yeseol\u2019s and Yechan\u2019s, stay with you.',
+  '연등 하나에 마음 하나, 참 좋은 인연입니다.': 'One lantern, one heart — what a lovely connection.',
+  '바람 소리도 오늘은 인사를 건네네요.': 'Even the wind seems to greet you today.',
+  '지금 이 자리에서 숨을 한 번 고르게 쉬어 보세요.': 'Take one even breath, right here, right now.',
+  '좋은 인연은 이렇게 마주치는 데서 시작됩니다.': 'Good connections begin with a meeting like this.',
+  '그 마음 새겨두겠습니다. 참 좋은 말씀이에요.': 'I will keep that in mind. What kind words.',
+  '네, 그리 되기를 부처님께 빌어 드리지요.': 'Yes, let me pray to the Buddha that it may be so.',
+  '함께 기도하는 마음이 모이면 더 크게 닿습니다.': 'When hearts pray together, the prayer reaches farther.',
+  '고맙습니다. 오늘도 편안한 하루 되세요.': 'Thank you. Have a peaceful day today too.',
+  '마음에 새기고 오래 나누시면 좋겠습니다.': 'May you keep it in your heart and share it far.',
+  '이 자리에서 잠시 마음을 가다듬어 보셔요.': 'Take a moment to settle your mind right here.',
+
+  /* ── 공통 안내/오류 ── */
+  '연등에 적을 이름을 먼저 적어 주세요': 'Please enter a name for the lantern first',
+  '소원을 한 줄 적어 주세요': 'Please write your wish in one line',
+  '수험생(기도 대상) 이름을 적어 주세요': 'Please enter the student\u2019s (or person\u2019s) name',
+  '합격 기원 문구를 적어 주세요': 'Please write a prayer for success',
+  '팔자 좋은': 'Lucky',
+  '예) 가족 모두 건강하고 행복하길': 'e.g. May my family be healthy and happy',
+  '예) 가족 모두 건강하고 소원이 이루어지길': 'e.g. May my family be healthy and all wishes come true',
+  '이름': 'Name',
+  '불전 올리기 (1,000원 ~ 700,000원)': 'Make an Offering (₩1,000 – ₩700,000)',
+  '닫기': 'Close',
+  '기본': 'None'
+};
+
+/* v3.9.0 구조화 문구의 영어판은 STRINGS.en 을 t() 로 읽어도 찾을 수 있게 보조 */
+const STRUCT_ALIAS = {};
+
 let locale = 'ko';
 
-/** 이 언어의 문구 묶음 (기본 ko) */
+export const LANG_KEY = 'onlineTemple.lang';
+export const LOCALE_EVENT = 'temple:locale';
+
+/** 첫 방문: 저장값(localStorage) → 없으면 navigator.language 가 ko 로 시작하면 ko, 그 외는 en */
+export function detectLocale() {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === 'ko' || saved === 'en') return saved;
+  } catch (e) { /* 저장소 접근 불가 */ }
+  let nav = '';
+  try {
+    nav = (typeof navigator !== 'undefined' && (navigator.language || (navigator.languages && navigator.languages[0]))) || 'ko';
+  } catch (e) { nav = 'ko'; }
+  return /^ko(\b|-|_)/i.test(String(nav)) ? 'ko' : 'en';
+}
+
+locale = detectLocale();
+if (typeof document !== 'undefined') {
+  try { document.documentElement.lang = locale; } catch (e) { /* 무시 */ }
+}
+
+/** 현재 언어의 구조화 문구 묶음 (기본 ko) */
 export function T() {
   return STRINGS[locale] || STRINGS.ko;
 }
-export function setLocale(next) {
-  if (STRINGS[next]) locale = next;
-  return locale;
-}
 export function getLocale() { return locale; }
+export function isEn() { return locale === 'en'; }
+/** 언어별 문자열 선택 */
+export function loc(ko, en) { return locale === 'en' ? en : ko; }
 
 /** '{name}' 자리표시자 치환 */
 export function fmt(str, vars) {
   return String(str == null ? '' : str).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m));
 }
+
+/** 한국어 원문을 현재 언어로 번역 (없으면 원문 유지) */
+export function t(str, vars) {
+  let out = str;
+  if (locale === 'en' && str != null) {
+    const key = String(str);
+    if (Object.prototype.hasOwnProperty.call(EN_PHRASES, key)) out = EN_PHRASES[key];
+    else out = translatePattern(key) ?? key;
+  }
+  return vars ? fmt(out, vars) : out;
+}
+
+/* 숫자·형식이 섞인 문장용 규칙 (DOM 자동 번역에서도 사용) */
+const EN_RULES = [
+  [/^([\d,]+)원$/, '₩$1'],
+  [/^오늘 ([\d,]+)번$/, 'Today ×$1'],
+  [/^([\d,]+)배$/, '$1 bows'],
+  [/^\+([\d,]+) 공덕$/, '+$1 merit'],
+  [/^공덕 \+([\d,]+)$/, 'Merit +$1'],
+  [/^([\d,]+)알 — 마음이 한결 고요해집니다$/, '$1 beads — the mind grows calmer']
+];
+function translatePattern(s) {
+  for (const [re, rep] of EN_RULES) { if (re.test(s)) return s.replace(re, rep); }
+  return null;
+}
+
+/** 언어 바꾸기 (localStorage 저장 · <html lang> · DOM 재번역 · temple:locale 이벤트) */
+export function setLocale(next) {
+  if (next !== 'ko' && next !== 'en') return locale;
+  const changed = next !== locale;
+  locale = next;
+  try { localStorage.setItem(LANG_KEY, locale); } catch (e) { /* 무시 */ }
+  try { document.documentElement.lang = locale; } catch (e) { /* 무시 */ }
+  if (typeof document !== 'undefined') applyLocaleToDom();
+  if (changed && typeof window !== 'undefined') {
+    try { window.dispatchEvent(new CustomEvent(LOCALE_EVENT, { detail: { locale: locale } })); } catch (e) { /* 무시 */ }
+  }
+  return locale;
+}
+export function toggleLocale() {
+  return setLocale(locale === 'en' ? 'ko' : 'en');
+}
+
+/* ============================================================
+   DOM 자동 번역 — 사전에 있는 한국어 텍스트/속성/HTML 만 바꾸고
+   언어를 되돌리면 원래 한국어로 복원한다.
+   ============================================================ */
+const TEXT_STORE = new WeakMap();   // Text node -> { orig, out }
+const ATTR_STORE = new WeakMap();   // Element -> Map(attr -> { orig, out })
+const HTML_STORE = new WeakMap();   // Element[data-i18n-html] -> { orig, out }
+const DOM_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+let observer = null;
+
+export const HTML_EN = {
+  authNoteLogin: 'First time here? Open the <b>Sign Up</b> tab to choose a dharma name and enter',
+  authNoteRegister: 'You can change your dharma name and character anytime in <b>My Profile · Settings</b>',
+  settingsNote1: '<b>Great Hall cushions</b> — 64 in the 1st Great Hall and 40 in the 2nd Great Hall. Near an empty cushion, press <b>Bow</b> to sit there and offer three full bows.',
+  settingsNote2: 'Across the arch bridge you will find the <b>2nd Great Hall with the Reclining Buddha</b> and the <b>towering golden Standing Buddha</b>. Fellow practitioners practicing with you now: <b id="devoteeCount">20</b>.',
+  audioCredit: 'Chant audio — “Yeombul-sori 1” Kim Yong-bae (CC BY 4.0) · “Mountain_Naebyeonsan Silsangsa_Chant, Moktak, Birds and Cicadas” Jeonju Information & Culture Industry Agency (Korea Open Government License Type 1) · Source: Korea Copyright Commission Free Use',
+  shopLead: 'Offerings for the Buddha are prepared here. Whatever you choose goes straight before the Buddha of <b>the Great Hall you select</b>.',
+  payNotice: 'This is currently a <b>web test version</b>, so no real payment is taken. In the Google Play app you can use <b>in-app purchase</b> for ₩3,000 each.',
+  payNoticeDonate: 'This is currently a <b>web test version</b>, so no real payment is taken. In the Google Play app you can make an offering to the box through <b>in-app purchase</b>.',
+  deleteNotice: 'Your account details (username, dharma name, gender) and sign-in session will be <b>deleted immediately</b> and cannot be recovered. Lantern, candle and offering records saved on this device will also be erased.',
+  quoteCount: 'Dharma passages <b id="quoteTotal">24</b> · A new passage arrives every midnight',
+  settingsNoteSave: 'Save & Close'
+};
+
+function hasKo(s) { return /[\uac00-\ud7a3]/.test(s || ''); }
+
+function translateCore(core) {
+  if (Object.prototype.hasOwnProperty.call(EN_PHRASES, core)) return EN_PHRASES[core];
+  return translatePattern(core);
+}
+function translateRaw(raw) {
+  if (!hasKo(raw)) return null;
+  const m = String(raw).match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!m) return null;
+  const out = translateCore(m[2]);
+  if (out == null) return null;
+  return m[1] + out + m[3];
+}
+
+function applyTextNode(node) {
+  if (locale !== 'en' || !node || node.nodeType !== 3) return;
+  const cur = node.nodeValue;
+  if (!hasKo(cur)) return;
+  let st = TEXT_STORE.get(node);
+  if (!st || st.orig !== cur) {
+    const out = translateRaw(cur);
+    if (out == null) return;
+    st = { orig: cur, out: out };
+    TEXT_STORE.set(node, st);
+  }
+  if (node.nodeValue !== st.out) node.nodeValue = st.out;
+}
+function restoreTextNode(node) {
+  const st = TEXT_STORE.get(node);
+  if (st && node.nodeValue === st.out) node.nodeValue = st.orig;
+}
+
+function applyAttr(el, name) {
+  if (locale !== 'en' || !el || el.nodeType !== 1) return;
+  const cur = el.getAttribute(name);
+  if (!hasKo(cur)) return;
+  let map = ATTR_STORE.get(el);
+  if (!map) { map = new Map(); ATTR_STORE.set(el, map); }
+  let st = map.get(name);
+  if (!st || st.orig !== cur) {
+    const out = translateRaw(cur);
+    if (out == null) return;
+    st = { orig: cur, out: out };
+    map.set(name, st);
+  }
+  if (el.getAttribute(name) !== st.out) el.setAttribute(name, st.out);
+}
+function restoreAttr(el, name) {
+  const map = ATTR_STORE.get(el);
+  if (!map) return;
+  const st = map.get(name);
+  if (st && el.getAttribute(name) === st.out) el.setAttribute(name, st.orig);
+}
+
+function applyHtmlEl(el) {
+  if (locale !== 'en' || !el || el.nodeType !== 1) return;
+  const key = el.getAttribute('data-i18n-html');
+  const en = HTML_EN[key];
+  if (!en) return;
+  const cur = el.innerHTML;
+  let st = HTML_STORE.get(el);
+  if (!st || (cur !== st.out && cur !== st.orig)) {
+    st = { orig: cur, out: en };
+    HTML_STORE.set(el, st);
+  }
+  if (el.innerHTML !== st.out) el.innerHTML = st.out;
+}
+function restoreHtmlEl(el) {
+  const st = HTML_STORE.get(el);
+  if (st && el.innerHTML === st.out) el.innerHTML = st.orig;
+}
+
+function walkRoot(root, fnText, fnEl) {
+  if (!root) return;
+  if (root.nodeType === 3) { fnText(root); return; }
+  if (root.nodeType !== 1 && root.nodeType !== 9) return;
+  const stack = [root];
+  while (stack.length) {
+    const node = stack.pop();
+    if (node.nodeType === 1) {
+      fnEl(node);
+      if (node.getAttribute && node.getAttribute('data-i18n-html')) continue; // 내부는 통째로 처리
+      for (let i = node.childNodes.length - 1; i >= 0; i--) {
+        const c = node.childNodes[i];
+        if (c.nodeType === 1) stack.push(c);
+        else if (c.nodeType === 3) fnText(c);
+      }
+    } else if (node.nodeType === 9) {
+      for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i]);
+    }
+  }
+}
+
+function applyTree(root) {
+  walkRoot(root, applyTextNode, (el) => {
+    if (el.getAttribute && el.getAttribute('data-i18n-html')) applyHtmlEl(el);
+    for (const a of DOM_ATTRS) applyAttr(el, a);
+  });
+}
+function restoreTree(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { restoreTextNode(root); return; }
+  if (root.nodeType !== 1 && root.nodeType !== 9) return;
+  const all = root.nodeType === 9 ? root.documentElement : root;
+  const walker = document.createTreeWalker(all, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n = walker.currentNode;
+  while (n) {
+    if (n.nodeType === 3) restoreTextNode(n);
+    else {
+      if (n.getAttribute && n.getAttribute('data-i18n-html')) restoreHtmlEl(n);
+      for (const a of DOM_ATTRS) restoreAttr(n, a);
+    }
+    n = walker.nextNode();
+  }
+}
+
+function applyLocaleToDom() {
+  if (typeof document === 'undefined') return;
+  try {
+    document.title = locale === 'en' ? 'Yonggungsa — Temple of Wishes (3D)' : '용궁사 — 소원이 이루어지는 절 (3D)';
+  } catch (e) { /* 무시 */ }
+  const root = document.body || document.documentElement;
+  if (!root) return;
+  if (locale === 'en') {
+    applyTree(root);
+    startObserver();
+  } else {
+    stopObserver();
+    restoreTree(root);
+  }
+}
+
+function onMutations(muts) {
+  if (locale !== 'en') return;
+  for (const m of muts) {
+    if (m.type === 'characterData') applyTextNode(m.target);
+    else if (m.type === 'attributes') applyAttr(m.target, m.attributeName);
+    else if (m.type === 'childList') {
+      for (const n of m.addedNodes) {
+        if (n.nodeType === 3) applyTextNode(n);
+        else if (n.nodeType === 1) applyTree(n);
+      }
+    }
+  }
+}
+function startObserver() {
+  if (observer || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+  observer = new MutationObserver(onMutations);
+  observer.observe(document.documentElement, {
+    subtree: true, childList: true, characterData: true, attributes: true,
+    attributeFilter: DOM_ATTRS.concat(['data-i18n-html'])
+  });
+}
+function stopObserver() {
+  if (observer) { try { observer.disconnect(); } catch (e) { /* 무시 */ } observer = null; }
+}
+
+/** 앱 시작 시 한 번 부르면 정적 HTML 번역 + 이후 동적 DOM 자동 번역 시작 */
+export function startDomLocalizer() {
+  if (typeof document === 'undefined') return;
+  const go = () => applyLocaleToDom();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
+  else go();
+}
+
+/* 하위 호환 export (기존 game.js import 이름 유지) */
+export { applyLocaleToDom as localizeDom, STRUCT_ALIAS };

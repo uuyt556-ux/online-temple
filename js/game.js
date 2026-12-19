@@ -5,20 +5,22 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import {
-  LANTERN_TYPES, TYPE_ORDER, QUOTES, MALA_HEARTS, HAPJANG_MSGS, BOW_MSGS,
-  BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
-  NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
-  ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
-} from './data.js?v=3.9.0';
+  LANTERN_TYPES, TYPE_ORDER, QUOTES, QUOTES_EN, MALA_HEARTS, MALA_HEARTS_EN, HAPJANG_MSGS, HAPJANG_MSGS_EN, BOW_MSGS, BOW_MSGS_EN,
+  BADGE_LABEL, WEIGHT_MESSAGES, WEIGHT_MESSAGES_EN, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
+  NICKNAME_PRESETS, NICKNAME_PRESETS_EN, GENDER_LABEL, GENDER_LABEL_EN, DEVOTEE_NAMES, DEVOTEE_GREETINGS, DEVOTEE_GREETINGS_EN,
+  POND_LUCK, POND_LUCK_EN, PHOTO_LINES, PHOTO_LINES_EN,
+  ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
+  HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
+} from './data.js?v=3.10.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.9.0';
-import { Sfx } from './audio.js?v=3.9.0';
-import { createMonk } from './avatar.js?v=3.9.0';
+} from './store.js?v=3.10.0';
+import { Sfx } from './audio.js?v=3.10.0';
+import { createMonk } from './avatar.js?v=3.10.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.9.0';
-import { createDevotees } from './devotees.js?v=3.9.0';
+} from './deco.js?v=3.10.0';
+import { createDevotees } from './devotees.js?v=3.10.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -26,27 +28,37 @@ import {
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT
-} from './world.js?v=3.9.0';
-import { T as tr, fmt as tfmt } from './strings.js?v=3.9.0';
-import { createLive } from './live.js?v=3.9.0';
+} from './world.js?v=3.10.0';
+import {
+  T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
+  startDomLocalizer, LOCALE_EVENT
+} from './strings.js?v=3.10.0';
+import { createLive } from './live.js?v=3.10.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.9.0';
+} from './mala.js?v=3.10.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.9.0';
+} from './auth.js?v=3.10.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 const state = store.state;
 state.avatar = normalizeAvatar(state.avatar);
-const num = (n) => Number(n || 0).toLocaleString('ko-KR');
+const num = (n) => Number(n || 0).toLocaleString(isEn() ? 'en-US' : 'ko-KR');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const pickLoc = (koArr, enArr) => pick(isEn() && enArr ? enArr : koArr);
+const zSigns = () => (isEn() ? ZODIAC_SIGNS_EN : ZODIAC_SIGNS);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const vibrate = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 무시 */ } };
-const hallName = (h) => (h === 3 ? '제3대웅전' : h === 2 ? '제2대웅전' : '제1대웅전');
-const hallSpotName = (h) => (h === 3 ? '제3대웅전 불단' : h === 2 ? '제2대웅전 불단' : '불상 앞 제단');
+const hallName = (h) => t(h === 3 ? '제3대웅전' : h === 2 ? '제2대웅전' : '제1대웅전');
+const hallSpotName = (h) => t(h === 3 ? '제3대웅전 불단' : h === 2 ? '제2대웅전 불단' : '불상 앞 제단');
+/** 지금 언어의 날짜 표기 (KO: 12월 17일 · EN: Dec 17) */
+const dateLoc = (d = new Date()) => {
+  if (!isEn()) return fmtDateKo(d);
+  try { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return `${d.getMonth() + 1}/${d.getDate()}`; }
+};
 
 /* ───────────── 전역 상태 ───────────── */
 const ERRS = [];
@@ -216,6 +228,12 @@ const __temple = {
   },
   wishLantern: () => wishLanternByUser(),
   openVow: () => openVowModal(),
+  /* v3.10.0 — KO/EN 언어 전환 (검증 · 디버그용) */
+  locale: {
+    get: () => getLocale(),
+    set: (l) => applyLocale(l),
+    toggle: () => applyLocale(getLocale() === 'en' ? 'ko' : 'en')
+  },
   frame: 0
 };
 window.__temple = __temple;
@@ -334,7 +352,7 @@ function travelTo(key) {
     setTimeout(() => {
       if (fade) fade.classList.remove('is-on');
       travelBusy = false;
-      toast(`${s.name}으로 이동했습니다`, 1600);
+      toast(t('{name}으로 이동했습니다', { name: t(s.name) }), 1600);
     }, 130);
   }, 190);
   try { Sfx.uiClick(); } catch (e) { /* 무시 */ }
@@ -384,7 +402,7 @@ function goViewOffering(hall, kind, id) {
     setTimeout(() => {
       if (fade) fade.classList.remove('is-on');
       viewBusy = false;
-      toast(`${hallName(h)}에서 내 ${kind === 'candle' ? '촛불' : '연등'}을 확인합니다`, 2200);
+      toast(t('{hall}에서 내 {kind}을 확인합니다', { hall: hallName(h), kind: t(kind === 'candle' ? '촛불' : '연등') }), 2200);
     }, 130);
   }, 190);
   try { Sfx.uiClick(); } catch (e) { /* 무시 */ }
@@ -407,14 +425,14 @@ function paintSoundBtn() {
   const btn = $('#btnSound');
   if (!btn) return;
   btn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
-  btn.setAttribute('aria-label', state.sound ? '소리 끄기' : '소리 켜기');
+  btn.setAttribute('aria-label', state.sound ? t('소리 끄기') : t('소리 켜기'));
   const ic = $('#soundIcon'); if (ic) ic.textContent = state.sound ? '🔊' : '🔇';
 }
 
 /* ───────────── 프로필 · 염불 HUD ───────────── */
 function paintProfile() {
   const g = state.profile.gender === 'female' ? 'female' : 'male';
-  const nick = state.profile.nickname || '느긋한 구름';
+  const nick = t(state.profile.nickname || '느긋한 구름');
   const pn = $('#profileName'); if (pn) pn.textContent = nick;
   const pa = $('#profileAvatar'); if (pa) pa.textContent = g === 'female' ? '👩' : '🧑';
   const bn = $('#bubbleName'); if (bn) bn.textContent = nick;
@@ -434,8 +452,8 @@ function paintAccount() {
 }
 
 function paintChant() {
-  const t = CHANT_TRACKS[state.chant.track] || CHANT_TRACKS.banya;
-  const nameEl = $('#chantName'); if (nameEl) nameEl.textContent = t.label;
+  const tObj = CHANT_TRACKS[state.chant.track] || CHANT_TRACKS.banya;
+  const nameEl = $('#chantName'); if (nameEl) nameEl.textContent = isEn() ? (tObj.labelEn || tObj.label) : tObj.label;
   const ico = $('#chantIco'); if (ico) ico.textContent = state.chant.track === 'off' ? '🔇' : '🎵';
   const pill = $('#btnChant'); if (pill) pill.dataset.track = state.chant.track;
   document.querySelectorAll('#chantPicker .chant-opt').forEach((b) => {
@@ -493,8 +511,8 @@ function doHapjang() {
     Sfx.hapjang();
     vibrate(12);
     updateHud();
-    showFloater('🙏 합장', { small: true });
-    toast(pick(HAPJANG_MSGS), 1900);
+    showFloater(t('🙏 합장'), { small: true });
+    toast(pickLoc(HAPJANG_MSGS, HAPJANG_MSGS_EN), 1900);
   });
   if (ok) resetInput();
 }
@@ -505,7 +523,7 @@ function setBowButton(active) {
   btn.classList.toggle('is-stop', !!active);
   const label = btn.querySelector('.act-label');
   const ico = btn.querySelector('.act-ico');
-  if (label) label.textContent = active ? '멈추기' : '절하기';
+  if (label) label.textContent = active ? t('멈추기') : t('절하기');
   if (ico) ico.textContent = active ? '✋' : '🙇';
 }
 
@@ -525,7 +543,7 @@ function stopBow() {
   setBowButton(false);
   releaseBowSeat();
   Sfx.woodblock(0.18);
-  toast('큰절을 멈추었습니다 — 언제든 다시 올릴 수 있어요');
+  toast(t('큰절을 멈추었습니다 — 언제든 다시 올릴 수 있어요'));
   return true;
 }
 
@@ -579,14 +597,14 @@ function doBow() {
     updateHud();
     Sfx.bowStep(k);
     vibrate(30);
-    showFloater(k + '배', { dy: 2.0 });
-    if (k === 1) toast(onCushion ? '방석에 이마와 두 손을 대고 큰절을 올립니다 · 1배' : '삼배를 올리는 중 — 1배 · 2배 · 3배', 1700);
+    showFloater(t('{n}배', { n: k }), { dy: 2.0 });
+    if (k === 1) toast(onCushion ? t('방석에 이마와 두 손을 대고 큰절을 올립니다 · 1배') : t('삼배를 올리는 중 — 1배 · 2배 · 3배'), 1700);
   }, () => {
     setBowButton(false);
     releaseBowSeat();
-    let msg = pick(BOW_MSGS);
-    if (before < state.goal && state.bows >= state.goal) msg = `오늘의 목표 ${num(state.goal)}배를 채우셨습니다 🙏`;
-    else if (state.bows % 21 === 0) msg = `${num(state.bows)}배 · 마음이 한결 가벼워집니다`;
+    let msg = pickLoc(BOW_MSGS, BOW_MSGS_EN);
+    if (before < state.goal && state.bows >= state.goal) msg = t('오늘의 목표 {n}배를 채우셨습니다 🙏', { n: num(state.goal) });
+    else if (state.bows % 21 === 0) msg = t('{n}배 · 마음이 한결 가벼워집니다', { n: num(state.bows) });
     toast(msg, 2400);
   });
   if (ok) {
@@ -609,7 +627,7 @@ function showWishPop({ ico, type, name, wish, go }) {
   if (goBtn) {
     if (wishPopGo) {
       goBtn.hidden = false;
-      goBtn.textContent = `🏯 ${hallName(wishPopGo.hall)}에서 내 ${wishPopGo.kind === 'candle' ? '촛불' : '연등'} 보기 →`;
+      goBtn.textContent = t('🏯 {hall}에서 내 {kind} 보기 →', { hall: hallName(wishPopGo.hall), kind: t(wishPopGo.kind === 'candle' ? '촛불' : '연등') });
     } else {
       goBtn.hidden = true;
       goBtn.textContent = '';
@@ -631,18 +649,18 @@ function showLanternDetail(id) {
   const rec = world && world.lanterns.get(id);
   const item = state.lanterns.find((l) => l.id === id);
   if (item) {
-    const t = LANTERN_TYPES[item.color] || LANTERN_TYPES.pink;
+    const lt = LANTERN_TYPES[item.color] || LANTERN_TYPES.pink;
     const h = item.hall === 2 ? 2 : (item.hall === 3 ? 3 : 1);
     showWishPop({
       ico: '🏮',
-      type: `${t.label} · ${fmtDate(item.ts)} 점등 · ${hallName(h)} 천장`,
-      name: `${item.name} 님의 소원`,
+      type: t('{label} · {date} 점등 · {hall} 천장', { label: lanternLabel(lt, getLocale()), date: fmtDate(item.ts), hall: hallName(h) }),
+      name: t('{name} 님의 소원', { name: item.name }),
       wish: `“${item.wish}”`,
       go: { hall: h, kind: 'lantern', id: item.id }
     });
     Sfx.chime(0.07);
   } else if (rec) {
-    showWishPop({ ico: '🏮', type: `${hallName(rec.hall)}의 기본 연등`, name: '은은한 등불', wish: WEIGHT_MESSAGES.defaultLantern });
+    showWishPop({ ico: '🏮', type: t('{hall}의 기본 연등', { hall: hallName(rec.hall) }), name: t('은은한 등불'), wish: t(WEIGHT_MESSAGES.defaultLantern) });
   }
 }
 
@@ -653,14 +671,14 @@ function showCandleDetail(id) {
     const h = item.hall === 2 ? 2 : (item.hall === 3 ? 3 : 1);
     showWishPop({
       ico: '🕯️',
-      type: `수능 · 합격 기원 촛불 · ${fmtDate(item.ts)} 점화 · ${hallSpotName(h)}`,
-      name: `${item.name} 님의 기원`,
+      type: t('수능 · 합격 기원 촛불 · {date} 점화 · {hall}', { date: fmtDate(item.ts), hall: hallSpotName(h) }),
+      name: t('{name} 님의 기원', { name: item.name }),
       wish: `“${item.wish}”`,
       go: { hall: h, kind: 'candle', id: item.id }
     });
     Sfx.chime(0.07);
   } else if (world && world.candles.get(id)) {
-    showWishPop({ ico: '🕯️', type: '부처님 앞 기본 등불', name: '환한 등불', wish: WEIGHT_MESSAGES.defaultCandle });
+    showWishPop({ ico: '🕯️', type: t('부처님 앞 기본 등불'), name: t('환한 등불'), wish: t(WEIGHT_MESSAGES.defaultCandle) });
   }
 }
 
@@ -673,7 +691,7 @@ function ringBellByUser() {
   Sfx.bell(0.34);
   vibrate([20, 30, 20]);
   showFloater('🔔', { dy: 2.4 });
-  toast(WEIGHT_MESSAGES.bell, 2800);
+  toast(t(WEIGHT_MESSAGES.bell), 2800);
 }
 
 /* ───────────── 산언덕 큰 범종 타종 (v3.4.0) ───────────── */
@@ -686,7 +704,7 @@ function ringBigBellByUser() {
   Sfx.bigBell(0.5);          // 전용 fx 버스 · 깊고 은은한 큰 범종
   vibrate([30, 40, 30, 50, 70]);
   addMerit(30); save(); updateHud();
-  showFloater('🔔 큰 범종 +30 공덕', { dy: 2.8 });
+  showFloater(t('🔔 큰 범종 +30 공덕'), { dy: 2.8 });
   // v3.9.0 — 합동 타종: 실시간 방에 알리고, 20초 안에 2명 이상이 함께 치면 공동 공덕 보너스
   if (live && live.emitEvent) live.emitEvent('bell', { x: BELL3.x, z: BELL3.z });
   toast(tr().joint.bellOwnToast, 3000);
@@ -702,8 +720,8 @@ function throwCoinByUser() {
   vibrate(15);
   state.coins = (state.coins || 0) + 1;
   addMerit(20); save(); updateHud();
-  const msg = pick(POND_LUCK);
-  setTimeout(() => { toast(`🪙 ${msg}`, 3200); showFloater('🪙 +20 공덕', { small: true, dy: 1.6 }); }, 700);
+  const msg = pickLoc(POND_LUCK, POND_LUCK_EN);
+  setTimeout(() => { toast(t('🪙 {msg}', { msg }), 3200); showFloater(t('🪙 +20 공덕'), { small: true, dy: 1.6 }); }, 700);
 }
 
 /* ───────────── 이벤트 스팟 ② 소원 돌탑 — 돌 하나 올리기 ───────────── */
@@ -720,15 +738,15 @@ function stackStoneByUser() {
   vibrate(18);
   const bonus = n === STONE_TOWER.max ? 40 : 0;
   addMerit(10 + bonus); save(); updateHud();
-  showFloater(`🪨 +${10 + bonus} 공덕`, { small: true, dy: 1.5 });
+  showFloater(t('🪨 +{n} 공덕', { n: 10 + bonus }), { small: true, dy: 1.5 });
   if (n === STONE_TOWER.max) {
     complete = true;
     Sfx.bowl(0.12, 523.25, true);
-    toast(`소원 돌탑이 ${n}층으로 완성되었습니다 — 소원이 정성껏 쌓였습니다 🙏 (공덕 +50)`, 3200);
+    toast(t('소원 돌탑이 {n}층으로 완성되었습니다 — 소원이 정성껏 쌓였습니다 🙏 (공덕 +50)', { n }), 3200);
   } else if (n === 1) {
-    toast('새 돌탑의 첫 돌을 올렸습니다 — 돌 하나에 소원 하나 🙏', 2200);
+    toast(t('새 돌탑의 첫 돌을 올렸습니다 — 돌 하나에 소원 하나 🙏'), 2200);
   } else {
-    toast(`${n}층 돌을 올렸습니다 — 소원 ${n}번째 (공덕 +10)`, 1800);
+    toast(t('{n}층 돌을 올렸습니다 — 소원 {n}번째 (공덕 +10)', { n }), 1800);
   }
   return complete;
 }
@@ -740,8 +758,8 @@ function enjoyPhotoSpot() {
   const first = state.photoDay !== today;
   if (first) { state.photoDay = today; addMerit(30); save(); updateHud(); }
   setTimeout(() => {
-    toast(`🌅 ${pick(PHOTO_LINES)}${first ? ' (오늘의 전경 감상 공덕 +30)' : ''}`, 3400);
-    if (first) showFloater('🌅 +30 공덕', { small: true, dy: 1.6 });
+    toast(t('🌅 {line}', { line: pickLoc(PHOTO_LINES, PHOTO_LINES_EN) }) + (first ? t('(오늘의 전경 감상 공덕 +30)') : ''), 3400);
+    if (first) showFloater(t('🌅 +30 공덕'), { small: true, dy: 1.6 });
   }, 900);
 }
 
@@ -758,15 +776,15 @@ function zodiacToday() {
   if (!state.zodiac.done || typeof state.zodiac.done !== 'object') state.zodiac.done = {};
   return state.zodiac;
 }
-function zodiacSignOf(key) { return ZODIAC_SIGNS.find((s) => s.key === key) || ZODIAC_SIGNS[0]; }
-function zodiacDoneCount() { const z = zodiacToday(); return ZODIAC_SIGNS.filter((s) => z.done[s.key]).length; }
+function zodiacSignOf(key) { const list = zSigns(); return list.find((s) => s.key === key) || list[0]; }
+function zodiacDoneCount() { const z = zodiacToday(); return zSigns().filter((s) => z.done[s.key]).length; }
 /** 오늘의 수호신 점괴 — 날짜에서 정해지는 오늘의 띠·행운 메시지 */
 function zodiacFortuneToday() {
   const z = zodiacToday();
   const d = z.day;
   let h = 0;
   for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) % 1000003;
-  const sign = ZODIAC_SIGNS[h % ZODIAC_TOTAL];
+  const sign = zSigns()[h % ZODIAC_TOTAL];
   const msg = sign.fortunes[(h * 7 + 3) % sign.fortunes.length];
   return { sign, msg, drawn: z.fortuneDay === d };
 }
@@ -774,7 +792,7 @@ function zodiacWorship(key) {
   const s = zodiacSignOf(key);
   const z = zodiacToday();
   if (z.done[key]) {
-    toast(`오늘은 ${s.hanja} ${s.label} 수호신께 이미 참배를 올렸습니다 🙏`);
+    toast(t('오늘은 {hanja} {label} 수호신께 이미 참배를 올렸습니다 🙏', { hanja: s.hanja, label: s.label }));
     return false;
   }
   z.done[key] = Date.now();
@@ -785,9 +803,9 @@ function zodiacWorship(key) {
   save(); updateHud();
   Sfx.unlock(); Sfx.bowl(0.16, 523.25); Sfx.chime(0.12);
   vibrate([15, 30, 15]);
-  showFloater(`🙏 +${ZODIAC_WORSHIP_MERIT}${bonus ? ` (+${bonus})` : ''} 공덕`, { small: true, dy: 1.5 });
-  if (bonus) toast(`12지신 순례 완성! 모든 수호신께 참배를 올렸습니다 — 공덕 +${bonus} 보너스 🐲`, 3400);
-  else toast(`${s.hanja} ${s.label} 수호신께 소원을 빌었습니다 — 오늘의 순례 ${count}/${ZODIAC_TOTAL} (공덕 +${ZODIAC_WORSHIP_MERIT})`, 2600);
+  showFloater(t('🙏 +{n} 공덕', { n: ZODIAC_WORSHIP_MERIT }) + (bonus ? ` +${bonus} merit` : ''), { small: true, dy: 1.5 });
+  if (bonus) toast(t('12지신 순례 완성! 모든 수호신께 참배를 올렸습니다 — 공덕 +{bonus} 보너스 🐲', { bonus }), 3400);
+  else toast(t('{hanja} {label} 수호신께 소원을 빌었습니다 — 오늘의 순례 {count}/{total} (공덕 +{n})', { hanja: s.hanja, label: s.label, count, total: ZODIAC_TOTAL, n: ZODIAC_WORSHIP_MERIT }), 2600);
   return true;
 }
 function zodiacDrawFortune(silent = false) {
@@ -800,8 +818,8 @@ function zodiacDrawFortune(silent = false) {
     save(); updateHud();
     Sfx.unlock(); Sfx.woodblock(0.22); Sfx.chime(0.12);
     vibrate([15, 30, 15]);
-    showFloater(`🔮 +${ZODIAC_FORTUNE_MERIT} 공덕`, { small: true, dy: 1.5 });
-    if (!silent) toast(`오늘의 수호신은 ${f.sign.hanja} ${f.sign.label} — ${f.msg}`, 3800);
+    showFloater(t('🔮 +{n} 공덕', { n: ZODIAC_FORTUNE_MERIT }), { small: true, dy: 1.5 });
+    if (!silent) toast(t('오늘의 수호신은 {hanja} {label} — {msg}', { hanja: f.sign.hanja, label: f.sign.label, msg: f.msg }), 3800);
   }
   return { key: f.sign.key, msg: f.msg, first };
 }
@@ -810,7 +828,7 @@ let zodiacMode = { type: 'statue', key: 'rat' };
 function zodiacProgressHtml() {
   const z = zodiacToday();
   const n = zodiacDoneCount();
-  return `<p class="zodiac-progress">오늘의 12지신 순례 <b>${n}</b> / ${ZODIAC_TOTAL}${n >= ZODIAC_TOTAL ? ' · <span class="zodiac-complete">순례 완성 ✨</span>' : ''}</p>`;
+  return `<p class="zodiac-progress">${t('오늘의 12지신 순례')} <b>${n}</b> / ${ZODIAC_TOTAL}${n >= ZODIAC_TOTAL ? ` · <span class="zodiac-complete">${t('순례 완성 ✨')}</span>` : ''}</p>`;
 }
 function renderZodiacModal() {
   const body = $('#zodiacBody');
@@ -818,25 +836,25 @@ function renderZodiacModal() {
   const z = zodiacToday();
   if (zodiacMode.type === 'altar') {
     const f = zodiacFortuneToday();
-    $('#zodiacEyebrow').textContent = '12지신 광장 · 중앙 제단';
-    $('#zodiacTitle').textContent = '🔯 십이지신 제단';
-    const chips = ZODIAC_SIGNS.map((s) => {
+    $('#zodiacEyebrow').textContent = t('12지신 광장 · 중앙 제단');
+    $('#zodiacTitle').textContent = t('🔯 십이지신 제단');
+    const chips = zSigns().map((s) => {
       const done = !!z.done[s.key];
-      return `<button type="button" class="zodiac-chip${done ? ' is-done' : ''}" data-zsign="${s.key}" aria-label="${s.hanja} ${s.label} 자세히">
-        <span class="zodiac-chip-emoji">${s.emoji}</span><b>${s.hanja} ${s.label}</b><i>${done ? '✓ 참배' : '· 미참배'}</i></button>`;
+      return `<button type="button" class="zodiac-chip${done ? ' is-done' : ''}" data-zsign="${s.key}" aria-label="${esc(t('{hanja} {label} 자세히', { hanja: s.hanja, label: s.label }))}">
+        <span class="zodiac-chip-emoji">${s.emoji}</span><b>${s.hanja} ${s.label}</b><i>${done ? t('✓ 참배') : t('· 미참배')}</i></button>`;
     }).join('');
     body.innerHTML = `
       ${zodiacProgressHtml()}
-      <p class="zodiac-lead">석상 앞에서 <b>참배</b>하면 띠별 스탬프가 찍히고 공덕 +${ZODIAC_WORSHIP_MERIT}을 받습니다. 12개를 모두 채우면 보너스 공덕 +${ZODIAC_ALL_BONUS}.</p>
+      <p class="zodiac-lead">${t('석상 앞에서 참배하면 띠별 스탬프가 찍히고 공덕 +{n}을 받습니다. 12개를 모두 채우면 보너스 공덕 +{m}.', { n: ZODIAC_WORSHIP_MERIT, m: ZODIAC_ALL_BONUS })}</p>
       <div class="zodiac-grid">${chips}</div>
       <div class="zodiac-fortune${f.drawn ? ' is-drawn' : ''}">
-        <small>오늘의 수호신 점괴</small>
+        <small>${t('오늘의 수호신 점괴')}</small>
         ${f.drawn
-          ? `<div class="zodiac-fortune-card"><span class="zodiac-fortune-emoji">${f.sign.emoji}</span><div><b>${f.sign.hanja} ${f.sign.label} · ${f.sign.guardian}</b><p>${esc(f.msg)}</p></div></div>`
-          : '<p class="zodiac-fortune-idle">아직 오늘의 점괴를 뽑지 않았습니다 — 아래 버튼을 눌러 오늘의 수호신을 만나 보세요.</p>'}
+          ? `<div class="zodiac-fortune-card"><span class="zodiac-fortune-emoji">${f.sign.emoji}</span><div><b>${f.sign.hanja} ${f.sign.label} · ${esc(f.sign.guardian)}</b><p>${esc(f.msg)}</p></div></div>`
+          : `<p class="zodiac-fortune-idle">${t('아직 오늘의 점괴를 뽑지 않았습니다 — 아래 버튼을 눌러 오늘의 수호신을 만나 보세요.')}</p>`}
       </div>
-      <button type="button" id="btnZodiacFortune" class="btn btn-gold btn-block">🔮 ${f.drawn ? '오늘의 점괴 다시 보기' : `오늘의 수호신 점괴 뽑기 · 공덕 +${ZODIAC_FORTUNE_MERIT}`}</button>
-      <p class="pay-note">오늘의 점괴는 날짜에 따라 정해집니다 · 하루 한 번 공덕을 받을 수 있어요</p>`;
+      <button type="button" id="btnZodiacFortune" class="btn btn-gold btn-block">🔮 ${f.drawn ? t('오늘의 점괴 다시 보기') : t('오늘의 수호신 점괴 뽑기 · 공덕 +{n}', { n: ZODIAC_FORTUNE_MERIT })}</button>
+      <p class="pay-note">${t('오늘의 점괴는 날짜에 따라 정해집니다 · 하루 한 번 공덕을 받을 수 있어요')}</p>`;
     const fb = $('#btnZodiacFortune');
     if (fb) fb.addEventListener('click', () => { zodiacDrawFortune(); Sfx.uiClick(); renderZodiacModal(); });
     body.querySelectorAll('[data-zsign]').forEach((b) => b.addEventListener('click', () => {
@@ -847,18 +865,18 @@ function renderZodiacModal() {
   }
   const s = zodiacSignOf(zodiacMode.key);
   const done = !!z.done[s.key];
-  $('#zodiacEyebrow').textContent = '12지신 광장 · 수호신';
-  $('#zodiacTitle').textContent = `${s.emoji} ${s.hanja} ${s.label} 수호신`;
+  $('#zodiacEyebrow').textContent = t('12지신 광장 · 수호신');
+  $('#zodiacTitle').textContent = t('{emoji} {hanja} {label} 수호신', { emoji: s.emoji, hanja: s.hanja, label: s.label });
   body.innerHTML = `
     <div class="zodiac-hero">
       <span class="zodiac-hero-emoji">${s.emoji}</span>
-      <div><b>${s.hanja} ${s.label} · ${s.branch}시</b><span>${s.guardian}</span></div>
+      <div><b>${t('{hanja} {label} · {branch}', { hanja: s.hanja, label: s.label, branch: isEn() ? s.branch : `${s.branch}시` })}</b><span>${esc(s.guardian)}</span></div>
     </div>
-    <div class="zodiac-today"><small>오늘의 덕담 · 운세</small><p>${esc(s.wish)}</p></div>
+    <div class="zodiac-today"><small>${t('오늘의 덕담 · 운세')}</small><p>${esc(s.wish)}</p></div>
     ${zodiacProgressHtml()}
-    <button type="button" id="btnZodiacWorship" class="btn ${done ? 'btn-ghost' : 'btn-gold'} btn-block" ${done ? 'disabled' : ''}>${done ? '✓ 오늘 참배 완료' : `🙏 소원 빌기(참배) · 공덕 +${ZODIAC_WORSHIP_MERIT}`}</button>
-    <button type="button" id="btnZodiacAltar" class="btn btn-ghost btn-block">🔯 광장 제단 · 순례 현황과 오늘의 점괴</button>
-    <p class="pay-note">참배는 띠별로 하루 한 번 공덕 +${ZODIAC_WORSHIP_MERIT} · 12지신을 모두 참배하면 보너스</p>`;
+    <button type="button" id="btnZodiacWorship" class="btn ${done ? 'btn-ghost' : 'btn-gold'} btn-block" ${done ? 'disabled' : ''}>${done ? t('✓ 오늘 참배 완료') : t('🙏 소원 빌기(참배) · 공덕 +{n}', { n: ZODIAC_WORSHIP_MERIT })}</button>
+    <button type="button" id="btnZodiacAltar" class="btn btn-ghost btn-block">${t('🔯 광장 제단 · 순례 현황과 오늘의 점괴')}</button>
+    <p class="pay-note">${t('참배는 띠별로 하루 한 번 공덕 +{n} · 12지신을 모두 참배하면 보너스', { n: ZODIAC_WORSHIP_MERIT })}</p>`;
   const wb = $('#btnZodiacWorship');
   if (wb) wb.addEventListener('click', () => { zodiacWorship(s.key); Sfx.uiClick(); renderZodiacModal(); });
   const ab = $('#btnZodiacAltar');
@@ -908,7 +926,7 @@ function healingWordToday() {
   const d = h.day;
   for (let i = 0; i < d.length; i++) hh = (hh * 33 + d.charCodeAt(i)) % 1000003;
   const idx = hh % HEALING_WORDS.length;
-  return { word: HEALING_WORDS[idx], idx, drawn: h.wordDay === d };
+  return { word: isEn() ? (HEALING_WORDS_EN[idx] || HEALING_WORDS[idx]) : HEALING_WORDS[idx], idx, drawn: h.wordDay === d };
 }
 /** 대불 참배 · 치유 기도 — 하루 첫 참배 공덕 +30 + 항상 치유 메시지 */
 function healWorshipByUser() {
@@ -922,10 +940,10 @@ function healWorshipByUser() {
   if (first) {
     h.worship = true; h.worshipAt = Date.now();
     addMerit(HEAL_WORSHIP_MERIT); save(); updateHud();
-    showFloater(`\u{1F64F} 대불 참배 +${HEAL_WORSHIP_MERIT} 공덕`, { small: true, dy: 1.8 });
-    toast(`\u{1F64F} ${pick(HEAL_PRAY_LINES)} (오늘의 대불 참배 공덕 +${HEAL_WORSHIP_MERIT})`, 3800);
+    showFloater(t('🙏 대불 참배 +{n} 공덕', { n: HEAL_WORSHIP_MERIT }), { small: true, dy: 1.8 });
+    toast(t('🙏 {line} (오늘의 대불 참배 공덕 +{n})', { line: pickLoc(HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN), n: HEAL_WORSHIP_MERIT }), 3800);
   } else {
-    toast(`\u{1F64F} ${pick(HEAL_PRAY_LINES)}`, 3200);
+    toast(t('🙏 {line}', { line: pickLoc(HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN) }), 3200);
   }
   return first;
 }
@@ -939,8 +957,8 @@ function wishLotusByUser() {
   const h = healToday();
   h.lotus = (h.lotus || 0) + 1;
   addMerit(HEAL_LOTUS_MERIT); save(); updateHud();
-  showFloater(`\u{1FAB7} 소원 연꽃 +${HEAL_LOTUS_MERIT} 공덕`, { small: true, dy: 1.7 });
-  toast(`\u{1FAB7} ${pick(WISH_LOTUS_LINES)} (공덕 +${HEAL_LOTUS_MERIT})`, 3300);
+  showFloater(t('🪷 소원 연꽃 +{n} 공덕', { n: HEAL_LOTUS_MERIT }), { small: true, dy: 1.7 });
+  toast(t('🪷 {line} (공덕 +{n})', { line: pickLoc(WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN), n: HEAL_LOTUS_MERIT }), 3300);
   return n;
 }
 /** 인연의 쉼터 — 오늘의 치유 한마디 뽑기 (하루 첫 뽑기 공덕 +20) */
@@ -956,31 +974,44 @@ function drawHealingWord() {
   }
   Sfx.unlock(); Sfx.woodblock(0.22); Sfx.chime(0.12);
   vibrate([15, 30, 15]);
-  showFloater(`\u{1F343} ${first ? `+${HEAL_WORD_MERIT} 공덕` : '치유 한마디'}`, { small: true, dy: 1.6 });
-  toast(`\u{1F343} ${f.word}${first ? ` (오늘의 치유 한마디 · 공덕 +${HEAL_WORD_MERIT})` : ''}`, 4400);
+  showFloater(t('🍃 +{n} 공덕', { n: HEAL_WORD_MERIT }) + (first ? '' : ' · ' + t('치유 한마디')), { small: true, dy: 1.6 });
+  toast(t('🍃 {word} (오늘의 치유 한마디 · 공덕 +{n})', { word: t(f.word), n: HEAL_WORD_MERIT }), 4400);
   return { word: f.word, first };
 }
 /** 천왕문 · 사천왕 안내도 · 치유의 공원 안내 모달 */
-function openParkGuide() {
-  if (isModalOpen()) return;
+const GUARDIAN_EN = {
+  jiguk: { dir: 'East', name: 'Dhrtarastra', item: 'Lute', desc: 'Guardian of the East, who guides beings with the melody of his lute' },
+  jeungjang: { dir: 'South', name: 'Virudhaka', item: 'Sword', desc: 'Guardian of the South, who cuts through afflictions with the sword of wisdom' },
+  gwangmok: { dir: 'West', name: 'Virupaksa', item: 'Dragon · Jewel', desc: 'Guardian of the West, who protects fortune with the dragon and wish-fulfilling jewel' },
+  damun: { dir: 'North', name: 'Vaisravana', item: 'Stupa', desc: 'Guardian of the North, who upholds the teachings while holding a stupa' }
+};
+function openParkGuide(force) {
+  if (isModalOpen() && !force) return;
   const h = healToday();
   const f = healingWordToday();
   const body = $('#parkBody');
   if (!body) return;
-  $('#parkEyebrow').textContent = '치유의 공원 · 천왕문';
-  $('#parkTitle').textContent = '\u{1F6D5} 천왕문 · 사천왕과 치유의 공원';
-  const rows = CHEONWANG_GUARDIANS.map((g) => `
+  $('#parkEyebrow').textContent = t('치유의 공원 · 천왕문');
+  $('#parkTitle').textContent = t('🛕 천왕문 · 사천왕과 치유의 공원');
+  const rows = CHEONWANG_GUARDIANS.map((g) => {
+    const ge = isEn() ? (GUARDIAN_EN[g.key] || null) : null;
+    const head = ge ? `${ge.dir} ${g.hanja} · ${ge.name}` : `${g.dir} ${g.hanja} · ${g.name}`;
+    const sub = ge
+      ? `Guardian of the ${ge.dir} · Symbol: ${ge.item} — ${ge.desc}`
+      : t('{dir}을 지키는 수호신 · 지물: {item} — {desc}', { dir: g.dirKo, item: g.item, desc: g.desc });
+    return `
     <div class="park-guardian">
       <span class="park-guardian-emoji">${g.emoji}</span>
-      <div><b>${g.dir} ${g.hanja} · ${g.name}</b><small>${g.dirKo}을 지키는 수호신 · 지물: ${g.item} — ${esc(g.desc)}</small></div>
-    </div>`).join('');
+      <div><b>${esc(head)}</b><small>${esc(sub)}</small></div>
+    </div>`;
+  }).join('');
   body.innerHTML = `
-    <p class="zodiac-lead">제1대웅전 옆 네 번째 다리를 건너면 <b>천왕문</b>입니다. 좌우에 사천왕 네 분이 두 기씩 마주 보고 서서 치유의 공원을 지킵니다. 그 사이 <b>넓은 통로(4.1m)</b>로 걸어 들어가세요.</p>
+    <p class="zodiac-lead">${t('제1대웅전 옆 네 번째 다리를 건너면 <b>천왕문</b>입니다. 좌우에 사천왕 네 분이 두 기씩 마주 보고 서서 치유의 공원을 지킵니다. 그 사이 <b>넓은 통로(4.1m)</b>로 걸어 들어가세요.')}</p>
     <div class="park-guardians">${rows}</div>
-    <div class="zodiac-today"><small>\u{1F33F} 치유의 공원 — 만남의 공간</small><p>정중앙 연꽃 연못의 <b>대불</b>께 참배하고, 연못에 <b>소원 연꽃</b>을 띄우고, <b>인연의 쉼터</b>에서 오늘의 치유 한마디를 뽑아 보세요. 연못 둘레 산책로에서는 실시간 참배객과 마주칠 수 있습니다.</p></div>
-    <p class="zodiac-progress">오늘의 대불 참배 <b>${h.worship ? '완료 ✓' : '전 — 공덕 +30'}</b> · 치유 한마디 <b>${f.drawn ? '뽑음 ✓' : '전 — 공덕 +20'}</b> · 띄운 소원 연꽃 <b>${num(h.lotus || 0)}송이</b></p>
-    <button type="button" class="btn btn-gold btn-block" data-close="parkModal">닫기</button>
-    <p class="pay-note">사천왕은 동방 지국천왕 · 남방 증장천왕 · 서방 광목천왕 · 북방 다문천왕입니다</p>`;
+    <div class="zodiac-today"><small>${t('🌿 치유의 공원 — 만남의 공간')}</small><p>${t('정중앙 연꽃 연못의 <b>대불</b>께 참배하고, 연못에 <b>소원 연꽃</b>을 띄우고, <b>인연의 쉼터</b>에서 오늘의 치유 한마디를 뽑아 보세요. 연못 둘레 산책로에서는 실시간 참배객과 마주칠 수 있습니다.')}</p></div>
+    <p class="zodiac-progress">${t('오늘의 대불 참배 <b>{worship}</b> · 치유 한마디 <b>{word}</b> · 띄운 소원 연꽃 <b>{lotus}</b>', { worship: h.worship ? t('완료 ✓') : t('전 — 공덕 +30'), word: f.drawn ? t('뽑음 ✓') : t('전 — 공덕 +20'), lotus: `${num(h.lotus || 0)}${isEn() ? '' : '송이'}` })}</p>
+    <button type="button" class="btn btn-gold btn-block" data-close="parkModal">${t('닫기')}</button>
+    <p class="pay-note">${t('사천왕은 동방 지국천왕 · 남방 증장천왕 · 서방 광목천왕 · 북방 다문천왕입니다')}</p>`;
   openModal('parkModal');
   Sfx.uiClick();
 }
@@ -1056,7 +1087,7 @@ function paintAltarModal() {
         <div class="altar-item-body">
           <b>${esc(it.label)}</b>
           <small>${esc(it.desc)}</small>
-          <em class="altar-count">오늘 ${n}번</em>
+          <em class="altar-count">${esc(t('오늘 {n}번', { n }))}</em>
         </div>
         <button type="button" class="btn btn-gold btn-sm altar-offer" data-altar-offer="${k}">${esc(tfmt(first ? Tx.offerBtnFirst : Tx.offerBtn, { n: bonus }))}</button>
       </article>`;
@@ -1090,8 +1121,8 @@ function offerAltar(kind) {
   } catch (e) { /* 무시 */ }
   vibrate(14);
   const it = tr().altar.items[kind];
-  showFloater(`${it.ico} ${it.label} +${gain} 공덕`, { small: true, dy: 1.7 });
-  toast(`${it.ico} ${it.done} (공덕 +${gain})`, 2800);
+  showFloater(t('{ico} {label} +{n} 공덕', { ico: it.ico, label: it.label, n: gain }), { small: true, dy: 1.7 });
+  toast(t('{ico} {done} (공덕 +{n})', { ico: it.ico, done: it.done, n: gain }), 2800);
   paintAltarModal();
   return { kind, count: a[kind], gain, first };
 }
@@ -1120,7 +1151,7 @@ function paintRestModal() {
         <div class="altar-item-body">
           <b>${esc(it.label)}</b>
           <small>${esc(it.desc)}</small>
-          <em class="altar-count">오늘 ${n}번</em>
+          <em class="altar-count">${esc(t('오늘 {n}번', { n }))}</em>
         </div>
         <button type="button" class="btn btn-gold btn-sm altar-offer" data-rest-act="${k}">${esc(tfmt(first ? Tx.actBtnFirst : Tx.actBtn, { n: bonus }))}</button>
       </article>`;
@@ -1156,11 +1187,11 @@ function restAction(kind) {
   vibrate(14);
   if (kind === 'rest') {
     const peace = pick(Tx.peace);
-    showFloater(`🌿 ${peace} +${gain} 공덕`, { small: true, dy: 1.8 });
-    toast(`🌿 ${peace} (공덕 +${gain})`, 3600);
+    showFloater(t('🌿 {peace} +{n} 공덕', { peace, n: gain }), { small: true, dy: 1.8 });
+    toast(t('🌿 {peace} (공덕 +{n})', { peace, n: gain }), 3600);
   } else {
-    showFloater(`${Tx.items[kind].ico} ${Tx.items[kind].label} +${gain} 공덕`, { small: true, dy: 1.7 });
-    toast(`${Tx.items[kind].ico} ${Tx.items[kind].done} (공덕 +${gain})`, 3200);
+    showFloater(t('{ico} {label} +{n} 공덕', { ico: Tx.items[kind].ico, label: Tx.items[kind].label, n: gain }), { small: true, dy: 1.7 });
+    toast(t('{ico} {done} (공덕 +{n})', { ico: Tx.items[kind].ico, done: Tx.items[kind].done, n: gain }), 3200);
   }
   paintRestModal();
   return { kind, count: r[kind], gain, first };
@@ -1216,7 +1247,7 @@ function submitVow(rawText) {
   const nowMs = Date.now();
   if (nowMs - lastOfferAt < 400) return null;
   const text = String(rawText == null ? '' : rawText).replace(/\s+/g, ' ').trim().slice(0, 40);
-  if (!text) { toast('발원 문구를 한 줄 적어 주세요'); const inp = $('#vowText'); if (inp) inp.focus(); return null; }
+  if (!text) { toast(t('발원 문구를 한 줄 적어 주세요')); const inp = $('#vowText'); if (inp) inp.focus(); return null; }
   lastOfferAt = nowMs;
   Sfx.unlock(); Sfx.chime(0.14); Sfx.bowl(0.08, 523.25, true);
   vibrate([12, 24, 12]);
@@ -1225,11 +1256,11 @@ function submitVow(rawText) {
   v.count = (v.count || 0) + 1;
   const gain = VOW_MERIT + (first ? VOW_DAILY_BONUS : 0);
   addMerit(gain); save(); updateHud();
-  const nick = (state.profile.nickname || '참배객').slice(0, 10);
-  if (world && world.fx) world.fx.vowBurst(nick, text);
+  const nick = (state.profile.nickname || t('참배객')).slice(0, 10);
+  if (world && world.fx) world.fx.vowBurst(t(nick), text);
   if (live && live.emitEvent) live.emitEvent('vow', { text, x: VOW_SPOT.x, z: VOW_SPOT.z });
-  showFloater(`🪷 발원 올리기 +${gain} 공덕`, { small: true, dy: 1.8 });
-  toast(`🪷 “${esc(text)}” — 발원이 광장에 울려 퍼집니다 (공덕 +${gain})`, 3200);
+  showFloater(t('🪷 발원 올리기 +{n} 공덕', { n: gain }), { small: true, dy: 1.8 });
+  toast(t('🪷 “{text}” — 발원이 광장에 울려 퍼집니다 (공덕 +{n})', { text, n: gain }), 3200);
   paintVowModal();
   return { text, gain, first };
 }
@@ -1241,15 +1272,15 @@ function wishLanternByUser() {
   lastOfferAt = nowMs;
   Sfx.unlock(); Sfx.chime(0.15);
   vibrate([12, 24, 12]);
-  const nick = (state.profile.nickname || '참배객').slice(0, 10);
-  if (world && world.fx) world.fx.wishLantern(nick, { x: MAP.pond.x, z: MAP.pond.z });
+  const nick = (state.profile.nickname || t('참배객')).slice(0, 10);
+  if (world && world.fx) world.fx.wishLantern(t(nick), { x: MAP.pond.x, z: MAP.pond.z });
   const jt = jointToday();
   jt.wish = (jt.wishDay === jt.day ? (jt.wish || 0) : 0) + 1;
   jt.wishDay = jt.day;
   addMerit(WISH_LANTERN_MERIT); save(); updateHud();
   if (live && live.emitEvent) live.emitEvent('wish', { x: MAP.pond.x, z: MAP.pond.z });
-  showFloater(`🏮 소원등 +${WISH_LANTERN_MERIT} 공덕`, { small: true, dy: 1.7 });
-  toast(`${tr().joint.wishOwn} (공덕 +${WISH_LANTERN_MERIT})`, 3000);
+  showFloater(t('🏮 소원등 +{n} 공덕', { n: WISH_LANTERN_MERIT }), { small: true, dy: 1.7 });
+  toast(`${tr().joint.wishOwn} (${isEn() ? 'Merit' : '공덕'} +${WISH_LANTERN_MERIT})`, 3000);
   return true;
 }
 
@@ -1290,14 +1321,14 @@ function maybeJointBonus(kind, count) {
   save(); updateHud();
   if (world) {
     if (kind === 'bell') world.fx.bellWave(BELL3.x, BELL3.z, { scale: 1.6, rings: 4, dur: 2.4 });
-    else if (kind === 'wish') world.fx.wishLantern('함께', { x: MAP.pond.x, z: MAP.pond.z, scale: 1.2 });
-    else if (kind === 'vow') world.fx.vowBurst('함께', '공동 발원 — 마음이 모였습니다');
+    else if (kind === 'wish') world.fx.wishLantern(t('함께'), { x: MAP.pond.x, z: MAP.pond.z, scale: 1.2 });
+    else if (kind === 'vow') world.fx.vowBurst(t('함께'), t('공동 발원 — 마음이 모였습니다'));
   }
   try { Sfx.chime(0.16); } catch (e) { /* 무시 */ }
   const Tx = tr().joint;
   const key = kind === 'bell' ? 'bellJoint' : kind === 'wish' ? 'wishJoint' : 'vowJoint';
   toast(tfmt(Tx[key], { n: count, m: gain }), 3400);
-  showFloater(`✨ 공동 공덕 +${gain}`, { dy: 2.2 });
+  showFloater(t('✨ 공동 공덕 +{n}', { n: gain }), { dy: 2.2 });
   return true;
 }
 
@@ -1309,11 +1340,12 @@ function renderTypePicker() {
   const wrap = $('#typePicker');
   if (!wrap) return;
   wrap.innerHTML = TYPE_ORDER.map((key) => {
-    const t = LANTERN_TYPES[key];
-    return `<button type="button" class="type-opt${key === currentType ? ' is-on' : ''}" data-type="${key}" role="radio" aria-checked="${key === currentType}" aria-label="${t.label}">
-      <i class="mini-lamp" style="--c1:${t.css};--c2:${t.css2}"></i>
-      <span class="type-opt-name">${t.short}</span>
-      <span class="type-opt-hint">${t.hint}</span>
+    const tObj = LANTERN_TYPES[key];
+    const lbl = lanternLabel(tObj, getLocale()), sh = lanternShort(tObj, getLocale()), hn = lanternHint(tObj, getLocale());
+    return `<button type="button" class="type-opt${key === currentType ? ' is-on' : ''}" data-type="${key}" role="radio" aria-checked="${key === currentType}" aria-label="${esc(lbl)}">
+      <i class="mini-lamp" style="--c1:${tObj.css};--c2:${tObj.css2}"></i>
+      <span class="type-opt-name">${esc(sh)}</span>
+      <span class="type-opt-hint">${esc(hn)}</span>
     </button>`;
   }).join('');
   wrap.querySelectorAll('.type-opt').forEach((btn) => {
@@ -1337,15 +1369,15 @@ function updateLanternPreview() {
   const name = nameEl.value.trim();
   const wish = wishEl.value.trim();
   $('#lanternPreviewArt').innerHTML = `<i class="mini-lamp" style="${lampStyle(currentType)}"></i>`;
-  $('#lanternPreviewName').textContent = name || '이름을 적어 주세요';
-  $('#lanternPreviewWish').textContent = wish || '소원이 이 축원표에 적힙니다';
+  $('#lanternPreviewName').textContent = name || t('이름을 적어 주세요');
+  $('#lanternPreviewWish').textContent = wish || t('소원이 이 축원표에 적힙니다');
   $('#wishCount').textContent = wishEl.value.length;
 }
 function updateCandlePreview() {
   const nameEl = $('#candleName'), wishEl = $('#candleWish');
   if (!nameEl || !wishEl) return;
-  $('#candlePreviewName').textContent = nameEl.value.trim() || '수험생 이름을 적어 주세요';
-  $('#candlePreviewWish').textContent = wishEl.value.trim() || '기원 문구가 금빛 명패에 적힙니다';
+  $('#candlePreviewName').textContent = nameEl.value.trim() || t('수험생 이름을 적어 주세요');
+  $('#candlePreviewWish').textContent = wishEl.value.trim() || t('기원 문구가 금빛 명패에 적힙니다');
   $('#candleCount').textContent = wishEl.value.length;
 }
 
@@ -1355,19 +1387,20 @@ function renderLanternList() {
   const items = state.lanterns.slice().reverse();
   $('#lanternTotal').textContent = items.length;
   if (!items.length) {
-    wrap.innerHTML = `<p class="empty-note">아직 달아 둔 연등이 없습니다.<br>이름과 소원을 적어 첫 연등을 달아 보세요.</p>`;
+    wrap.innerHTML = `<p class="empty-note">${t('아직 달아 둔 연등이 없습니다.')}<br>${t('이름과 소원을 적어 첫 연등을 달아 보세요.')}</p>`;
     return;
   }
   wrap.innerHTML = items.map((l) => {
-    const t = LANTERN_TYPES[l.color] || LANTERN_TYPES.pink;
-    return `<div class="offering-item" data-lid="${esc(l.id)}" role="button" tabindex="0" aria-label="${esc(l.name)} 님의 ${esc(t.label)} 상세 보기">
+    const tObj = LANTERN_TYPES[l.color] || LANTERN_TYPES.pink;
+    const sh = lanternShort(tObj, getLocale()), lb = lanternLabel(tObj, getLocale());
+    return `<div class="offering-item" data-lid="${esc(l.id)}" role="button" tabindex="0" aria-label="${esc(t('{name} 님의 {label} 상세 보기', { name: l.name, label: lb }))}">
       <span class="offering-thumb"><i class="mini-lamp" style="${lampStyle(l.color)}"></i></span>
       <span class="offering-body">
-        <span class="offering-top"><span class="offering-type">${esc(t.short)} 소원등</span><span class="offering-date">${fmtDate(l.ts)}</span></span>
+        <span class="offering-top"><span class="offering-type">${esc(isEn() ? `${sh} Lotus Wish Lantern` : `${sh} 소원등`)}</span><span class="offering-date">${fmtDate(l.ts)}</span></span>
         <span class="offering-name">${esc(l.name)}</span>
         <span class="offering-wish">${esc(l.wish)}</span>
       </span>
-      <button type="button" class="offering-del" data-del-lid="${esc(l.id)}" aria-label="연등 내리기">✕</button>
+      <button type="button" class="offering-del" data-del-lid="${esc(l.id)}" aria-label="${t('연등 내리기')}">✕</button>
     </div>`;
   }).join('');
   wrap.querySelectorAll('.offering-item').forEach((el) => {
@@ -1389,18 +1422,18 @@ function renderCandleList() {
   const items = state.candles.slice().reverse();
   $('#candleTotal').textContent = items.length;
   if (!items.length) {
-    wrap.innerHTML = `<p class="empty-note">제단이 아직 비어 있습니다.<br>수험생 이름과 기원을 적어 촛불을 올려 보세요.</p>`;
+    wrap.innerHTML = `<p class="empty-note">${t('제단이 아직 비어 있습니다.')}<br>${t('수험생 이름과 기원을 적어 촛불을 올려 보세요.')}</p>`;
     return;
   }
   wrap.innerHTML = items.map((c) => `
-    <div class="offering-item" data-cid="${esc(c.id)}" role="button" tabindex="0" aria-label="${esc(c.name)} 님의 기원 촛불 상세 보기">
+    <div class="offering-item" data-cid="${esc(c.id)}" role="button" tabindex="0" aria-label="${esc(t('{name} 님의 기원 촛불 상세 보기', { name: c.name }))}">
       <span class="offering-thumb"><i class="mini-candle"><b></b></i></span>
       <span class="offering-body">
-        <span class="offering-top"><span class="offering-type">수능 촛불</span><span class="offering-date">${fmtDate(c.ts)}</span></span>
+        <span class="offering-top"><span class="offering-type">${t('수능 촛불')}</span><span class="offering-date">${fmtDate(c.ts)}</span></span>
         <span class="offering-name">${esc(c.name)}</span>
         <span class="offering-wish">${esc(c.wish)}</span>
       </span>
-      <button type="button" class="offering-del" data-del-cid="${esc(c.id)}" aria-label="촛불 끄기">✕</button>
+      <button type="button" class="offering-del" data-del-cid="${esc(c.id)}" aria-label="${t('촛불 끄기')}">✕</button>
     </div>`).join('');
   wrap.querySelectorAll('.offering-item').forEach((el) => {
     el.addEventListener('click', (e) => {
@@ -1418,25 +1451,25 @@ function renderCandleList() {
 function removeLantern(id) {
   const item = state.lanterns.find((l) => l.id === id);
   if (!item) return;
-  if (!window.confirm(`"${item.name}" 님의 소원 연등을 내릴까요?\n내리면 법당에서 사라집니다.`)) return;
+  if (!window.confirm(`${t('"{name}" 님의 소원 연등을 내릴까요?', { name: item.name })}\n${t('내리면 법당에서 사라집니다.')}`)) return;
   state.lanterns = state.lanterns.filter((l) => l.id !== id);
   if (world) { world.lanterns.remove(id); world.lanterns.reflow(state.lanterns); }
   save();
   renderLanternList();
   updateHud();
-  toast('연등을 내렸습니다');
+  toast(t('연등을 내렸습니다'));
 }
 
 function removeCandle(id) {
   const item = state.candles.find((c) => c.id === id);
   if (!item) return;
-  if (!window.confirm(`"${item.name}" 님의 기원 촛불을 끌까요?\n끄면 제단에서 사라집니다.`)) return;
+  if (!window.confirm(`${t('"{name}" 님의 기원 촛불을 끌까요?', { name: item.name })}\n${t('끄면 제단에서 사라집니다.')}`)) return;
   state.candles = state.candles.filter((c) => c.id !== id);
   if (world) { world.candles.remove(id); world.candles.reflow(state.candles); }
   save();
   renderCandleList();
   updateHud();
-  toast('촛불을 끄고 제단을 정리했습니다');
+  toast(t('촛불을 끄고 제단을 정리했습니다'));
 }
 
 /* ───────────── v3.8.0 — 올릴 법당 선택 · 공양품점 ───────────── */
@@ -1446,7 +1479,7 @@ let candleHall = 1;    // 수능기원 촛불 시트에서 고른 법당
 let shopArmed = true;  // 상점 문 앞에 가면 한 번만 자동으로 상점 시트를 연다
 
 const normHall = (h) => (h === 2 ? 2 : (h === 3 ? 3 : 1));
-const hallSpotLabel = (h) => (h === 3 ? '제3대웅전 불단' : h === 2 ? '제2대웅전 불단' : '제1대웅전 불상 앞 제단');
+const hallSpotLabel = (h) => t(h === 3 ? '제3대웅전 불단' : h === 2 ? '제2대웅전 불단' : '제1대웅전 불상 앞 제단');
 
 function paintHallPicker(id, current) {
   const wrap = document.getElementById(id);
@@ -1461,15 +1494,15 @@ function paintHallPicker(id, current) {
 function paintLanternHall() {
   paintHallPicker('lanternHallPicker', lanternHall);
   const lbl = $('#lanternPreviewLabel');
-  if (lbl) lbl.textContent = `${hallName(lanternHall)} 천장에 달릴 연등 미리보기`;
+  if (lbl) lbl.textContent = t('{hall} 천장에 달릴 연등 미리보기', { hall: hallName(lanternHall) });
   const note = $('#lanternHallNote');
-  if (note) note.textContent = `${hallName(lanternHall)} 천장`;
+  if (note) note.textContent = t('{hall} 천장', { hall: hallName(lanternHall) });
 }
 
 function paintCandleHall() {
   paintHallPicker('candleHallPicker', candleHall);
   const lbl = $('#candlePreviewLabel');
-  if (lbl) lbl.textContent = `${hallSpotLabel(candleHall)}에 켜질 촛불 미리보기`;
+  if (lbl) lbl.textContent = t('{hall}에 켜질 촛불 미리보기', { hall: hallSpotName(candleHall) });
   const note = $('#candleHallNote');
   if (note) note.textContent = hallSpotLabel(candleHall);
 }
@@ -1477,13 +1510,13 @@ function paintCandleHall() {
 function paintShopModal() {
   paintHallPicker('shopHallPicker', shopHall);
   const note = $('#shopHallNote');
-  if (note) note.textContent = `${hallName(shopHall)} 부처님 앞에 올라갑니다`;
+  if (note) note.textContent = t('{hall} 부처님 앞에 올라갑니다', { hall: hallName(shopHall) });
   const cntL = { 1: 0, 2: 0, 3: 0 }, cntC = { 1: 0, 2: 0, 3: 0 };
   state.lanterns.forEach((l) => { cntL[normHall(l.hall)] += 1; });
   state.candles.forEach((c) => { cntC[normHall(c.hall)] += 1; });
   const sum = $('#shopMyOffer');
   if (sum) {
-    sum.innerHTML = [1, 2, 3].map((h) => `<div class="shop-hall-count${h === shopHall ? ' is-on' : ''}" data-hall="${h}"><b>${hallName(h)}</b><i>🏮 연등 ${cntL[h]}</i><i>🕯️ 촛불 ${cntC[h]}</i></div>`).join('');
+    sum.innerHTML = [1, 2, 3].map((h) => `<div class="shop-hall-count${h === shopHall ? ' is-on' : ''}" data-hall="${h}"><b>${hallName(h)}</b><i>${t('🏮 연등 {n}', { n: cntL[h] })}</i><i>${t('🕯️ 촛불 {n}', { n: cntC[h] })}</i></div>`).join('');
   }
   const tot = $('#shopOfferTotal');
   if (tot) tot.textContent = state.lanterns.length + state.candles.length;
@@ -1641,17 +1674,17 @@ function clearPlayPending() {
 
 function playErrText(err) {
   const name = err && err.name;
-  if (name === 'AbortError' || name === 'NotAllowedError') return '결제를 취소했습니다';
-  if (err && err.message === 'unsupported') return '지금 환경에서는 스토어 결제를 열 수 없습니다. 플레이스토어에서 설치한 앱에서 이용해 주세요';
-  if (err && err.message === 'unknown-sku') return '등록되지 않은 상품입니다';
-  return '결제를 마치지 못했습니다. 잠시 후 다시 시도해 주세요';
+  if (name === 'AbortError' || name === 'NotAllowedError') return t('결제를 취소했습니다');
+  if (err && err.message === 'unsupported') return t('지금 환경에서는 스토어 결제를 열 수 없습니다. 플레이스토어에서 설치한 앱에서 이용해 주세요');
+  if (err && err.message === 'unknown-sku') return t('등록되지 않은 상품입니다');
+  return t('결제를 마치지 못했습니다. 잠시 후 다시 시도해 주세요');
 }
 
 /* Google Play 결제 → 성공하면 공양 올리기. 실패·취소하면 아무 것도 올라가지 않습니다. */
 function playPurchase(kind, sku, pending) {
   if (!PlayBilling.supported()) { openPay(kind); return; }
   savePlayPending(sku, pending);
-  toast('Google Play 결제창을 여는 중…', 1800);
+  toast(t('Google Play 결제창을 여는 중…'), 1800);
   PlayBilling.purchase(sku).then(() => {
     clearPlayPending();
     if (kind === 'lantern') placeLantern(pending);
@@ -1660,7 +1693,7 @@ function playPurchase(kind, sku, pending) {
   }).catch((err) => {
     clearPlayPending();
     const name = err && err.name;
-    if (name === 'AbortError' || name === 'NotAllowedError') { toast('결제를 취소했습니다'); return; }
+    if (name === 'AbortError' || name === 'NotAllowedError') { toast(t('결제를 취소했습니다')); return; }
     if (window.console && console.warn) { console.warn('[play] purchase failed:', name, err && err.message, PlayBilling._svcErr); }
     toast(playErrText(err));
   });
@@ -1701,14 +1734,14 @@ function grantRecoveredPurchase(sku, payload) {
   if (meta.kind === 'lantern') {
     const name = d.name || state.profile.nickname;
     const item = addLanternItem({ name: name, wish: d.wish || '', color: d.color || currentType, hall: d.hall || nowHall });
-    toast(`${name} 님의 소원 연등을 확인했습니다 🏮`, 2800);
-    showFloater('🏮 +100 공덕', { small: true, dy: 1.4 });
+    toast(t('{name} 님의 소원 연등을 확인했습니다 🏮', { name }), 2800);
+    showFloater(t('🏮 +100 공덕'), { small: true, dy: 1.4 });
     setTimeout(() => showLanternDetail(item.id), 1000);
   } else if (meta.kind === 'candle') {
     const name = d.name || state.profile.nickname;
     const item = addCandleItem({ name: name, wish: d.wish || '', hall: d.hall || nowHall });
-    toast(`${name} 님의 기원 촛불을 확인했습니다 🕯️`, 2800);
-    showFloater('🕯️ +100 공덕', { small: true, dy: 1.4 });
+    toast(t('{name} 님의 기원 촛불을 확인했습니다 🕯️', { name }), 2800);
+    showFloater(t('🕯️ +100 공덕'), { small: true, dy: 1.4 });
     setTimeout(() => showCandleDetail(item.id), 1000);
   } else if (meta.kind === 'donate') {
     const amount = d.amount || meta.amount;
@@ -1718,8 +1751,8 @@ function grantRecoveredPurchase(sku, payload) {
     Sfx.chime(0.13);
     Sfx.woodblock(0.24);
     vibrate([15, 30, 15, 30, 20]);
-    toast(`${name} 님의 불전 ${num(amount)}원을 부처님께 올렸습니다 💰`, 3000);
-    showFloater(`💰 +${num(donationMerit(amount))} 공덕`, { small: true, dy: 1.5 });
+    toast(t('{name} 님의 불전 {amount}원을 부처님께 올렸습니다 💰', { name, amount: num(amount) }), 3000);
+    showFloater(t('💰 +{n} 공덕', { n: num(donationMerit(amount)) }), { small: true, dy: 1.5 });
   }
 }
 
@@ -1728,13 +1761,13 @@ function paintPlayMode() {
   if (!PlayBilling.supported()) return;
   document.documentElement.classList.add('is-play');
   document.querySelectorAll('.pay-note').forEach((el) => {
-    el.textContent = 'Google Play 인앱결제로 결제됩니다 · 결제가 확인되면 바로 공양이 올라갑니다';
+    el.textContent = t('Google Play 인앱결제로 결제됩니다 · 결제가 확인되면 바로 공양이 올라갑니다');
   });
   const hint = $('#donatePlayHint'); if (hint) hint.hidden = false;
   const inp = $('#donateAmount');
-  if (inp) { inp.disabled = true; inp.placeholder = '금액 버튼에서 선택'; inp.value = ''; }
+  if (inp) { inp.disabled = true; inp.placeholder = t('금액 버튼에서 선택'); inp.value = ''; }
   const merit = $('#donateMerit');
-  if (merit && merit.textContent) merit.textContent = merit.textContent.replace('테스트 버전에서는 실제 결제가 없습니다', 'Google Play 인앱결제로 올립니다');
+  if (merit && merit.textContent) merit.textContent = merit.textContent.replace(t('테스트 버전에서는 실제 결제가 없습니다'), t('Google Play 인앱결제로 올립니다'));
 }
 
 /* ───────────── 결제 확인 · 공양 올리기 ───────────── */
@@ -1742,43 +1775,43 @@ function openPay(kind) {
   pendingKind = kind;
   const resetPrice = () => {
     const price = document.querySelector('.pay-price');
-    if (price) price.textContent = '3,000원';
+    if (price) price.textContent = t('3,000원');
     const sum = document.querySelector('.pay-sum b');
-    if (sum) sum.textContent = '3,000원';
+    if (sum) sum.textContent = t('3,000원');
   };
   if (kind === 'lantern') {
     resetPrice();
     const nt0 = document.querySelector('.pay-notice');
-    if (nt0) nt0.innerHTML = '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
-    const t = LANTERN_TYPES[currentType];
-    $('#payTitle').textContent = '소원 연등 달기';
-    $('#payTypeLabel').textContent = t.label;
+    if (nt0) nt0.innerHTML = t('지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.');
+    const tObj = LANTERN_TYPES[currentType];
+    $('#payTitle').textContent = t('소원 연등 달기');
+    $('#payTypeLabel').textContent = lanternLabel(tObj, getLocale());
     const payHall = lanternHall || hallAt(player.x, player.z) || 1;
-    $('#payTypeSub').textContent = `1등 · 이름과 소원 축원표 포함 · ${hallName(payHall)} 천장 점등`;
+    $('#payTypeSub').textContent = t('1등 · 이름과 소원 축원표 포함 · {hall} 천장 점등', { hall: hallName(payHall) });
     $('#payThumb').innerHTML = `<i class="mini-lamp" style="${lampStyle(currentType)}"></i>`;
-    $('#payTest').textContent = '테스트로 달기';
+    $('#payTest').textContent = t('테스트로 달기');
   } else if (kind === 'donate') {
-    $('#payTitle').textContent = '불전 올리기';
-    $('#payTypeLabel').textContent = '불전 · 시주';
-    $('#payTypeSub').textContent = `${num(donateValue)}원 · 불전함에 올림`;
+    $('#payTitle').textContent = loc('불전 올리기', 'Make an Offering');
+    $('#payTypeLabel').textContent = t('불전 · 시주');
+    $('#payTypeSub').textContent = t('{n}원 · 불전함에 올림', { n: num(donateValue) });
     $('#payThumb').textContent = '💰';
-    $('#payTest').textContent = '테스트로 올리기';
+    $('#payTest').textContent = t('테스트로 올리기');
     const price = document.querySelector('.pay-price');
-    if (price) price.textContent = num(donateValue) + '원';
+    if (price) price.textContent = isEn() ? '₩' + num(donateValue) : num(donateValue) + '원';
     const sum = document.querySelector('.pay-sum b');
-    if (sum) sum.textContent = num(donateValue) + '원';
+    if (sum) sum.textContent = isEn() ? '₩' + num(donateValue) : num(donateValue) + '원';
     const nt = document.querySelector('.pay-notice');
-    if (nt) nt.innerHTML = '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 불전함에 올리실 수 있어요.';
+    if (nt) nt.innerHTML = t('지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 불전함에 올리실 수 있어요.');
   } else {
     resetPrice();
     const nt1 = document.querySelector('.pay-notice');
-    if (nt1) nt1.innerHTML = '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
-    $('#payTitle').textContent = '수능기원 촛불 올리기';
-    $('#payTypeLabel').textContent = '수능 · 합격 기원 촛불';
+    if (nt1) nt1.innerHTML = t('지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.');
+    $('#payTitle').textContent = t('수능기원 촛불 올리기');
+    $('#payTypeLabel').textContent = t('수능 · 합격 기원 촛불');
     const payHallC = candleHall || hallAt(player.x, player.z) || 1;
-    $('#payTypeSub').textContent = `1개 · 이름과 기원 명패 포함 · ${hallSpotName(payHallC)} 점화`;
+    $('#payTypeSub').textContent = t('1개 · 이름과 기원 명패 포함 · {hall} 점화', { hall: hallSpotLabel(payHallC) });
     $('#payThumb').innerHTML = `<i class="mini-candle"><b></b></i>`;
-    $('#payTest').textContent = '테스트로 점화';
+    $('#payTest').textContent = t('테스트로 점화');
   }
   openModal('payModal');
   Sfx.uiClick();
@@ -1814,8 +1847,8 @@ function placeLantern(fallback) {
   closeModal('lanternModal');
   Sfx.lanternPlaced();
   vibrate([15, 30, 15]);
-  toast(`${name} 님의 소원 연등이 ${hallName(hall)} 천장에 걸렸습니다 🏮`, 2800);
-  showFloater('🏮 +100 공덕', { small: true, dy: 1.4 });
+  toast(t('{name} 님의 소원 연등이 {hall} 천장에 걸렸습니다 🏮', { name, hall: hallName(hall) }), 2800);
+  showFloater(t('🏮 +100 공덕'), { small: true, dy: 1.4 });
   setTimeout(() => showLanternDetail(item.id), 1000);
 }
 
@@ -1849,8 +1882,8 @@ function placeCandle(fallback) {
   closeModal('candleModal');
   Sfx.candlePlaced();
   vibrate([15, 30, 15]);
-  toast(`${name} 님의 기원 촛불이 ${hallSpotName(hall)}에 켜졌습니다 🕯️`, 2800);
-  showFloater('🕯️ +100 공덕', { small: true, dy: 1.4 });
+  toast(t('{name} 님의 기원 촛불이 {hall}에 켜졌습니다 🕯️', { name, hall: hallSpotName(hall) }), 2800);
+  showFloater(t('🕯️ +100 공덕'), { small: true, dy: 1.4 });
   setTimeout(() => showCandleDetail(item.id), 1000);
 }
 
@@ -1881,7 +1914,7 @@ function paintDecoModal() {
   const meritEl = $('#decoMerit'); if (meritEl) meritEl.textContent = num(state.merit || 0);
   const tabs = $('#decoTabs');
   if (tabs) {
-    tabs.innerHTML = DECO_SLOTS.map((s) => `<button type="button" class="deco-tab${s.key === decoSlot ? ' is-on' : ''}" role="tab" aria-selected="${s.key === decoSlot ? 'true' : 'false'}" data-deco-tab="${s.key}"><span aria-hidden="true">${s.icon}</span>${esc(s.label)}</button>`).join('');
+    tabs.innerHTML = DECO_SLOTS.map((s) => `<button type="button" class="deco-tab${s.key === decoSlot ? ' is-on' : ''}" role="tab" aria-selected="${s.key === decoSlot ? 'true' : 'false'}" data-deco-tab="${s.key}"><span aria-hidden="true">${s.icon}</span>${esc(t(s.label))}</button>`).join('');
     tabs.querySelectorAll('[data-deco-tab]').forEach((b) => b.addEventListener('click', () => { decoSlot = b.dataset.decoTab; paintDecoModal(); Sfx.uiClick(); }));
   }
   const grid = $('#decoGrid');
@@ -1890,11 +1923,11 @@ function paintDecoModal() {
       const owned = isDecoOwned(av, decoSlot, it.id);
       const on = av[decoSlot] === it.id;
       const sw = (it.swatch || []).map((c) => `<i style="background:${c}"></i>`).join('');
-      const tag = on ? '<em class="deco-tag is-on">착용 중</em>' : owned ? '<em class="deco-tag">보유</em>' : `<em class="deco-tag is-lock">🔒 공덕 ${num(it.cost)}</em>`;
+      const tag = on ? `<em class="deco-tag is-on">${t('착용 중')}</em>` : owned ? `<em class="deco-tag">${t('보유')}</em>` : `<em class="deco-tag is-lock">${esc(t('🔒 공덕 {n}', { n: num(it.cost) }))}</em>`;
       return `<button type="button" class="deco-item${on ? ' is-on' : ''}${owned ? '' : ' is-locked'}" data-deco-item="${it.id}" aria-pressed="${on ? 'true' : 'false'}">
         <span class="deco-swatch${it.swatch && it.swatch.length > 1 ? ' is-duo' : ''}">${sw}</span>
-        <b>${esc(it.name)}</b>
-        <small>${esc(it.desc || '')}</small>
+        <b>${esc(t(it.name))}</b>
+        <small>${esc(t(it.desc || ''))}</small>
         ${tag}
       </button>`;
     }).join('');
@@ -1910,7 +1943,7 @@ function chooseDeco(slot, id) {
   if (!isDecoOwned(av, slot, id)) {
     const merit = state.merit || 0;
     if (merit < it.cost) {
-      toast(`공덕이 ${num(it.cost - merit)} 부족해요 — 참배·절·108염주로 공덕을 모아 보세요`);
+      toast(t('공덕이 {n} 부족해요 — 참배·절·108염주로 공덕을 모아 보세요', { n: num(it.cost - merit) }));
       Sfx.uiClick();
       return false;
     }
@@ -1920,8 +1953,8 @@ function chooseDeco(slot, id) {
     state.avatar = av;
     save(); updateHud();
     Sfx.unlock(); Sfx.chime(0.14); Sfx.woodblock(0.16); vibrate([12, 24, 12]);
-    showFloater(`🎨 ${it.name} 해금`, { small: true, dy: 1.6 });
-    toast(`🎨 ${it.name} 공덕 ${num(it.cost)}으로 열었어요!`, 2200);
+    showFloater(t('🎨 {name} 해금', { name: t(it.name) }), { small: true, dy: 1.6 });
+    toast(t('🎨 {name} 공덕 {cost}으로 열었어요!', { name: t(it.name), cost: num(it.cost) }), 2200);
   } else if (av[slot] === id) {
     Sfx.uiClick();
     return true;
@@ -1930,7 +1963,7 @@ function chooseDeco(slot, id) {
     state.avatar = av;
     save();
     Sfx.uiClick(); Sfx.chime(0.06);
-    toast(`🎨 ${it.name} 착용`, 1500);
+    toast(t('🎨 {name} 착용', { name: t(it.name) }), 1500);
   }
   rebuildMonk();
   paintDecoModal();
@@ -1965,7 +1998,7 @@ function donationMerit(amount) {
 function renderAmountGrid() {
   const wrap = $('#amountGrid');
   if (!wrap) return;
-  wrap.innerHTML = DONATION_PRESETS.map((a) => `<button type="button" class="amount-opt${a === donateValue ? ' is-on' : ''}" data-amount="${a}">${num(a)}원</button>`).join('');
+  wrap.innerHTML = DONATION_PRESETS.map((a) => `<button type="button" class="amount-opt${a === donateValue ? ' is-on' : ''}" data-amount="${a}">${isEn() ? '₩' : ''}${num(a)}${isEn() ? '' : '원'}</button>`).join('');
   wrap.querySelectorAll('.amount-opt').forEach((b) => {
     b.addEventListener('click', () => {
       donateValue = Number(b.dataset.amount);
@@ -1978,23 +2011,24 @@ function renderAmountGrid() {
 
 function paintDonate() {
   const bad = !Number.isFinite(donateValue) || donateValue < DONATION_MIN || donateValue > DONATION_MAX;
+  const won = (v) => (isEn() ? '₩' + num(v) : num(v) + '원');
   const total = $('#donateTotal');
   if (total) {
-    total.textContent = bad ? '금액 확인' : num(donateValue) + '원';
+    total.textContent = bad ? t('금액 확인') : won(donateValue);
     total.classList.toggle('bad', bad);
   }
   const btn = $('#btnPayDonate');
   if (btn) {
-    btn.textContent = bad ? '금액을 확인해 주세요' : `불전 올리기 · ${num(donateValue)}원`;
+    btn.textContent = bad ? t('금액을 확인해 주세요') : t('불전 올리기 · {n}원', { n: num(donateValue) });
     btn.disabled = bad;
   }
   const merit = $('#donateMerit');
   if (merit) {
     merit.textContent = bad
-      ? `${num(DONATION_MIN)}원부터 ${num(DONATION_MAX)}원까지 올리실 수 있습니다`
+      ? t('{a}원부터 {b}원까지 올리실 수 있습니다', { a: num(DONATION_MIN), b: num(DONATION_MAX) })
       : (PlayBilling.supported()
-        ? `공덕 +${num(donationMerit(donateValue))} · Google Play 인앱결제로 올립니다`
-        : `공덕 +${num(donationMerit(donateValue))} · 테스트 버전에서는 실제 결제가 없습니다`);
+        ? t('공덕 +{n} · Google Play 인앱결제로 올립니다', { n: num(donationMerit(donateValue)) })
+        : t('공덕 +{n} · 테스트 버전에서는 실제 결제가 없습니다', { n: num(donationMerit(donateValue)) }));
   }
   document.querySelectorAll('.amount-opt').forEach((b) => {
     b.classList.toggle('is-on', Number(b.dataset.amount) === donateValue);
@@ -2011,16 +2045,16 @@ function renderDonateList() {
   const cnt = $('#donateCountBadge');
   if (cnt) cnt.textContent = state.donations.length;
   if (!items.length) {
-    wrap.innerHTML = `<p class="empty-note">아직 올린 불전이 없습니다.<br>정성을 담아 첫 불전을 올려 보세요.</p>`;
+    wrap.innerHTML = `<p class="empty-note">${t('아직 올린 불전이 없습니다.')}<br>${t('정성을 담아 첫 불전을 올려 보세요.')}</p>`;
     return;
   }
   wrap.innerHTML = items.map((d) => `
     <div class="offering-item">
       <span class="offering-thumb">💰</span>
       <span class="offering-body">
-        <span class="offering-top"><span class="offering-type">불전</span><span class="offering-date">${fmtDate(d.ts)}</span></span>
-        <span class="offering-name">${esc(d.name)} · ${num(d.amount)}원</span>
-        <span class="offering-wish">${esc(d.wish || '정성을 올렸습니다')}</span>
+        <span class="offering-top"><span class="offering-type">${t('불전')}</span><span class="offering-date">${fmtDate(d.ts)}</span></span>
+        <span class="offering-name">${esc(d.name)} · ${isEn() ? '₩' + num(d.amount) : num(d.amount) + '원'}</span>
+        <span class="offering-wish">${esc(d.wish || t('정성을 올렸습니다'))}</span>
       </span>
     </div>`).join('');
 }
@@ -2045,16 +2079,16 @@ function requestDonate() {
   const raw = inp ? inp.value.replace(/[^0-9]/g, '') : '';
   if (raw) donateValue = Number(raw);
   if (!Number.isFinite(donateValue) || donateValue < DONATION_MIN) {
-    toast(`불전은 ${num(DONATION_MIN)}원 이상 올리실 수 있어요`);
+    toast(t('불전은 {n}원 이상 올리실 수 있어요', { n: num(DONATION_MIN) }));
     return;
   }
   if (donateValue > DONATION_MAX) {
-    toast(`한 번에 ${num(DONATION_MAX)}원까지 올리실 수 있어요`);
+    toast(t('한 번에 {n}원까지 올리실 수 있어요', { n: num(DONATION_MAX) }));
     return;
   }
   if (PlayBilling.supported()) {
     const sku = PLAY_DONATE_SKUS[donateValue];
-    if (!sku) { toast('Google Play 앱에서는 아래 금액 버튼 중에서 선택해 주세요'); return; }
+    if (!sku) { toast(t('Google Play 앱에서는 아래 금액 버튼 중에서 선택해 주세요')); return; }
     const nameEl = $('#donateName'), wishEl = $('#donateWish');
     const name = ((nameEl && nameEl.value) || '').trim() || state.profile.nickname;
     const wish = ((wishEl && wishEl.value) || '').trim();
@@ -2093,8 +2127,8 @@ function placeDonation(fallback) {
   Sfx.chime(0.13);
   Sfx.woodblock(0.24);
   vibrate([15, 30, 15, 30, 20]);
-  toast(`${name} 님의 불전 ${num(amount)}원을 부처님께 올렸습니다 💰`, 3000);
-  showFloater(`💰 +${num(donationMerit(amount))} 공덕`, { small: true, dy: 1.5 });
+  toast(t('{name} 님의 불전 {amount}원을 부처님께 올렸습니다 💰', { name, amount: num(amount) }), 3000);
+  showFloater(t('💰 +{n} 공덕', { n: num(donationMerit(amount)) }), { small: true, dy: 1.5 });
 }
 
 /* ───────────── 이름표 (나 · 도반) ───────────── */
@@ -2106,7 +2140,7 @@ function buildNameLabels() {
   labelEls = devotees.list.map((p) => {
     const el = document.createElement('div');
     el.className = 'name-other';
-    el.textContent = p.name;
+    el.textContent = t(p.name);
     wrap.appendChild(el);
     return el;
   });
@@ -2150,6 +2184,7 @@ let malaPopTimer = 0;
 
 const ROUND_ORD = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 function roundLabel(n) {
+  if (isEn()) return `Round ${n}`;
   return n <= 10 ? `${ROUND_ORD[n - 1]} 번째 바퀴` : `${n}번째 바퀴`;
 }
 
@@ -2188,11 +2223,11 @@ function renderMaterials() {
     b.dataset.style = st.key;
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', st.key === cur ? 'true' : 'false');
-    b.setAttribute('aria-label', `${st.name} 염주`);
-    b.title = st.note;
+    b.setAttribute('aria-label', t('{name} 염주', { name: t(st.name) }));
+    b.title = t(st.note);
     b.appendChild(malaView.thumb(st.key));
     const sp = document.createElement('span');
-    sp.textContent = st.name;
+    sp.textContent = t(st.name);
     b.appendChild(sp);
     b.addEventListener('click', () => pickMalaStyle(st.key));
     wrap.appendChild(b);
@@ -2219,7 +2254,7 @@ function paintVibe() {
   btn.classList.toggle('is-on', on);
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   const lbl = $('#malaVibeLabel');
-  if (lbl) lbl.textContent = on ? '진동 켜짐' : '진동 꺼짐';
+  if (lbl) lbl.textContent = on ? t('진동 켜짐') : t('진동 꺼짐');
 }
 
 /* 염주알 소리 토글 (배경 염불·산새 소리와 따로 켜고 끈다 · v3.3.3) */
@@ -2233,7 +2268,7 @@ function paintMalaSound() {
   const ico = $('#malaSoundIco');
   if (ico) ico.textContent = on ? '🔊' : '🔇';
   const lbl = $('#malaSoundLabel');
-  if (lbl) lbl.textContent = on ? '소리 켜짐' : '소리 꺼짐';
+  if (lbl) lbl.textContent = on ? t('소리 켜짐') : t('소리 꺼짐');
 }
 
 function renderMala() {
@@ -2278,10 +2313,10 @@ function malaCounted(next, prev) {
     Sfx.malaRoll(n, malaStyleKey());
     if (state.mala.vibe !== false) vibrate(18);
     popMalaCount();
-    if (n === 1) showMalaPop('첫 알을 돌렸습니다');
+    if (n === 1) showMalaPop(t('첫 알을 돌렸습니다'));
     else if (n % 27 === 0 && n < BEADS) {
       Sfx.malaChime(0.1);
-      showMalaPop(`${n}알 — 마음이 한결 고요해집니다`);
+      showMalaPop(t('{n}알 — 마음이 한결 고요해집니다', { n }));
     }
   }
   renderMala();
@@ -2305,7 +2340,7 @@ function openMala() {
   const done = $('#malaDone');
   if (done) {
     if (state.mala.progress >= BEADS) {
-      $('#malaHeart').textContent = pick(MALA_HEARTS);
+      $('#malaHeart').textContent = pickLoc(MALA_HEARTS, MALA_HEARTS_EN);
       done.hidden = false;
     } else {
       done.hidden = true;
@@ -2339,10 +2374,10 @@ function completeMala() {
   Sfx.malaComplete();
   if (state.mala.vibe !== false) vibrate([35, 60, 50]);
   const heart = $('#malaHeart');
-  if (heart) heart.textContent = pick(MALA_HEARTS);
+  if (heart) heart.textContent = pickLoc(MALA_HEARTS, MALA_HEARTS_EN);
   const done = $('#malaDone');
   if (done) done.hidden = false;
-  showFloater('📿 108염주 완주!', { small: true, dy: 2.0 });
+  showFloater(t('📿 108염주 완주!'), { small: true, dy: 2.0 });
 }
 
 function resetMala(silent) {
@@ -2353,16 +2388,17 @@ function resetMala(silent) {
   if (malaView) malaView.setValue(0, false);
   renderMala();
   updateHud();
-  if (!silent) toast('염주를 처음 자리로 되돌렸습니다');
+  if (!silent) toast(t('염주를 처음 자리로 되돌렸습니다'));
 }
 
 /* ───────────── 오늘의 법문 ───────────── */
 function renderQuote(idx, animate) {
-  const q = QUOTES[((idx % QUOTES.length) + QUOTES.length) % QUOTES.length];
+  const qList = isEn() ? QUOTES_EN : QUOTES;
+  const q = qList[((idx % qList.length) + qList.length) % qList.length];
   $('#quoteText').textContent = q.t;
   $('#quoteSource').textContent = q.s;
-  $('#quoteDate').textContent = fmtDateKo();
-  $('#quoteTotal').textContent = QUOTES.length;
+  $('#quoteDate').textContent = dateLoc();
+  $('#quoteTotal').textContent = qList.length;
   if (animate) {
     const card = $('#quoteCard');
     card.classList.remove('is-fading');
@@ -2380,7 +2416,7 @@ function setIntro(pct, status) {
 
 function showFatal(msg) {
   const err = $('#splashError');
-  if (err) { err.textContent = msg; err.hidden = false; }
+  if (err) { err.textContent = t(msg); err.hidden = false; }
   const dot = document.querySelector('.splash-dot'); if (dot) dot.style.display = 'none';
   setIntro(100, '');
 }
@@ -2409,7 +2445,7 @@ function finishIntro(skipped) {
     setTimeout(() => { if (introDone) gate.hidden = true; }, 520);
   }
   const hud = $('#hud'); if (hud) hud.classList.add('is-on');
-  setIntro(100, '법당의 문이 열렸습니다');
+  setIntro(100, t('법당의 문이 열렸습니다'));
   const hint = $('#hint');
   if (hint) {
     hint.classList.add('is-on');
@@ -2454,7 +2490,7 @@ function enterTemple(opts = {}) {
 
   if (!world) {
     skipRequested = true;
-    setIntro(92, '바로 입장합니다...');
+    setIntro(92, t('바로 입장합니다...'));
   } else {
     finishIntro(true);
   }
@@ -2472,7 +2508,7 @@ function switchAuthTab(mode) {
   const form = $('#authForm');
   if (form) {
     form.dataset.mode = authMode;
-    form.setAttribute('aria-label', authMode === 'register' ? '회원가입' : '로그인');
+    form.setAttribute('aria-label', t(authMode === 'register' ? '회원가입' : '로그인'));
   }
   document.querySelectorAll('.auth-tab').forEach((b) => {
     const on = b.dataset.authTab === authMode;
@@ -2482,12 +2518,12 @@ function switchAuthTab(mode) {
   const pass = $('#authPass');
   if (pass) pass.setAttribute('autocomplete', authMode === 'register' ? 'new-password' : 'current-password');
   const btn = $('#authSubmit');
-  if (btn && !authBusy) btn.textContent = authMode === 'register' ? '가입하고 입장하기' : '입장하기';
+  if (btn && !authBusy) btn.textContent = t(authMode === 'register' ? '가입하고 입장하기' : '입장하기');
   const note = $('#authNote');
   if (note) {
-    note.innerHTML = authMode === 'register'
+    note.innerHTML = t(authMode === 'register'
       ? '법명과 캐릭터는 언제든 <b>내 정보 · 설정</b>에서 바꿀 수 있어요'
-      : '처음 오셨다면 <b>회원가입</b> 탭에서 법명을 정하고 입장하세요';
+      : '처음 오셨다면 <b>회원가입</b> 탭에서 법명을 정하고 입장하세요');
   }
   setAuthError('');
 }
@@ -2552,14 +2588,14 @@ async function submitAuth() {
   const gEl = document.querySelector('#authGender .gender-opt.is-on');
   const gender = gEl && gEl.dataset.gender === 'female' ? 'female' : 'male';
 
-  if (username.length < 2 || username.length > 32) return setAuthError('아이디는 한글·영문·숫자로 2~32자 적어 주세요.');
-  if (/\s/.test(username)) return setAuthError('아이디에는 공백을 넣을 수 없습니다.');
-  if (password.length < 4) return setAuthError('비밀번호는 4자 이상으로 적어 주세요.');
-  if (mode === 'register' && !nickname) return setAuthError('법명(닉네임)을 적어 주세요. 예) 느긋한 구름');
+  if (username.length < 2 || username.length > 32) return setAuthError(t('아이디는 한글·영문·숫자로 2~32자 적어 주세요.'));
+  if (/\s/.test(username)) return setAuthError(t('아이디에는 공백을 넣을 수 없습니다.'));
+  if (password.length < 4) return setAuthError(t('비밀번호는 4자 이상으로 적어 주세요.'));
+  if (mode === 'register' && !nickname) return setAuthError(t('법명(닉네임)을 적어 주세요. 예) 느긋한 구름'));
 
   authBusy = true;
   const btn = $('#authSubmit');
-  if (btn) { btn.disabled = true; btn.textContent = mode === 'register' ? '가입하고 입장하는 중…' : '입장하는 중…'; }
+  if (btn) { btn.disabled = true; btn.textContent = t(mode === 'register' ? '가입하고 입장하는 중…' : '입장하는 중…'); }
   setAuthError('');
   let r = null;
   try {
@@ -2570,9 +2606,9 @@ async function submitAuth() {
     r = { ok: false, error: 'unknown' };
   }
   authBusy = false;
-  if (btn) { btn.disabled = false; btn.textContent = mode === 'register' ? '가입하고 입장하기' : '입장하기'; }
+  if (btn) { btn.disabled = false; btn.textContent = t(mode === 'register' ? '가입하고 입장하기' : '입장하기'); }
   if (!r || !r.ok || !r.token || !r.user) {
-    setAuthError(authErrorText(r));
+    setAuthError(t(authErrorText(r)));
     return;
   }
   saveSession(r.token, r.user);
@@ -2590,7 +2626,7 @@ async function logoutTemple() {
   clearSession();
   authUser = null;
   try { if (live && live.stop) live.stop(); } catch (e) { /* 무시 */ }
-  try { toast('로그아웃했습니다'); } catch (e) { /* 무시 */ }
+  try { toast(t('로그아웃했습니다')); } catch (e) { /* 무시 */ }
   location.reload();
 }
 
@@ -2609,16 +2645,16 @@ function openDeleteAccount() {
 async function deleteAccount() {
   if (authBusy) return;
   const sess = loadSession();
-  if (!sess || !sess.token) { toast('로그인 정보가 없습니다. 다시 로그인해 주세요'); closeModal('deleteModal'); return; }
+  if (!sess || !sess.token) { toast(t('로그인 정보가 없습니다. 다시 로그인해 주세요')); closeModal('deleteModal'); return; }
   authBusy = true;
   const btn = $('#deleteConfirm');
-  if (btn) { btn.disabled = true; btn.textContent = '탈퇴 처리 중…'; }
+  if (btn) { btn.disabled = true; btn.textContent = t('탈퇴 처리 중…'); }
   let r = null;
   try { r = await authDelete(sess.token); } catch (e) { r = { ok: false, error: 'unknown' }; }
   authBusy = false;
-  if (btn) { btn.disabled = false; btn.textContent = '회원 탈퇴'; }
+  if (btn) { btn.disabled = false; btn.textContent = t('회원 탈퇴'); }
   if (!r || !r.ok) {
-    toast(r && r.error === 'network' ? authErrorText(r) : '회원 탈퇴를 마치지 못했습니다. 잠시 후 다시 시도해 주세요');
+    toast(r && r.error === 'network' ? t(authErrorText(r)) : t('회원 탈퇴를 마치지 못했습니다. 잠시 후 다시 시도해 주세요'));
     if (r && r.status === 401) { clearSession(); authUser = null; closeModal('deleteModal'); setTimeout(() => location.reload(), 900); }
     return;
   }
@@ -2627,7 +2663,7 @@ async function deleteAccount() {
   try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 무시 */ }
   try { if (live && live.stop) live.stop(); } catch (e) { /* 무시 */ }
   closeModal('deleteModal');
-  try { toast('회원 탈퇴가 완료되었습니다'); } catch (e) { /* 무시 */ }
+  try { toast(t('회원 탈퇴가 완료되었습니다')); } catch (e) { /* 무시 */ }
   setTimeout(() => location.reload(), 800);
 }
 
@@ -2646,8 +2682,9 @@ function bindAuthGate() {
   const dice = $('#authNickDice');
   if (dice) dice.addEventListener('click', () => {
     const n = $('#authNick');
-    let v = pick(NICKNAME_PRESETS);
-    if (n && v === n.value) v = pick(NICKNAME_PRESETS);
+    const presets = isEn() ? NICKNAME_PRESETS_EN : NICKNAME_PRESETS;
+    let v = pick(presets);
+    if (n && v === n.value) v = pick(presets);
     if (n) n.value = v;
   });
   const form = $('#authForm');
@@ -2655,7 +2692,7 @@ function bindAuthGate() {
   const out = $('#btnLogout');
   if (out) out.addEventListener('click', () => { Sfx.wake(); logoutTemple(); });
   const inick = $('#authNick');
-  if (inick) inick.placeholder = pick(NICKNAME_PRESETS);
+  if (inick) inick.placeholder = pick(isEn() ? NICKNAME_PRESETS_EN : NICKNAME_PRESETS);
 }
 
 function registerSW() {
@@ -2665,18 +2702,76 @@ function registerSW() {
   else window.addEventListener('load', go, { once: true });
 }
 
+/* ───────────── v3.10.0 — 한국어(KO) ↔ English(EN) 전환 ───────────── */
+function paintLangButtons() {
+  const en = isEn();
+  $$('[data-lang-toggle]').forEach((b) => {
+    const mode = b.getAttribute('data-lang-toggle');
+    if (mode === 'switch') {
+      b.setAttribute('aria-label', en ? 'Switch language to Korean' : '한국어로 전환');
+      b.innerHTML = `<span class="lang-opt${en ? '' : ' is-on'}">KO</span><i>/</i><span class="lang-opt${en ? ' is-on' : ''}">EN</span>`;
+    } else if (mode === 'ko') {
+      b.classList.toggle('is-on', !en);
+      b.setAttribute('aria-pressed', en ? 'false' : 'true');
+    } else if (mode === 'en') {
+      b.classList.toggle('is-on', en);
+      b.setAttribute('aria-pressed', en ? 'true' : 'false');
+    }
+  });
+  document.documentElement.lang = getLocale();
+}
+function bindLangToggles() {
+  $$('[data-lang-toggle]').forEach((b) => b.addEventListener('click', () => {
+    try { Sfx.wake(); Sfx.uiClick(); } catch (e) { /* 무시 */ }
+    const mode = b.getAttribute('data-lang-toggle');
+    applyLocale(mode === 'switch' ? (isEn() ? 'ko' : 'en') : mode, { toast: true });
+  }));
+}
+/** 언어를 바꾸고 지금 화면에 떠 있는 동적 문구를 모두 다시 그린다 */
+function applyLocale(next, opts = {}) {
+  const target = (next === 'en' || next === 'ko') ? next : (getLocale() === 'en' ? 'ko' : 'en');
+  const out = setLocale(target);
+  paintLangButtons();
+  refreshLocaleUI();
+  if (opts.toast) toast(out === 'en' ? 'Language: English' : '언어: 한국어', 1300);
+  return out;
+}
+function refreshLocaleUI() {
+  try {
+    updateHud(); paintSoundBtn(); paintProfile(); paintChant();
+    if (!world && !devotees) return;
+    renderTypePicker(); paintLanternHall(); paintCandleHall(); updateLanternPreview(); updateCandlePreview();
+    renderLanternList(); renderCandleList(); paintShopModal();
+    renderAmountGrid(); renderDonateList(); paintDonate();
+    paintDecoModal(); renderMaterials(); renderMala();
+    renderQuote(dailyQuoteIndex(), false);
+    buildNameLabels();
+    const vis = (id) => { const el = document.getElementById(id); return el && !el.hidden; };
+    if (vis('zodiacModal')) renderZodiacModal();
+    if (vis('altarModal')) paintAltarModal();
+    if (vis('restModal')) paintRestModal();
+    if (vis('vowModal')) paintVowModal();
+    if (vis('parkModal')) openParkGuide(true);
+    if (vis('settingsModal')) { const dv = $('#devoteeCount'); if (dv && devotees) dv.textContent = devotees.list.length; }
+    updatePrompt();
+  } catch (e) { /* 화면이 아직 준비되지 않은 경우는 조용히 넘어간다 */ }
+}
+
 async function boot() {
   registerSW();
   ensureToday();
   bindAuthGate();
-  setIntro(12, '산사의 아침 공기를 준비하는 중');
+  bindLangToggles();
+  paintLangButtons();
+  startDomLocalizer();
+  setIntro(12, t('산사의 아침 공기를 준비하는 중'));
   introStarted = performance.now();
 
   // 웹폰트(명조) 준비 — 이름표 텍스처에 사용
   try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]); } catch (e) { /* 무시 */ }
 
   const canvas = $('#scene');
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('그래픽을 다시 연결하는 중입니다...', 3000); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast(t('그래픽을 다시 연결하는 중입니다...'), 3000); });
   canvas.addEventListener('webglcontextrestored', () => {
     // 그래픽 컨텍스트가 복구되면 장면을 깨끗이 다시 그리기 위해 한 번만 새로고침
     try {
@@ -2707,14 +2802,14 @@ async function boot() {
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xcfeaf2, 46, 135);
 
-  setIntro(34, '푸른 산과 기와지붕을 짓는 중');
+  setIntro(34, t('푸른 산과 기와지붕을 짓는 중'));
   await nextFrame();
   world = createWorld(THREE, renderer);
   scene.add(world.root);
   scene.environment = world.envMap;
   scene.environmentIntensity = 0.42;
 
-  setIntro(64, '법당의 연등과 금동불상을 모시는 중');
+  setIntro(64, t('법당의 연등과 금동불상을 모시는 중'));
   await nextFrame();
 
   // 저장된 연등 · 촛불 복원
@@ -2735,7 +2830,7 @@ async function boot() {
   // v3.9.0 야외 공양단 오늘 올린 공양 복원
   restoreAltar3D();
 
-  setIntro(84, '캐릭터와 도반을 법당에 모시는 중');
+  setIntro(84, t('캐릭터와 도반을 법당에 모시는 중'));
   await nextFrame();
 
   monk = createMonk(THREE, { gender: state.profile.gender, avatar: state.avatar });
@@ -2768,7 +2863,7 @@ async function boot() {
   resize();
   updateCamera(0.016, true);
 
-  setIntro(100, '법당을 여는 중');
+  setIntro(100, t('법당을 여는 중'));
   requestAnimationFrame(frame);
   __temple.loaded = true;
 
@@ -2936,14 +3031,14 @@ function updatePrompt() {
   if (hNow === 1) {
     const dp = world && world.donation ? world.donation.nearest(player.x, player.z, 2.5) : null;
     if (dp) {
-      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 700,000원)';
+      text = t('💰 불전함 · 불전 올리기 (1,000원 ~ 700,000원)');
       promptAction = openDonateModal;
     } else if (player.z < -8.0) {
-      text = '\u{1F56F}\uFE0F 부처님 앞 제단 · 수능기원 촛불 올리기 (3,000원)';
+      text = t('🕯️ 부처님 앞 제단 · 수능기원 촛불 올리기 (3,000원)');
       promptAction = openCandleModal;
       autoKey = 'hall1-candle';
     } else {
-      text = '\u{1F3EE} 법당 천장 · 소원 연등 달기 (3,000원)';
+      text = t('🏮 법당 천장 · 소원 연등 달기 (3,000원)');
       promptAction = openLanternModal;
       autoKey = 'hall1-lantern';
     }
@@ -2952,14 +3047,14 @@ function updatePrompt() {
     const dp3 = world && world.donation ? world.donation.nearest(player.x, player.z, 2.5) : null;
     const l3 = hall3Local(player.x, player.z);
     if (dp3) {
-      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 700,000원)';
+      text = t('💰 불전함 · 불전 올리기 (1,000원 ~ 700,000원)');
       promptAction = openDonateModal;
     } else if (l3.lz < 2.4) {
-      text = '\u{1F56F}\uFE0F 제3대웅전 불단 · 수능기원 촛불 올리기 (3,000원)';
+      text = t('🕯️ 제3대웅전 불단 · 수능기원 촛불 올리기 (3,000원)');
       promptAction = openCandleModal;
       autoKey = 'hall3-candle';
     } else {
-      text = '\u{1F3EE} 제3대웅전 천장 · 소원 연등 달기 (3,000원)';
+      text = t('🏮 제3대웅전 천장 · 소원 연등 달기 (3,000원)');
       promptAction = openLanternModal;
       autoKey = 'hall3-lantern';
     }
@@ -2984,54 +3079,54 @@ function updatePrompt() {
       text = tr().vow.prompt;
       promptAction = openVowModal;
     } else if (nearPondWish) {
-      text = '🏮 소원등 띄우기 · 연못 위로 소원을 띄워요 (공덕 +15)';
+      text = t('🏮 소원등 띄우기 · 연못 위로 소원을 띄워요 (공덕 +15)');
       promptAction = wishLanternByUser;
     } else if (nearShop) {
-      text = '\u{1F3EE} 공양품점 · 소원 연등 · 수능 촛불 · 불전 올리기';
+      text = t('🏮 공양품점 · 소원 연등 · 수능 촛불 · 불전 올리기');
       promptAction = openShopModal;
     } else if (dnOut) {
-      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 700,000원)';
+      text = t('💰 불전함 · 불전 올리기 (1,000원 ~ 700,000원)');
       promptAction = openDonateModal;
     } else if (nearPray) {
-      text = '\u{1F647} 기도의 자리 · 큰절 올리기 (절하기)';
+      text = t('🙏 기도의 자리 · 큰절 올리기 (절하기)');
       promptAction = doBow;
     } else if (Math.hypot(player.x - HEAL_PRAY.x, player.z - HEAL_PRAY.z) < 2.5) {
-      text = '\u{1F64F} 대불 참배 · 치유 기도 (공덕 +30)';
+      text = t('🙏 대불 참배 · 치유 기도 (공덕 +30)');
       promptAction = healWorshipByUser;
     } else if (Math.hypot(player.x - WISH_LOTUS_SPOT.x, player.z - WISH_LOTUS_SPOT.z) < 2.9) {
-      text = '\u{1FAB7} 소원 연꽃 띄우기 (공덕 +15)';
+      text = t('🪷 소원 연꽃 띄우기 (공덕 +15)');
       promptAction = wishLotusByUser;
     } else if (Math.hypot(player.x - HEAL_SHELTER.x, player.z - HEAL_SHELTER.z) < 3.35) {
-      text = '\u{1F343} 인연의 쉼터 · 오늘의 치유 한마디 뽑기 (공덕 +20)';
+      text = t('🍃 인연의 쉼터 · 오늘의 치유 한마디 뽑기 (공덕 +20)');
       promptAction = drawHealingWord;
     } else if (Math.hypot(player.x - PARK_GUIDE.x, player.z - PARK_GUIDE.z) < 2.7) {
-      text = '\u{1F6D5} 천왕문 · 사천왕 안내도 보기';
+      text = t('🛕 천왕문 · 사천왕 안내도 보기');
       promptAction = openParkGuide;
     } else if (hNow === 2) {
-      text = '\u{1F3EE} 제2대웅전 천장 · 소원 연등 달기 (3,000원)';
+      text = t('🏮 제2대웅전 천장 · 소원 연등 달기 (3,000원)');
       promptAction = openLanternModal;
       autoKey = 'hall2-lantern';
     } else if (nearZodiac) {
-      text = `\u{1F432} ${nearZodiac.hanja} ${nearZodiac.label} 수호신 · 오늘의 덕담 보기`;
+      text = t('{hanja} {label} 수호신 · 오늘의 덕담 보기', { hanja: nearZodiac.hanja, label: t(nearZodiac.label) }).replace(/^/, '🐲 ');
       promptAction = () => openZodiacModal(nearZodiac.key);
     } else if (nearZodiacAltar(3.9)) {
-      text = '\u{1F52F} 12지신 제단 · 순례 현황 · 오늘의 점괴';
+      text = t('🔯 12지신 제단 · 순례 현황 · 오늘의 점괴');
       promptAction = openZodiacAltar;
     } else if (Math.hypot(player.x - PHOTO_SPOT.x, player.z - PHOTO_SPOT.z) < 2.0) {
-      text = '\u{1F304} 용궁 해돋이 전망 포토존 · 전경 감상';
+      text = t('🌅 용궁 해돋이 전망 포토존 · 전경 감상');
       promptAction = enjoyPhotoSpot;
     } else if (Math.hypot(player.x - STONE_TOWER.x, player.z - STONE_TOWER.z) < 2.3) {
       const nT = (state.stoneTower || 0);
-      text = nT >= STONE_TOWER.max ? '\u{1FAA8} 완성된 소원 돌탑 · 새 탑 쌓기' : `\u{1FAA8} 소원 돌탑 · 돌 하나 올리기 (${Math.min(nT + 1, STONE_TOWER.max)}/${STONE_TOWER.max}층)`;
+      text = nT >= STONE_TOWER.max ? t('🪨 완성된 소원 돌탑 · 새 탑 쌓기') : t('🪨 소원 돌탑 · 돌 하나 올리기 ({n}/{max}층)', { n: Math.min(nT + 1, STONE_TOWER.max), max: STONE_TOWER.max });
       promptAction = stackStoneByUser;
     } else if (Math.hypot(player.x - BELL3.x, player.z - BELL3.z) < 4.4) {
-      text = '\u{1F514} 산언덕 큰 범종 울리기 (타종)';
+      text = t('🔔 산언덕 큰 범종 울리기 (타종)');
       promptAction = ringBigBellByUser;
     } else if (Math.hypot(player.x - COIN_POND.x, player.z - COIN_POND.z) < 4.4) {
-      text = '\u{1FA99} 행운의 소원 연못 · 동전 던지기 (공덕 +20)';
+      text = t('🪙 행운의 소원 연못 · 동전 던지기 (공덕 +20)');
       promptAction = throwCoinByUser;
     } else if (hNow !== 2 && Math.hypot(player.x - MAP.bellPos.x, player.z - MAP.bellPos.z) < 4.0) {
-      text = '\u{1F514} 범종 울리기';
+      text = t('🔔 범종 울리기');
       promptAction = ringBellByUser;
     }
   }
@@ -3301,7 +3396,7 @@ function bindUI() {
     Sfx.wake();
     Sfx.setEnabled(state.sound);
     paintSoundBtn();
-    toast(state.sound ? '소리를 켰습니다 · 바람 · 물소리 · 염불 화음' : '소리를 껐습니다');
+    toast(state.sound ? t('소리를 켰습니다 · 바람 · 물소리 · 염불 화음') : t('소리를 껐습니다'));
   });
 
   // data-close 로 모든 배경/닫기 버튼 처리
@@ -3316,8 +3411,8 @@ function bindUI() {
   if (lw) lw.addEventListener('input', updateLanternPreview);
   on('#btnPayLantern', () => {
     const name = ln.value.trim(), wish = lw.value.trim();
-    if (!name) { toast('연등에 적을 이름을 먼저 적어 주세요'); ln.focus(); return; }
-    if (!wish) { toast('소원을 한 줄 적어 주세요'); lw.focus(); return; }
+    if (!name) { toast(t('연등에 적을 이름을 먼저 적어 주세요')); ln.focus(); return; }
+    if (!wish) { toast(t('소원을 한 줄 적어 주세요')); lw.focus(); return; }
     if (PlayBilling.supported()) {
       playPurchase('lantern', 'temple_lantern_3000', { name: name, wish: wish, color: currentType, hall: lanternHall });
       return;
@@ -3331,8 +3426,8 @@ function bindUI() {
   if (cw) cw.addEventListener('input', updateCandlePreview);
   on('#btnPayCandle', () => {
     const name = cn.value.trim(), wish = cw.value.trim();
-    if (!name) { toast('수험생(기도 대상) 이름을 적어 주세요'); cn.focus(); return; }
-    if (!wish) { toast('합격 기원 문구를 적어 주세요'); cw.focus(); return; }
+    if (!name) { toast(t('수험생(기도 대상) 이름을 적어 주세요')); cn.focus(); return; }
+    if (!wish) { toast(t('합격 기원 문구를 적어 주세요')); cw.focus(); return; }
     if (PlayBilling.supported()) {
       playPurchase('candle', 'temple_candle_3000', { name: name, wish: wish, hall: candleHall });
       return;
@@ -3369,7 +3464,7 @@ function bindUI() {
     const next = CHANT_ORDER[(i + 1) % CHANT_ORDER.length];
     Sfx.wake();
     setChant(next, { restart: true });
-    toast(next === 'off' ? '염불을 끄고 산새·바람·계곡물소리만 들려드립니다' : `염블 트랙 · ${CHANT_TRACKS[next].label}`, 2000);
+    toast(next === 'off' ? t('염불을 끄고 산새·바람·계곡물소리만 들려드립니다') : t('염불 트랙 · {label}', { label: isEn() ? (CHANT_TRACKS[next].labelEn || CHANT_TRACKS[next].label) : CHANT_TRACKS[next].label }), 2000);
   });
 
   // 불전함 시트
@@ -3391,15 +3486,16 @@ function bindUI() {
     b.addEventListener('click', () => {
       setProfile({ gender: b.dataset.gender });
       Sfx.uiClick();
-      toast(`캐릭터를 ${GENDER_LABEL[b.dataset.gender] || ''}로 바꾸었습니다`);
+      toast(t('캐릭터를 {gender}로 바꾸었습니다', { gender: isEn() ? (GENDER_LABEL_EN[b.dataset.gender] || '') : (GENDER_LABEL[b.dataset.gender] || '') }));
     });
   });
   // (v3.5.3) 첫 화면의 캐릭터·법명 선택은 회원가입 게이트(#authGate · bindAuthGate)로 옮겼다
   on('#setNickDice', () => {
-    let n = pick(NICKNAME_PRESETS);
-    if (n === state.profile.nickname) n = pick(NICKNAME_PRESETS);
-    const t = $('#setNick');
-    if (t) t.value = n;
+    const presets = isEn() ? NICKNAME_PRESETS_EN : NICKNAME_PRESETS;
+    let n = pick(presets);
+    if (n === state.profile.nickname) n = pick(presets);
+    const tEl = $('#setNick');
+    if (tEl) tEl.value = n;
     setProfile({ nickname: n });
     Sfx.woodblock(0.14);
   });
@@ -3546,7 +3642,7 @@ function frame(nowMs) {
     if (devoteeToastAt <= 0) {
       devoteeToastAt = 20 + Math.random() * 16;
       const nm = devotees.pickGreeter();
-      if (nm) toast(pick(DEVOTEE_GREETINGS).replace('{name}', nm), 3000);
+      if (nm) toast(t(pickLoc(DEVOTEE_GREETINGS, DEVOTEE_GREETINGS_EN), { name: t(nm) }), 3000);
     }
   }
 
