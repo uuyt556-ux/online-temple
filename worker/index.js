@@ -48,6 +48,19 @@ const num = (v, min, max) => {
   return Math.max(min, Math.min(max, n));
 };
 
+/* ── v3.5.3 회원가입 · 로그인 (Durable Object SQLite 사용자·세션 테이블) ── */
+const AUTH_SESSION_TTL = 30 * 24 * 3600 * 1000;   // 세션 30일
+const PBKDF2_ITER = 100000;                       // PBKDF2-SHA256 반복 (Cloudflare Workers WebCrypto 상한 100,000)
+const USERNAME_RE = /^[A-Za-z0-9가-힣._@+\-]{2,32}$/;
+const toHex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+const randomHex = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return toHex(a); };
+async function pbkdf2Hex(password, saltHex) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array((saltHex.match(/../g) || []).map((h) => parseInt(h, 16)));
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: PBKDF2_ITER, hash: 'SHA-256' }, key, 256);
+  return toHex(bits);
+}
+
 /* ── CORS ── */
 function originAllowed(origin) {
   if (!origin) return true; // curl · 네이티브 앱 등 브라우저 밖 요청
@@ -59,15 +72,11 @@ function originAllowed(origin) {
 }
 
 function corsHeaders(origin) {
+  // v3.5.3 — 모든 응답에 Access-Control-Allow-Origin: * · Authorization · Content-Type 헤더를 빠짐없이
   const h = new Headers();
-  if (!origin) {
-    h.set('Access-Control-Allow-Origin', '*');
-  } else if (originAllowed(origin)) {
-    h.set('Access-Control-Allow-Origin', origin);
-    h.set('Vary', 'Origin');
-  }
+  h.set('Access-Control-Allow-Origin', '*');
   h.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  h.set('Access-Control-Allow-Headers', 'Content-Type');
+  h.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   h.set('Access-Control-Max-Age', '86400');
   return h;
 }
@@ -87,6 +96,14 @@ export class Room {
     this.state = state;
     this.env = env;
     this.history = [];
+    // v3.5.3 — Durable Object SQLite: 회원(users) · 세션(sessions) 테이블
+    this.sql = (this.state.storage && this.state.storage.sql) ? this.state.storage.sql : null;
+    if (this.sql) {
+      try {
+        this.sql.exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, username_key TEXT NOT NULL UNIQUE, nickname TEXT NOT NULL, gender TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, merit INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)');
+      } catch (e) { /* 이미 있거나 SQLite 미지원 */ }
+    }
     this.ready = this.state.blockConcurrencyWhile(async () => {
       try {
         const saved = await this.state.storage.get('chat');
@@ -152,10 +169,111 @@ export class Room {
     try { await this.state.storage.put('chat', this.history); } catch (e) { /* 저장 실패는 무시 */ }
   }
 
+  sqlRows(sqlText, ...args) {
+    if (!this.sql) return [];
+    try { return this.sql.exec(sqlText, ...args).toArray(); } catch (e) { return []; }
+  }
+
+  authUserView(row) {
+    return row ? { id: row.id, username: row.username, nickname: row.nickname, gender: row.gender, merit: row.merit || 0 } : null;
+  }
+
+  async createSession(userId) {
+    const token = randomHex(32);
+    const now = Date.now();
+    try {
+      this.sql.exec('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)', token, userId, now, now + AUTH_SESSION_TTL);
+      this.sql.exec('DELETE FROM sessions WHERE expires_at < ?', now);
+    } catch (e) { /* 무시 */ }
+    return token;
+  }
+
+  bearerToken(request) {
+    const h = request.headers.get('Authorization') || '';
+    const m = h.match(/^Bearer\s+([A-Fa-f0-9]+)$/);
+    return m ? m[1] : null;
+  }
+
+  sessionUser(request) {
+    const token = this.bearerToken(request);
+    if (!token) return null;
+    const rows = this.sqlRows('SELECT u.id, u.username, u.nickname, u.gender, u.merit, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', token);
+    const row = rows[0];
+    if (!row || (row.expires_at || 0) < Date.now()) return null;
+    return { user: this.authUserView(row), token };
+  }
+
+  /* ── v3.5.3 회원가입 · 로그인 · 내 정보 · 로그아웃 ── */
+  async handleAuth(request, url, origin) {
+    const path = url.pathname;
+    if (!this.sql) return json({ ok: false, error: 'auth_unavailable' }, 503, origin);
+
+    if (path === '/api/auth/register' && request.method === 'POST') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      if (!body) return json({ ok: false, error: 'bad_json' }, 400, origin);
+      const username = String(body.username == null ? '' : body.username).trim();
+      const password = String(body.password == null ? '' : body.password);
+      const nickRaw = String(body.nickname == null ? '' : body.nickname).trim();
+      const gender = body.gender === 'female' ? 'female' : 'male';
+      if (!USERNAME_RE.test(username)) return json({ ok: false, error: 'bad_username' }, 400, origin);
+      if (password.length < 4 || password.length > 128) return json({ ok: false, error: 'bad_password' }, 400, origin);
+      if (!nickRaw) return json({ ok: false, error: 'bad_nickname' }, 400, origin);
+      const nickname = cleanNick(nickRaw);
+      const key = username.toLowerCase();
+      if (this.sqlRows('SELECT id FROM users WHERE username_key = ?', key).length) return json({ ok: false, error: 'taken' }, 409, origin);
+      const salt = randomHex(16);
+      const hash = await pbkdf2Hex(password, salt);
+      try {
+        this.sql.exec('INSERT INTO users (username, username_key, nickname, gender, salt, hash, merit, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)', username, key, nickname, gender, salt, hash, Date.now());
+      } catch (e) {
+        return json({ ok: false, error: 'taken' }, 409, origin);
+      }
+      const row = this.sqlRows('SELECT id, username, nickname, gender, merit FROM users WHERE username_key = ?', key)[0];
+      const token = await this.createSession(row.id);
+      return json({ ok: true, token, user: this.authUserView(row) }, 200, origin);
+    }
+
+    if (path === '/api/auth/login' && request.method === 'POST') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      if (!body) return json({ ok: false, error: 'bad_json' }, 400, origin);
+      const username = String(body.username == null ? '' : body.username).trim();
+      const password = String(body.password == null ? '' : body.password);
+      if (!username || !password) return json({ ok: false, error: 'bad_credentials' }, 400, origin);
+      const row = this.sqlRows('SELECT * FROM users WHERE username_key = ?', username.toLowerCase())[0];
+      if (!row) return json({ ok: false, error: 'no_user' }, 404, origin);
+      const hash = await pbkdf2Hex(password, row.salt);
+      if (hash !== row.hash) return json({ ok: false, error: 'wrong_password' }, 401, origin);
+      const token = await this.createSession(row.id);
+      return json({ ok: true, token, user: this.authUserView(row) }, 200, origin);
+    }
+
+    if (path === '/api/auth/me' && (request.method === 'GET' || request.method === 'POST')) {
+      const s = this.sessionUser(request);
+      if (!s) return json({ ok: false, error: 'unauthorized' }, 401, origin);
+      return json({ ok: true, user: s.user }, 200, origin);
+    }
+
+    if (path === '/api/auth/logout' && request.method === 'POST') {
+      const token = this.bearerToken(request);
+      if (token) { try { this.sql.exec('DELETE FROM sessions WHERE token = ?', token); } catch (e) { /* 무시 */ } }
+      return json({ ok: true }, 200, origin);
+    }
+
+    return json({ ok: false, error: 'not_found' }, 404, origin);
+  }
+
   async fetch(request) {
     await this.ready;
     const url = new URL(request.url);
     const origin = request.headers.get('Origin') || '';
+
+    /* ── v3.5.3 회원가입 · 로그인 API ── */
+    if (url.pathname.indexOf('/api/auth/') === 0) {
+      try { return await this.handleAuth(request, url, origin); }
+      catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+    }
 
     /* ── WebSocket 업그레이드 ── */
     if (url.pathname === '/ws') {
@@ -357,6 +475,12 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
+    /* ── v3.5.3 — 회원가입 · 로그인 API 는 어느 사이트에서나 호출할 수 있다 (Access-Control-Allow-Origin: *) ── */
+    if (url.pathname.indexOf('/api/auth/') === 0) {
+      const authStub = env.ROOMS.get(env.ROOMS.idFromName('auth'));
+      return authStub.fetch(request);
+    }
+
     if (!originAllowed(origin)) {
       return json({ ok: false, error: 'origin not allowed' }, 403, origin);
     }
@@ -367,7 +491,7 @@ export default {
       return json({
         ok: true,
         service: 'online-temple-chat',
-        version: '1.0.0',
+        version: '1.1.0',
         room: roomRaw,
         now: Date.now()
       }, 200, origin);

@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.5.2) 서비스 워커 · 캐시 online-temple-v3.5.2
+/* 용궁사 — 소원이 이루어지는 절 (v3.5.3) 서비스 워커 · 캐시 online-temple-v3.5.3
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -45,27 +45,34 @@
            두 겹 청동 연화대좌(복련·앙련) · 높이 약 18.6m · 위치/방향 유지
    v3.5.2: 치유의 공원 대불을 대표님이 보내주신 사진을 배경만 지운 실사 PNG 패널 그대로 교체 —
            사진 외곽선을 그대로 따라 내려온 두께 0.45 청동 배광판(녹청 청동 옆면 · 뒷면 동심 거신광 홈 + 8엽 연꽃 문양) ·
-           실사 연화대좌 밑면이 화강암 좌대 위 청동 원판·테에 얹힘 · 높이 약 19.2m · 위치/방향 유지 · sw 캐시 online-temple-v3.5.2 */
-const CACHE = 'online-temple-v3.5.2';
+           실사 연화대좌 밑면이 화강암 좌대 위 청동 원판·테에 얹힘 · 높이 약 19.2m · 위치/방향 유지
+   v3.5.3: 안내판 글자 잘림 수정 — 모든 안내판(makeBoardSign 6종 · 길안내 표지판 · 소원 돌탑 돌판 · 전망대 표지석)을
+           1024px 캔버스 + measureText 자동 맞춤(drawBoardText)으로 다시 그려 좌우·상하 여백 안에 글자가 다 들어가게 하고,
+           게시판 기둥을 뒤로 돌려 글자를 가리지 않게 · 천왕문 안내도를 다리 끝 석등에 가리지 않는 남쪽 잔디(다리 쪽을 향해)로,
+           천왕문 안쪽 치유의 공원 안내판을 문 안쪽 길가(북서쪽 · 길을 향해)로 옮김 ·
+           한지 톤 미니멀 첫 화면(스플래시) + 회원가입·로그인 게이트(계정/법명/캐릭터) + 설정의 로그인 계정·로그아웃 ·
+           js/auth.js 추가 · sw 캐시 online-temple-v3.5.3 */
+const CACHE = 'online-temple-v3.5.3';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.5.2',
-  './styles-live.css?v=3.5.2',
+  './styles.css?v=3.5.3',
+  './styles-live.css?v=3.5.3',
   './manifest.json',
-  './js/game.js?v=3.5.2',
-  './js/mala.js?v=3.5.2',
-  './js/world.js?v=3.5.2',
-  './js/avatar.js?v=3.5.2',
-  './js/devotees.js?v=3.5.2',
-  './js/live.js?v=3.5.2',
-  './js/audio.js?v=3.5.2',
-  './js/data.js?v=3.5.2',
-  './js/store.js?v=3.5.2',
+  './js/game.js?v=3.5.3',
+  './js/mala.js?v=3.5.3',
+  './js/world.js?v=3.5.3',
+  './js/avatar.js?v=3.5.3',
+  './js/devotees.js?v=3.5.3',
+  './js/live.js?v=3.5.3',
+  './js/audio.js?v=3.5.3',
+  './js/data.js?v=3.5.3',
+  './js/store.js?v=3.5.3',
+  './js/auth.js?v=3.5.3',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
-  './assets/heal-buddha-photo.png?v=3.5.2',
+  './assets/heal-buddha-photo.png?v=3.5.3',
   './assets/buddha-v321.webp?v=3.2.2',
   './assets/buddha-v321-normal.webp?v=3.2.2',
   './assets/buddha-v321-height.png?v=3.2.2',

@@ -262,7 +262,7 @@ export const HEAL_PRAY = { x: PARK.cx + 13.4, z: PARK.cz };        // 연못 동
 export const WISH_LOTUS_SPOT = { x: PARK.cx, z: PARK.cz + 13.4 };  // 연못 남쪽 소원 연꽃 자리 (−62, 15.4)
 export const HEAL_SHELTER = { x: PARK.cx, z: PARK.cz - 21.0 };     // 북쪽 인연의 쉼터 (−62, −19)
 export const HEAL_PAVILION = { x: PARK.cx - 21.5, z: PARK.cz };    // 서쪽 치유의 정자 (−83.5, 2)
-export const PARK_GUIDE = { x: CHEONWANG.x + 2.75, z: CHEONWANG.z + 3.15 };  // 천왕문 안내도
+export const PARK_GUIDE = { x: CHEONWANG.x + 3.7, z: CHEONWANG.z + 4.1, rot: 1.77 };  // 천왕문 안내도 (v3.5.3: 다리 끝 석등에 가리지 않는 남쪽 잔디로 옮기고 다리 쪽을 향해 비스듬히)
 export const PARK_LANTERNS = (() => {
   const L = [0.72, 1.42, 2.1, 2.9, 3.38, -2.9, -2.1, -1.42, -0.72]
     .map((a) => [PARK.cx + Math.cos(a) * 17.3, PARK.cz + Math.sin(a) * 17.3, 1.05]);
@@ -273,7 +273,7 @@ export const PARK_LANTERNS = (() => {
 export const PARK_OBSTACLES = (() => {
   const o = [
     { x: PARK_GUIDE.x, z: PARK_GUIDE.z, r: 0.85 },                         // 천왕문 안내도
-    { x: CHEONWANG.x - 2.75, z: CHEONWANG.z - 3.4, r: 0.5 },              // 공원 안내 표지판 (문 안쪽 북쪽)
+    { x: -39.2, z: -1.8, r: 0.55 },                                        // 공원 안내 표지판 (v3.5.3: 문 안쪽 기둥에 가리지 않게 북서쪽 길가로)
     { x: -64.8, z: 18.3, r: 0.45 },                                       // 소원 연꽃 표지석
     { x: HEAL_SHELTER.x, z: HEAL_SHELTER.z, r: 2.3 },                     // 인연의 나무 · 둥근 벤치
     { x: HEAL_SHELTER.x + 4.4, z: HEAL_SHELTER.z + 1.9, r: 0.5 },         // 인연의 쉼터 표지판
@@ -681,6 +681,55 @@ export function createWorld(THREE, renderer) {
       t.repeat.set(repX, repY);
     }
     return t;
+  }
+
+  /* ══════════ v3.5.3 — 안내판 글자 자동 맞춤 도구 ══════════
+     캔버스 폭을 넘어가던 고정 폰트 크기(제목·본문이 양옆으로 잘리던 문제)를 없애기 위해
+     모든 줄이 좌우 여백(maxW) 안에, 전체 높이가 상하 여백(availH) 안에 들어오도록
+     블록 글자 크기를 한꺼번에 줄여 그린다. (고정 px 대신 measureText 기반 자동 축소) */
+  const boardFont = (size, weight = 700) => `${weight} ${size}px "TempleSerif", "Noto Serif KR", serif`;
+
+  /* blocks: [{ lines:['…'], size: 최대 글자 크기(px), weight, color, lh: 줄 높이 배수(기본 1.28), gap: 다음 블록과의 간격(px) }] */
+  function drawBoardText(c, w, h, blocks, opt = {}) {
+    const padX = opt.padX != null ? opt.padX : Math.round(w * 0.06);
+    const padY = opt.padY != null ? opt.padY : Math.round(h * 0.055);
+    const maxW = w - padX * 2, availH = h - padY * 2;
+    const layout = (k) => {
+      let total = 0;
+      for (const b of blocks) {
+        const s = Math.max(10, Math.round(b.size * k));
+        c.font = boardFont(s, b.weight);
+        const widest = Math.max(...b.lines.map((t) => c.measureText(t).width));
+        if (widest > maxW) return null;
+        total += b.lines.length * s * (b.lh || 1.28) + (b.gap || 0) * k;
+      }
+      return total;
+    };
+    let k = 1, total = layout(1);
+    while (total === null && k > 0.3) { k -= 0.02; total = layout(k); }
+    if (total === null) { k = 0.3; total = layout(k) || availH; }
+    let y = padY + Math.max(0, (availH - total) / 2);
+    for (const b of blocks) {
+      const s = Math.max(10, Math.round(b.size * k));
+      c.font = boardFont(s, b.weight);
+      c.fillStyle = b.color || '#3a2306';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      const lh = s * (b.lh || 1.28);
+      for (const t of b.lines) { c.fillText(t, w / 2, y + lh / 2); y += lh; }
+      y += (b.gap || 0) * k;
+    }
+    return k;
+  }
+
+  /* 안내판 한지 바탕 + 두 겹 목재 테두리 (v3.5.3: 1024px 캔버스 기준 굵기) */
+  function boardFrame(c, w, h, bg = '#f4e4bd') {
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#7a4a16'; c.lineWidth = Math.max(6, Math.round(w * 0.013));
+    const o = Math.round(w * 0.01);
+    c.strokeRect(o, o, w - o * 2, h - o * 2);
+    c.strokeStyle = 'rgba(122,74,22,0.45)'; c.lineWidth = Math.max(2, Math.round(w * 0.003));
+    const i2 = Math.round(w * 0.028);
+    c.strokeRect(i2, i2, w - i2 * 2, h - i2 * 2);
   }
 
   const texStone = canvasTex(256, 256, (g) => {
@@ -4432,11 +4481,11 @@ export function createWorld(THREE, renderer) {
         gr.addColorStop(0, '#3a2a14'); gr.addColorStop(1, '#22160a');
         c.fillStyle = gr; c.fillRect(0, 0, w, h);
         c.lineWidth = 6; c.strokeStyle = '#d9a84a'; c.strokeRect(4, 4, w - 8, h - 8);
-        c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillStyle = '#ffe6a8'; c.font = '700 40px "TempleSerif", "Noto Serif KR", serif';
-        c.fillText(`${gd.dir} ${gd.hanja}`, w / 2, 40);
-        c.fillStyle = '#fff3d2'; c.font = '700 40px "TempleSerif", "Noto Serif KR", serif';
-        c.fillText(`${gd.name} · ${gd.item}`, w / 2, 92);
+        // v3.5.3: 이름표 두 줄도 폭·높이에 맞춰 자동 축소
+        drawBoardText(c, w, h, [
+          { lines: [`${gd.dir} ${gd.hanja}`], size: 42, color: '#ffe6a8', lh: 1.45 },
+          { lines: [`${gd.name} · ${gd.item}`], size: 42, color: '#fff3d2', lh: 1.45 }
+        ], { padX: 26, padY: 6 });
       });
       const plate = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.44, 0.07), new THREE.MeshStandardMaterial({ map: nameTex, roughness: 0.6, emissive: 0x2a1a06, emissiveIntensity: 0.35 }));
       plate.position.set(wx, 0.48, wz + (gd.z > 0 ? -(CW.statueZ - 0.75) : (CW.statueZ - 0.75)) - gd.z * CW.z * 0);
@@ -4620,106 +4669,92 @@ export function createWorld(THREE, renderer) {
     });
   }
 
-  /* ══════════ v3.5.0 — 천왕문 안내도 · 공원 표지판 (이름표·안내도 곁들임) ══════════ */
+  /* ══════════ v3.5.0 — 천왕문 안내도 · 공원 표지판 (v3.5.3: 글자 자동 맞춤 · 기둥 뒤로 · 1024px 캔버스) ══════════ */
   function makeBoardSign(x, z, rotY, w, h, drawFn, postH = 2.0) {
     const g = new THREE.Group();
-    const tex = canvasTex(512, Math.round(512 * h / w), (c, cw, ch) => { drawFn(c, cw, ch); });
+    // v3.5.3: 512 → 1024px 캔버스(글자 가장자리 또렷) · 글자는 drawBoardText 가 여백 안에 자동 맞춤
+    const TW = 1024;
+    const tex = canvasTex(TW, Math.round(TW * h / w), (c, cw, ch) => { drawFn(c, cw, ch); });
     const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, emissive: 0x2a1a06, emissiveIntensity: 0.26 }));
     board.position.y = postH; board.castShadow = true; g.add(board);
     const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.06), M.woodDark);
     back.position.set(0, postH, -0.05); g.add(back);
     [-1, 1].forEach((sd) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, postH + h / 2, 0.14), M.woodDark);
-      post.position.set(sd * (w / 2 - 0.22), (postH + h / 2) / 2, -0.02); post.castShadow = true; g.add(post);
+      // v3.5.3: 기둥을 게시판 뒤로 돌렸다 — 전에는 앞면 양옆 0.22m 를 덮어 글자·테두리를 가렸다
+      const ph = postH + h / 2 - 0.08;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, ph, 0.14), M.woodDark);
+      post.position.set(sd * (w / 2 - 0.34), ph / 2, -0.16); post.castShadow = true; g.add(post);
     });
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.3, 4), M.woodRedDark);
-    cap.position.set(0, postH + h / 2 + 0.2, 0); cap.rotation.y = Math.PI / 4; g.add(cap);
+    cap.position.set(0, postH + h / 2 + 0.2, -0.05); cap.rotation.y = Math.PI / 4; g.add(cap);
     g.position.set(x, 0, z); g.rotation.y = rotY;
     root.add(g);
     return g;
   }
   {
-    // 천왕문 안내도 (다리에서 천왕문으로 들어서기 전 오른쪽 남쪽 기단 옆)
-    makeBoardSign(PARK_GUIDE.x, PARK_GUIDE.z, Math.PI / 2, 2.5, 1.9, (c, w, h) => {
-      c.fillStyle = '#f4e4bd'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#7a4a16'; c.lineWidth = 10; c.strokeRect(6, 6, w - 12, h - 12);
-      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 66px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('천왕문 · 사천왕 안내도', w / 2, 52);
-      c.font = '700 40px "TempleSerif", "Noto Serif KR", serif';
-      const rows = [
-        '東方 持國天王  지국천왕 — 비파 🎼',
-        '南方 增長天王  증장천왕 — 칼 🗡',
-        '西方 廣目天王  광목천왕 — 용·여의주 🐉',
-        '北方 多聞天王  다문천왕 — 보탑 🏯'
-      ];
-      rows.forEach((t, i) => c.fillText(t, w / 2, 122 + i * 48));
-      c.font = '700 30px "TempleSerif", "Noto Serif KR", serif';
-      c.fillStyle = '#5a3416';
-      c.fillText('사천왕을 지나 걸어 들어가면 치유의 공원 · 대불', w / 2, h - 34);
+    // 천왕문 안내도 — v3.5.3: 다리 끝 석등 기둥 바로 뒤(가림)에서 남쪽 잔디로 옮기고 다리 쪽을 향해 비스듬히 세웠다
+    makeBoardSign(PARK_GUIDE.x, PARK_GUIDE.z, PARK_GUIDE.rot != null ? PARK_GUIDE.rot : Math.PI / 2, 2.5, 1.9, (c, w, h) => {
+      boardFrame(c, w, h, '#f4e4bd');
+      drawBoardText(c, w, h, [
+        { lines: ['천왕문 · 사천왕 안내도'], size: 78, gap: 34 },
+        { lines: [
+          '東方 持國天王  지국천왕 — 비파 🎼',
+          '南方 增長天王  증장천왕 — 칼 🗡',
+          '西方 廣目天王  광목천왕 — 용·여의주 🐉',
+          '北方 多聞天王  다문천왕 — 보탑 🏯'
+        ], size: 54, lh: 1.42, gap: 30 },
+        { lines: ['사천왕을 지나 걸어 들어가면 치유의 공원 · 대불'], size: 40, color: '#5a3416' }
+      ], { padX: 68, padY: 48 });
     }, 2.15);
-    // 안내도 터치 판정
-    const gh = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.3, 0.5), lanternHitMat);
-    gh.position.set(PARK_GUIDE.x, 1.6, PARK_GUIDE.z); gh.userData = { kind: 'parkguide', id: 'parkguide' }; root.add(gh); hitMeshes.push(gh);
+    // 안내도 터치 판정 (v3.5.3: 게시판과 같은 각도로 돌려 판정 범위를 맞춤)
+    const gh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.3, 0.5), lanternHitMat);
+    gh.position.set(PARK_GUIDE.x, 1.6, PARK_GUIDE.z); gh.rotation.y = PARK_GUIDE.rot != null ? PARK_GUIDE.rot : Math.PI / 2;
+    gh.userData = { kind: 'parkguide', id: 'parkguide' }; root.add(gh); hitMeshes.push(gh);
 
-    // 천왕문 안쪽 공원 안내 표지판
-    makeBoardSign(CHEONWANG.x - 2.75, CHEONWANG.z - 3.4, Math.PI / 2, 1.9, 1.35, (c, w, h) => {
-      c.fillStyle = '#f2dcaa'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
-      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 54px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('🌿 치유의 공원', w / 2, 58);
-      c.font = '700 34px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('대불 참배석 →  소원 연꽃 ↓', w / 2, 124);
-      c.fillText('인연의 쉼터 ↑  치유의 정자 ←', w / 2, 176);
-      c.font = '700 30px "TempleSerif", "Noto Serif KR", serif';
-      c.fillStyle = '#5a3416';
-      c.fillText('만남의 공간 — 참배객과 인연을 나누는 자리', w / 2, 228);
+    // 천왕문 안쪽 공원 안내 표지판 — v3.5.3: 문 안쪽 북서쪽 길가로 옮겨 기둥에 가리지 않고 길을 걷는 쪽을 향하게
+    makeBoardSign(-39.2, -1.8, 0.58, 1.9, 1.35, (c, w, h) => {
+      boardFrame(c, w, h, '#f2dcaa');
+      drawBoardText(c, w, h, [
+        { lines: ['🌿 치유의 공원'], size: 100, gap: 36 },
+        { lines: ['대불 참배석 →  소원 연꽃 ↓', '인연의 쉼터 ↑  치유의 정자 ←'], size: 58, lh: 1.42, gap: 30 },
+        { lines: ['만남의 공간 — 참배객과 인연을 나누는 자리'], size: 44, color: '#5a3416' }
+      ]);
     }, 1.8);
 
     // 제1대웅전 마당 쪽 표지판 (다리 어귀 북쪽 풀밭) — 「치유의 공원 →」
     makeBoardSign(-12.5, 3.2, Math.PI / 2, 1.7, 0.95, (c, w, h) => {
-      c.fillStyle = '#f2dcaa'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
-      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 56px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('← 치유의 공원', w / 2, 62);
-      c.font = '700 34px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('천왕문 · 연꽃 연못 · 대불', w / 2, 132);
+      boardFrame(c, w, h, '#f2dcaa');
+      drawBoardText(c, w, h, [
+        { lines: ['← 치유의 공원'], size: 126, gap: 28 },
+        { lines: ['천왕문 · 연꽃 연못 · 대불'], size: 72, color: '#4a2c10' }
+      ]);
     }, 1.75);
 
     // 소원 연꽃 자리 표지석
     makeBoardSign(-64.8, 18.3, 2.2, 1.5, 0.9, (c, w, h) => {
-      c.fillStyle = '#f4e4bd'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
-      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 52px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('🪷 소원 연꽃', w / 2, 60);
-      c.font = '700 32px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('연못에 마음의 연꽃을 띄워 보세요', w / 2, 128);
+      boardFrame(c, w, h, '#f4e4bd');
+      drawBoardText(c, w, h, [
+        { lines: ['🪷 소원 연꽃'], size: 130, gap: 26 },
+        { lines: ['연못에 마음의 연꽃을 띄워 보세요'], size: 60 }
+      ]);
     }, 1.55);
 
     // 인연의 쉼터 표지판
     makeBoardSign(HEAL_SHELTER.x + 4.4, HEAL_SHELTER.z + 1.9, 0.5, 1.9, 1.2, (c, w, h) => {
-      c.fillStyle = '#f2dcaa'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
-      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 58px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('🍃 인연의 쉼터', w / 2, 56);
-      c.font = '700 33px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('만남의 공간 · 참배객과 함께', w / 2, 112);
-      c.fillText('오늘의 치유 한마디를 뽑아 보세요', w / 2, 164);
+      boardFrame(c, w, h, '#f2dcaa');
+      drawBoardText(c, w, h, [
+        { lines: ['🍃 인연의 쉼터'], size: 108, gap: 30 },
+        { lines: ['만남의 공간 · 참배객과 함께', '오늘의 치유 한마디를 뽑아 보세요'], size: 54, lh: 1.42 }
+      ]);
     }, 1.85);
 
     // 연못 입구 「만남의 공간」 안내 테이블 (동쪽 참배석 옆)
     makeBoardSign(-45.4, -3.2, Math.PI / 2, 1.9, 1.05, (c, w, h) => {
-      c.fillStyle = '#f4e4bd'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#7a4a16'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10);
-      c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 58px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('🧭 만남의 공간', w / 2, 60);
-      c.font = '700 32px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('연못 둘레 산책로 · 실시간 참배객과 인사하세요', w / 2, 132);
+      boardFrame(c, w, h, '#f4e4bd');
+      drawBoardText(c, w, h, [
+        { lines: ['🧭 만남의 공간'], size: 106, gap: 28 },
+        { lines: ['연못 둘레 산책로', '실시간 참배객과 인사하세요'], size: 54, lh: 1.42 }
+      ]);
     }, 1.7);
   }
 
@@ -5164,7 +5199,7 @@ export function createWorld(THREE, renderer) {
     });
     const healAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
     const healLoader = new THREE.TextureLoader();
-    healLoader.load(healAsset('assets/heal-buddha-photo.png?v=3.5.2'), (tex) => {
+    healLoader.load(healAsset('assets/heal-buddha-photo.png?v=3.5.3'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6114,13 +6149,14 @@ export function createWorld(THREE, renderer) {
   {
     const baseStone = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.18, 0.16, 20), new THREE.MeshStandardMaterial({ map: texRock, color: 0xcfc6b2, roughness: 0.95 }));
     baseStone.position.set(STONE_TOWER.x, HILL.H + 0.08, STONE_TOWER.z); baseStone.receiveShadow = true; baseStone.castShadow = true; root.add(baseStone);
-    // 돌탑 앞 작은 안내 돌판
+    // 돌탑 앞 작은 안내 돌판 (v3.5.3: 한 줄이 판 폭을 넘어 잘리던 것을 두 줄 자동 맞춤으로)
     const plateTex = canvasTex(512, 128, (c, w, h) => {
       c.fillStyle = '#e6dcc4'; c.fillRect(0, 0, w, h);
       c.strokeStyle = '#8a6a3a'; c.lineWidth = 6; c.strokeRect(4, 4, w - 8, h - 8);
-      c.fillStyle = '#4a2f10'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 52px "TempleSerif", "Noto Serif KR", serif';
-      c.fillText('소원 돌탑 — 돌을 하나씩 올려 보세요', w / 2, h / 2 + 2);
+      drawBoardText(c, w, h, [
+        { lines: ['소원 돌탑'], size: 48, color: '#4a2f10' },
+        { lines: ['돌을 하나씩 올려 보세요'], size: 30, color: '#4a2f10' }
+      ], { padX: 22, padY: 10 });
     });
     const plate = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.3, 0.07), new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.85 }));
     plate.position.set(STONE_TOWER.x - 1.15, HILL.H + 0.2, STONE_TOWER.z + 0.2); plate.rotation.y = 0.5; plate.castShadow = true; root.add(plate);
@@ -6177,10 +6213,11 @@ export function createWorld(THREE, renderer) {
       c.strokeStyle = 'rgba(90,70,40,0.25)'; c.lineWidth = 2;
       for (let i = 0; i < 60; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 8, 0, 6.3); c.stroke(); }
       c.fillStyle = '#5a3416'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 84px "TempleSerif", "Noto Serif KR", serif';
+      c.font = boardFont(84);
       c.fillText('龍宮 海', w / 2, 100);
       c.fillText('日出', w / 2, 196);
-      c.font = '700 50px "TempleSerif", "Noto Serif KR", serif';
+      let szH = 50; c.font = boardFont(szH);
+      while (c.measureText('용궁 해돋이 전망대').width > w - 70 && szH > 24) { szH -= 2; c.font = boardFont(szH); }
       c.fillText('용궁 해돋이 전망대', w / 2, 312);
     });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.86), new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.9 }));
@@ -6490,14 +6527,15 @@ export function createWorld(THREE, renderer) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), signPostMat); post.position.y = 1.15; post.castShadow = true; g.add(post);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.28, 4), M.woodRedDark); cap.position.y = 2.44; cap.rotation.y = Math.PI / 4; g.add(cap);
       lines.forEach((txt, i) => {
-        const tex = canvasTex(256, 72, (c, w, h) => {
+        // v3.5.3: 256×72 → 512×144 캔버스 · 글자 폭에 맞춰 자동 축소(안 잘리게)
+        const tex = canvasTex(512, 144, (c, w, h) => {
           c.fillStyle = '#f2dcaa'; c.fillRect(0, 0, w, h);
-          c.strokeStyle = '#7a4a16'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
+          c.strokeStyle = '#7a4a16'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10);
           c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          let size = 36;
-          c.font = `700 ${size}px "TempleSerif", "Noto Serif KR", serif`;
-          while (c.measureText(txt).width > w - 34 && size > 16) { size -= 2; c.font = `700 ${size}px "TempleSerif", "Noto Serif KR", serif`; }
-          c.fillText(txt, w / 2, h / 2 + 2);
+          let size = 84;
+          c.font = boardFont(size);
+          while (c.measureText(txt).width > w - 56 && size > 24) { size -= 2; c.font = boardFont(size); }
+          c.fillText(txt, w / 2, h / 2 + 4);
         });
         const board = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.4, 0.06), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0x2a1a06, emissiveIntensity: 0.28 }));
         board.position.set(0, 1.98 - i * 0.5, 0.1); board.castShadow = true; g.add(board);

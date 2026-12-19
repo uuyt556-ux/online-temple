@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.5.2">
-<link rel="stylesheet" href="./styles-live.css?v=3.5.2">
+<link rel="stylesheet" href="./styles.css?v=3.5.3">
+<link rel="stylesheet" href="./styles-live.css?v=3.5.3">
 </head>
 <body>
 <div id="app" class="app">
@@ -31,63 +31,94 @@
   <div id="nameLabels" class="name-labels" aria-hidden="true"></div>
   <div id="playerBubble" class="name-bubble is-me" hidden><b>나</b><span id="bubbleName">느긋한 구름</span></div>
 
-  <!-- ───────── 인트로 : 법당을 여는 중 ───────── -->
-  <div id="intro" class="intro" role="dialog" aria-label="용궁사 입장">
-    <div class="intro-sky" aria-hidden="true"></div>
-    <div class="intro-hill" aria-hidden="true"></div>
-    <div class="intro-inner">
-      <div class="intro-lotus" aria-hidden="true">
-        <svg viewBox="0 0 100 100" width="72" height="72">
-          <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <path d="M50 18c-7 10-11 19-11 29 0 10 5 17 11 17s11-7 11-17c0-10-4-19-11-29z"/>
-            <path d="M50 64c-11 0-21-4-28-13 2-10 10-18 19-21"/>
-            <path d="M50 64c11 0 21-4 28-13-2-10-10-18-19-21"/>
-            <path d="M15 46c7 13 19 21 35 21s28-8 35-21"/>
-          </g>
+  <!-- ───────── 첫 화면: 한지 톤 미니멀 스플래시 (v3.5.3) ───────── -->
+  <div id="splash" class="splash" role="dialog" aria-label="용궁사">
+    <div class="splash-inner">
+      <svg class="splash-icon" viewBox="0 0 64 64" width="58" height="58" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21.5 15.5h21"/>
+        <path d="M21.5 15.5C18 19.6 13.6 22.6 7.5 24.6"/>
+        <path d="M42.5 15.5C46 19.6 50.4 22.6 56.5 24.6"/>
+        <path d="M7.5 24.6h49"/>
+        <path d="M14 24.6v22.4M50 24.6v22.4"/>
+        <path d="M24 24.6v22.4M40 24.6v22.4"/>
+        <path d="M28.6 47V37.6a3.4 3.4 0 0 1 6.8 0V47"/>
+        <path d="M9 47h46"/>
+        <path d="M6.5 51.5h51"/>
+        <path d="M32 10.5v5"/>
+      </svg>
+      <p class="splash-title">용궁사</p>
+      <p class="splash-sub">소원이 이루어지는 절 · 법당을 여는 중</p>
+      <p class="splash-dot" aria-hidden="true"><i></i></p>
+    </div>
+    <p class="splash-error" id="splashError" hidden></p>
+  </div>
+
+  <!-- ───────── 로그인 · 회원가입 게이트 (v3.5.3) ───────── -->
+  <div id="authGate" class="auth-gate" hidden role="dialog" aria-modal="true" aria-label="용궁사 회원가입 · 로그인">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <svg class="auth-icon" viewBox="0 0 64 64" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21.5 15.5h21"/>
+          <path d="M21.5 15.5C18 19.6 13.6 22.6 7.5 24.6"/>
+          <path d="M42.5 15.5C46 19.6 50.4 22.6 56.5 24.6"/>
+          <path d="M7.5 24.6h49"/>
+          <path d="M14 24.6v22.4M50 24.6v22.4"/>
+          <path d="M28.6 47V37.6a3.4 3.4 0 0 1 6.8 0V47"/>
+          <path d="M9 47h46"/>
         </svg>
-      </div>
-      <p class="intro-eyebrow">온라인 가상 사찰</p>
-      <p class="intro-title">용궁사</p>
-      <p class="intro-sub">소원이 이루어지는 절</p>
-      <div class="intro-bar"><span id="introBar"></span></div>
-      <p class="intro-status" id="introStatus">법당의 문을 여는 중</p>
-
-      <div class="intro-profile" id="introProfile">
-        <p class="profile-label">내 캐릭터 고르기</p>
-        <div class="gender-picker" id="introGender" role="radiogroup" aria-label="성별">
-          <button type="button" class="gender-opt is-on" data-gender="male" role="radio" aria-checked="true">
-            <span class="gender-ico" aria-hidden="true">
-              <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="20" r="11" fill="#f6cda6"/><path d="M13 20a11 11 0 0 1 22 0z" fill="#5b6470"/><rect x="10" y="30" width="28" height="14" rx="7" fill="#8b939a"/><path d="M24 30l9 12H15z" fill="#d9a24a"/></svg>
-            </span>
-            <span class="gender-name">남자</span>
-            <span class="gender-desc">회색 승복 · 황금 가사</span>
-          </button>
-          <button type="button" class="gender-opt" data-gender="female" role="radio" aria-checked="false">
-            <span class="gender-ico" aria-hidden="true">
-              <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="20" r="11" fill="#f6cda6"/><path d="M13 21a11 11 0 0 1 22 0z" fill="#2f2723"/><circle cx="24" cy="10" r="4" fill="#2f2723"/><rect x="10" y="30" width="28" height="14" rx="7" fill="#c2d6ca"/><path d="M24 30l9 12H15z" fill="#ecb3ad"/></svg>
-            </span>
-            <span class="gender-name">여자</span>
-            <span class="gender-desc">연옥색 법복 · 연분홍 가사</span>
-          </button>
-        </div>
-
-        <label class="field-label" for="introNick">닉네임</label>
-        <div class="nick-row">
-          <input id="introNick" class="text-input" type="text" maxlength="10" placeholder="느긋한 구름" autocomplete="off" enterkeyhint="done">
-          <button type="button" id="btnNickDice" class="btn-dice" aria-label="닉네임 추천">🎲</button>
-        </div>
-
-        <button type="button" id="introEnter" class="intro-enter">법당 들어가기</button>
-        <p class="intro-audio-note">들어가면 스님의 염불 <b>반야심경</b>과 산새 소리가 은은하게 흐릅니다</p>
+        <p class="auth-eyebrow">온라인 가상 사찰</p>
+        <h1 class="auth-title">용궁사</h1>
+        <p class="auth-sub">소원이 이루어지는 절</p>
       </div>
 
-      <button type="button" id="introSkip" class="intro-skip">건너뛰고 바로 입장</button>
-      <p class="intro-maker" aria-label="제작 원철프로그램연구소">
+      <div class="auth-tabs" role="tablist" aria-label="로그인 또는 회원가입">
+        <button type="button" class="auth-tab is-on" data-auth-tab="login" role="tab" aria-selected="true">로그인</button>
+        <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">회원가입</button>
+      </div>
+
+      <form id="authForm" class="auth-form" data-mode="login" novalidate autocomplete="off">
+        <label class="auth-label" for="authUser">아이디</label>
+        <input id="authUser" class="auth-input" type="text" maxlength="32" placeholder="영문·한글·숫자·이메일 (2~32자)" autocomplete="username" enterkeyhint="next">
+
+        <label class="auth-label" for="authPass">비밀번호</label>
+        <input id="authPass" class="auth-input" type="password" maxlength="64" placeholder="4자 이상" autocomplete="current-password" enterkeyhint="next">
+
+        <div class="auth-reg-only">
+          <label class="auth-label" for="authNick">법명 <span class="auth-hint">머리 위 말풍선에 표시됩니다</span></label>
+          <div class="nick-row">
+            <input id="authNick" class="auth-input" type="text" maxlength="10" placeholder="예) 느긋한 구름" autocomplete="off" enterkeyhint="done">
+            <button type="button" id="authNickDice" class="btn-dice auth-dice" aria-label="법명 추천">🎲</button>
+          </div>
+
+          <p class="auth-label">캐릭터 선택</p>
+          <div class="gender-picker auth-gender" id="authGender" role="radiogroup" aria-label="캐릭터 선택">
+            <button type="button" class="gender-opt is-on" data-gender="male" role="radio" aria-checked="true">
+              <span class="gender-ico" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="20" r="11" fill="#f6cda6"/><path d="M13 20a11 11 0 0 1 22 0z" fill="#5b6470"/><rect x="10" y="30" width="28" height="14" rx="7" fill="#8b939a"/><path d="M24 30l9 12H15z" fill="#d9a24a"/></svg>
+              </span>
+              <span class="gender-name">동자승</span>
+              <span class="gender-desc">회색 승복 · 황금 가사</span>
+            </button>
+            <button type="button" class="gender-opt" data-gender="female" role="radio" aria-checked="false">
+              <span class="gender-ico" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="20" r="11" fill="#f6cda6"/><path d="M13 21a11 11 0 0 1 22 0z" fill="#2f2723"/><circle cx="24" cy="10" r="4" fill="#2f2723"/><rect x="10" y="30" width="28" height="14" rx="7" fill="#c2d6ca"/><path d="M24 30l9 12H15z" fill="#ecb3ad"/></svg>
+              </span>
+              <span class="gender-name">동녀승</span>
+              <span class="gender-desc">연옥색 법복 · 연분홍 가사</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="auth-error" id="authError" role="alert" hidden></p>
+        <button type="submit" id="authSubmit" class="auth-submit">입장하기</button>
+        <p class="auth-note" id="authNote">처음 오셨다면 <b>회원가입</b> 탭에서 법명을 정하고 입장하세요</p>
+      </form>
+
+      <p class="auth-maker" aria-label="제작 원철프로그램연구소">
         <span class="intro-maker-line" aria-hidden="true"></span>
         <span class="intro-maker-text"><span class="intro-maker-by">제작</span> 원철프로그램연구소</span>
         <span class="intro-maker-line" aria-hidden="true"></span>
       </p>
-      <p class="intro-error" id="introError" hidden></p>
     </div>
   </div>
 
@@ -208,6 +239,17 @@
         <button type="button" class="close-btn" data-close="settingsModal" aria-label="닫기">✕</button>
       </div>
       <div class="sheet-body">
+        <div class="account-box" id="accountBox">
+          <div class="account-row">
+            <span class="account-label">로그인 계정</span>
+            <b class="account-user" id="accountUser">—</b>
+          </div>
+          <div class="account-row account-row--sub">
+            <span class="account-label">법명</span>
+            <span class="account-nick" id="accountNick">—</span>
+          </div>
+          <button type="button" id="btnLogout" class="btn btn-ghost btn-block account-logout">로그아웃하고 다른 계정으로 입장</button>
+        </div>
         <p class="field-label">캐릭터 성별</p>
         <div class="gender-picker gender-picker--sheet" id="setGender" role="radiogroup" aria-label="성별">
           <button type="button" class="gender-opt" data-gender="male" role="radio" aria-checked="false">
@@ -563,6 +605,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.5.2"></script>
+<script type="module" src="./js/game.js?v=3.5.3"></script>
 </body>
 </html>

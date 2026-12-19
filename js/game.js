@@ -9,24 +9,27 @@ import {
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
   ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
-} from './data.js?v=3.5.2';
+} from './data.js?v=3.5.3';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey
-} from './store.js?v=3.5.2';
-import { Sfx } from './audio.js?v=3.5.2';
-import { createMonk } from './avatar.js?v=3.5.2';
-import { createDevotees } from './devotees.js?v=3.5.2';
+} from './store.js?v=3.5.3';
+import { Sfx } from './audio.js?v=3.5.3';
+import { createMonk } from './avatar.js?v=3.5.3';
+import { createDevotees } from './devotees.js?v=3.5.3';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4
-} from './world.js?v=3.5.2';
-import { createLive } from './live.js?v=3.5.2';
+} from './world.js?v=3.5.3';
+import { createLive } from './live.js?v=3.5.3';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.5.2';
+} from './mala.js?v=3.5.3';
+import {
+  loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authErrorText
+} from './auth.js?v=3.5.3';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -62,6 +65,9 @@ let boost = 0;
 let bellCd = 0;
 let hintTimer = 0, toastTimer = 0, popTimer = 0, promptTimer = 0;
 let introDone = false, introStarted = 0;
+let authUser = null, authBusy = false, authMode = 'login';
+const SPLASH_MIN_MS = 1200;      // 한지 스플래시를 최소 이만큼은 보여 준다
+const splashShownAt = performance.now();
 
 const __temple = {
   ready: false, errors: ERRS, THREE,
@@ -86,6 +92,9 @@ const __temple = {
   get devotees() { return devotees; },
   get cushions() { return world && world.cushions ? world.cushions.list : null; },
   get profile() { return { ...state.profile }; },
+  get auth() { return { loggedIn: !!authUser, username: authUser ? authUser.username : null, nickname: state.profile.nickname, gender: state.profile.gender }; },
+  get entered() { return introDone; },
+  loaded: false,
   get chant() { return Sfx.chantStatus(); },
   get ambience() { return Sfx.ambienceStatus(); },
   get sfxReady() { return Sfx.ready; },
@@ -286,13 +295,19 @@ function paintProfile() {
   const pn = $('#profileName'); if (pn) pn.textContent = nick;
   const pa = $('#profileAvatar'); if (pa) pa.textContent = g === 'female' ? '👩' : '🧑';
   const bn = $('#bubbleName'); if (bn) bn.textContent = nick;
-  document.querySelectorAll('#introGender .gender-opt, #setGender .gender-opt').forEach((b) => {
+  document.querySelectorAll('#setGender .gender-opt, #authGender .gender-opt').forEach((b) => {
     const on = b.dataset.gender === g;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
   });
-  const inick = $('#introNick'); if (inick && document.activeElement !== inick) inick.value = nick;
   const snick = $('#setNick'); if (snick && document.activeElement !== snick) snick.value = nick;
+  paintAccount();
+}
+
+/* v3.5.3 — 설정 시트에 로그인 계정 표시 */
+function paintAccount() {
+  const au = $('#accountUser'); if (au) au.textContent = authUser ? authUser.username : '—';
+  const an = $('#accountNick'); if (an) an.textContent = authUser ? (state.profile.nickname || '—') : '—';
 }
 
 function paintChant() {
@@ -1509,10 +1524,10 @@ function setIntro(pct, status) {
 }
 
 function showFatal(msg) {
-  const err = $('#introError');
+  const err = $('#splashError');
   if (err) { err.textContent = msg; err.hidden = false; }
+  const dot = document.querySelector('.splash-dot'); if (dot) dot.style.display = 'none';
   setIntro(100, '');
-  const skip = $('#introSkip'); if (skip) skip.hidden = true;
 }
 
 function baseFov() {
@@ -1532,8 +1547,12 @@ function resize() {
 function finishIntro(skipped) {
   if (introDone) return;
   introDone = true;
-  const intro = $('#intro');
-  if (intro) intro.classList.add('is-gone');
+  const splash = $('#splash'); if (splash) splash.classList.add('is-gone');
+  const gate = $('#authGate');
+  if (gate) {
+    gate.classList.add('is-gone');
+    setTimeout(() => { if (introDone) gate.hidden = true; }, 520);
+  }
   const hud = $('#hud'); if (hud) hud.classList.add('is-on');
   setIntro(100, '법당의 문이 열렸습니다');
   const hint = $('#hint');
@@ -1583,14 +1602,156 @@ function enterTemple(opts = {}) {
   }
 }
 
-function bindIntro() {
-  const enter = $('#introEnter');
-  if (enter) enter.addEventListener('click', () => {
-    const nickEl = $('#introNick');
-    enterTemple({ nickname: nickEl ? nickEl.value : '' });
+/* ───────────── v3.5.3 — 첫 화면(스플래시) → 로그인 · 회원가입 게이트 ───────────── */
+function setAuthError(msg) {
+  const el = $('#authError');
+  if (!el) return;
+  if (msg) { el.textContent = msg; el.hidden = false; } else { el.textContent = ''; el.hidden = true; }
+}
+
+function switchAuthTab(mode) {
+  authMode = mode === 'register' ? 'register' : 'login';
+  const form = $('#authForm');
+  if (form) {
+    form.dataset.mode = authMode;
+    form.setAttribute('aria-label', authMode === 'register' ? '회원가입' : '로그인');
+  }
+  document.querySelectorAll('.auth-tab').forEach((b) => {
+    const on = b.dataset.authTab === authMode;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  const skip = $('#introSkip');
-  if (skip) skip.addEventListener('click', () => enterTemple());
+  const pass = $('#authPass');
+  if (pass) pass.setAttribute('autocomplete', authMode === 'register' ? 'new-password' : 'current-password');
+  const btn = $('#authSubmit');
+  if (btn && !authBusy) btn.textContent = authMode === 'register' ? '가입하고 입장하기' : '입장하기';
+  const note = $('#authNote');
+  if (note) {
+    note.innerHTML = authMode === 'register'
+      ? '법명과 캐릭터는 언제든 <b>내 정보 · 설정</b>에서 바꿀 수 있어요'
+      : '처음 오셨다면 <b>회원가입</b> 탭에서 법명을 정하고 입장하세요';
+  }
+  setAuthError('');
+}
+
+function showAuthGate() {
+  const gate = $('#authGate');
+  if (!gate) return;
+  gate.hidden = false;
+  switchAuthTab(authMode);
+}
+
+let authFlowStarted = false;
+async function afterSplash() {
+  if (authFlowStarted) return;
+  authFlowStarted = true;
+  const splash = $('#splash');
+  if (splash) splash.classList.add('is-gone');
+  // 저장된 로그인 세션이 아직 유효하면 바로 입장한다 (재방문자)
+  const sess = loadSession();
+  if (sess) {
+    const me = await authMe(sess.token);
+    if (me && me.ok && me.user) {
+      saveSession(sess.token, me.user);
+      applyAuthUser(me.user);
+      enterTemple({ nickname: me.user.nickname, gender: me.user.gender });
+      return;
+    }
+    clearSession();
+  }
+  showAuthGate();
+}
+
+function applyAuthUser(user) {
+  authUser = user || null;
+  if (!user) { paintAccount(); return; }
+  state.profile.gender = user.gender === 'female' ? 'female' : 'male';
+  const n = String(user.nickname || '').trim().slice(0, 10);
+  if (n) state.profile.nickname = n;
+  state.profile.chosen = true;
+  save();
+  paintProfile();
+  if (world) rebuildMonk();
+}
+
+async function submitAuth() {
+  const form = $('#authForm');
+  if (!form || authBusy) return;
+  const mode = form.dataset.mode === 'register' ? 'register' : 'login';
+  const uEl = $('#authUser'), pEl = $('#authPass'), nEl = $('#authNick');
+  const username = (uEl && uEl.value ? uEl.value : '').trim();
+  const password = pEl ? pEl.value : '';
+  const nickname = (nEl && nEl.value ? nEl.value : '').trim();
+  const gEl = document.querySelector('#authGender .gender-opt.is-on');
+  const gender = gEl && gEl.dataset.gender === 'female' ? 'female' : 'male';
+
+  if (username.length < 2 || username.length > 32) return setAuthError('아이디는 한글·영문·숫자로 2~32자 적어 주세요.');
+  if (/\s/.test(username)) return setAuthError('아이디에는 공백을 넣을 수 없습니다.');
+  if (password.length < 4) return setAuthError('비밀번호는 4자 이상으로 적어 주세요.');
+  if (mode === 'register' && !nickname) return setAuthError('법명(닉네임)을 적어 주세요. 예) 느긋한 구름');
+
+  authBusy = true;
+  const btn = $('#authSubmit');
+  if (btn) { btn.disabled = true; btn.textContent = mode === 'register' ? '가입하고 입장하는 중…' : '입장하는 중…'; }
+  setAuthError('');
+  let r = null;
+  try {
+    r = mode === 'register'
+      ? await authRegister({ username, password, nickname, gender })
+      : await authLogin({ username, password });
+  } catch (e) {
+    r = { ok: false, error: 'unknown' };
+  }
+  authBusy = false;
+  if (btn) { btn.disabled = false; btn.textContent = mode === 'register' ? '가입하고 입장하기' : '입장하기'; }
+  if (!r || !r.ok || !r.token || !r.user) {
+    setAuthError(authErrorText(r));
+    return;
+  }
+  saveSession(r.token, r.user);
+  applyAuthUser(r.user);
+  enterTemple({ nickname: r.user.nickname, gender: r.user.gender });
+}
+
+async function logoutTemple() {
+  if (authBusy) return;
+  authBusy = true;
+  const sess = loadSession();
+  try {
+    if (sess && sess.token) await Promise.race([authLogout(sess.token), new Promise((res) => setTimeout(res, 1500))]);
+  } catch (e) { /* 무시 */ }
+  clearSession();
+  authUser = null;
+  try { if (live && live.stop) live.stop(); } catch (e) { /* 무시 */ }
+  try { toast('로그아웃했습니다'); } catch (e) { /* 무시 */ }
+  location.reload();
+}
+
+function bindAuthGate() {
+  document.querySelectorAll('.auth-tab').forEach((b) => b.addEventListener('click', () => {
+    Sfx.wake();
+    switchAuthTab(b.dataset.authTab);
+  }));
+  document.querySelectorAll('#authGender .gender-opt').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#authGender .gender-opt').forEach((x) => {
+      const on = x === b;
+      x.classList.toggle('is-on', on);
+      x.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }));
+  const dice = $('#authNickDice');
+  if (dice) dice.addEventListener('click', () => {
+    const n = $('#authNick');
+    let v = pick(NICKNAME_PRESETS);
+    if (n && v === n.value) v = pick(NICKNAME_PRESETS);
+    if (n) n.value = v;
+  });
+  const form = $('#authForm');
+  if (form) form.addEventListener('submit', (e) => { e.preventDefault(); submitAuth(); });
+  const out = $('#btnLogout');
+  if (out) out.addEventListener('click', () => { Sfx.wake(); logoutTemple(); });
+  const inick = $('#authNick');
+  if (inick) inick.placeholder = pick(NICKNAME_PRESETS);
 }
 
 function registerSW() {
@@ -1603,9 +1764,7 @@ function registerSW() {
 async function boot() {
   registerSW();
   ensureToday();
-  bindIntro();
-  const eb = $('#introEnter');
-  if (eb) eb.disabled = true;
+  bindAuthGate();
   setIntro(12, '산사의 아침 공기를 준비하는 중');
   introStarted = performance.now();
 
@@ -1703,16 +1862,13 @@ async function boot() {
   resize();
   updateCamera(0.016, true);
 
-  setIntro(100, '캐릭터를 고르고 법당으로 들어가세요');
-  const enterBtn = $('#introEnter');
-  if (enterBtn) enterBtn.disabled = false;
+  setIntro(100, '법당을 여는 중');
   requestAnimationFrame(frame);
+  __temple.loaded = true;
 
-  // 인트로에서 바로 입장을 누른 경우에만 자동으로 문을 연다
-  if (skipRequested) {
-    setTimeout(() => { if (!introDone) finishIntro(true); }, 80);
-  }
-
+  // v3.5.3 — 한지 스플래시를 최소 1.2초 보여 준 뒤, 저장된 로그인 세션으로 바로 입장하거나 회원가입·로그인 게이트를 띄운다
+  const waitLeft = Math.max(0, SPLASH_MIN_MS - (performance.now() - splashShownAt));
+  setTimeout(() => { afterSplash(); }, waitLeft);
 }
 
 function nextFrame() {
@@ -2261,19 +2417,7 @@ function bindUI() {
       toast(`캐릭터를 ${GENDER_LABEL[b.dataset.gender] || ''}로 바꾸었습니다`);
     });
   });
-  document.querySelectorAll('#introGender .gender-opt').forEach((b) => {
-    b.addEventListener('click', () => {
-      setProfile({ gender: b.dataset.gender }, { rebuild: false });
-      Sfx.uiClick();
-    });
-  });
-  on('#btnNickDice', () => {
-    let n = pick(NICKNAME_PRESETS);
-    if (n === state.profile.nickname) n = pick(NICKNAME_PRESETS);
-    const t = $('#introNick');
-    if (t) t.value = n;
-    Sfx.woodblock(0.14);
-  });
+  // (v3.5.3) 첫 화면의 캐릭터·법명 선택은 회원가입 게이트(#authGate · bindAuthGate)로 옮겼다
   on('#setNickDice', () => {
     let n = pick(NICKNAME_PRESETS);
     if (n === state.profile.nickname) n = pick(NICKNAME_PRESETS);
