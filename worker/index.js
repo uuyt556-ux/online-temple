@@ -261,6 +261,21 @@ export class Room {
       return json({ ok: true }, 200, origin);
     }
 
+    /* v3.6.0 — 회원 탈퇴 (Google Play 계정 삭제 정책): 로그인 토큰으로 본인 확인 후
+       그 회원의 모든 세션과 회원 행을 즉시 삭제합니다. */
+    if (path === '/api/auth/delete' && request.method === 'POST') {
+      const s = this.sessionUser(request);
+      if (!s) return json({ ok: false, error: 'unauthorized' }, 401, origin);
+      const userId = s.user.id;
+      try {
+        this.sql.exec('DELETE FROM sessions WHERE user_id = ?', userId);
+        this.sql.exec('DELETE FROM users WHERE id = ?', userId);
+      } catch (e) {
+        return json({ ok: false, error: 'server_error' }, 500, origin);
+      }
+      return json({ ok: true, deleted: true, user: { id: userId, username: s.user.username } }, 200, origin);
+    }
+
     return json({ ok: false, error: 'not_found' }, 404, origin);
   }
 

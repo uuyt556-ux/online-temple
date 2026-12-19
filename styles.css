@@ -1759,3 +1759,14 @@ body.is-cine #liveChat, body.is-cine #liveMeet { opacity: 0; pointer-events: non
 .account-user { font-size: 14px; color: #4a3208; word-break: break-all; text-align: right; }
 .account-nick { font-size: 13px; color: #5a4a2a; font-weight: 700; }
 .account-logout { margin-top: 10px; font-size: 12.5px; padding: 9px 12px; }
+
+/* ── v3.6.0: 회원 탈퇴 · 개인정보처리방침 · Google Play 인앱결제 안내 ── */
+.account-delete { margin-top: 6px; font-size: 12.5px; padding: 9px 12px; color: #8a3a2a; border-color: rgba(140, 60, 40, 0.3); background: rgba(255, 250, 244, 0.7); }
+.account-privacy { display: block; margin-top: 10px; text-align: center; font-size: 11.5px; color: #8a744a; text-decoration: underline; text-underline-offset: 3px; }
+.amount-hint--play { color: #7a5a1e; font-weight: 700; }
+.card--delete .pay-notice { margin-top: 4px; }
+.delete-account-line { margin: 12px 0 0; padding: 9px 12px; border-radius: 12px; background: #f6efdd; border: 1px solid rgba(150, 115, 45, 0.3); font-size: 12.5px; color: #6a543a; text-align: center; }
+.delete-account-line b { color: #4a3208; word-break: break-all; }
+.btn-danger { background: linear-gradient(160deg, #ffb38f 0%, #e8704a 55%, #c2492a 100%); border-color: rgba(140, 50, 30, 0.55); color: #fff7f0; box-shadow: 0 6px 16px rgba(120, 50, 30, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.btn-danger:disabled { opacity: 0.6; }
+html.is-play .pay-note { color: #7a5a1e; font-weight: 700; }

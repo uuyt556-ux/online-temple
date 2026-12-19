@@ -1,7 +1,26 @@
-# 🛕 용궁사 — 소원이 이루어지는 절 (v3.5.3 · 3D 게임형)
+# 🛕 용궁사 — 소원이 이루어지는 절 (v3.6.0 · 3D 게임형)
 
-온라인 가상 사찰 **「용궁사 — 소원이 이루어지는 절」**의 3D 웹앱 v3.5.3입니다.
+온라인 가상 사찰 **「용궁사 — 소원이 이루어지는 절」**의 3D 웹앱 v3.6.0입니다.
 MBN 포크뉴스에 소개된 '온라인 사찰' 콘셉트를 Three.js(WebGL) 3D 게임으로 구현했습니다.
+
+## v3.6.0 — Google Play 인앱결제(Digital Goods API) · 회원 탈퇴 · 개인정보처리방침
+
+### 1. Google Play 인앱결제 연동 (`js/game.js`)
+- **TWA(플레이 앱) 환경에서만 동작**: 시작 주소 `https://woncheollab.com/online-temple/?source=twa&channel=play` + `window.getDigitalGoodsService('https://play.google.com/billing')` + `PaymentRequest` 가 모두 있을 때 실제 Play Billing으로 결제합니다.
+- **소모성 상품 12종** (`const PLAY_SKUS`): 소원 연등 1등 `temple_lantern_3000` (3,000원) · 수능기원 촛불 1개 `temple_candle_3000` (3,000원) · 불전(시주) 프리셋 `temple_donate_1000` ~ `temple_donate_1000000` (1,000 / 2,000 / 3,000 / 5,000 / 10,000 / 30,000 / 50,000 / 100,000 / 500,000 / 1,000,000원).
+- **결제 흐름**: `getDetails()`로 상품 제목·현지 가격 확인 → `new PaymentRequest([{supportedMethods:'https://play.google.com/billing', data:{sku}}], ...)` → `show()` → `purchaseToken`을 `consume()`으로 소모(재결제 가능) → `complete('success')` → 연등·촛불·불전 올리기(공덕 지급). 취소(`AbortError`)·실패 시에는 아무 것도 올라가지 않습니다.
+- **앱이 도중에 꺼진 경우 복구**: 결제 직전 입력값(이름·소원·금액)을 `localStorage('temple.play.pending.v1')`에 잠시 보관하고, 다음 실행 때 `listPurchases()`로 남아 있는 소모성 결제를 consume + 공양 마저 올리기(`recoverPlayPurchases`).
+- **일반 웹 브라우저 fallback 유지**: `getDigitalGoodsService`가 없으면 기존 테스트/안내 모달(`#payModal`)이 그대로 동작합니다. Play 앱에서는 안내 문구·불전 직접 입력을 인앱결제 방식(금액 버튼 선택)으로 바꿉니다(`paintPlayMode`).
+- **Play Console 등록 목록**: `deliverables/online-temple-play/SKU_LIST.md`.
+
+### 2. 회원 탈퇴 · 개인정보처리방침
+- **서버** `work_online_temple/worker/index.js` — `POST /api/auth/delete`: `Authorization: Bearer <token>` 본인 확인 후 해당 회원의 `sessions`·`users` 행을 즉시 삭제 (Cloudflare Worker `online-temple-chat` 재배포).
+- **앱 · 웹** — 내 정보·설정의 `[회원 탈퇴]` 버튼 → 확인 모달(`#deleteModal`) → `authDelete()` 성공 시 서버 삭제 + 기기 저장 기록(`onlineTemple.v1`)·세션 삭제 후 로그인 화면으로.
+- **개인정보처리방침** — `privacy.html` (수집 항목: 아이디·법명·선택 성별, 보관·파기, 설정에서 즉시 탈퇴 방법(`#delete`), 처리위탁(Cloudflare·Google), 문의 `원철프로그램연구소 / uuyt556@gmail.com`).
+
+### 3. 기타
+- 미사용 레거시 `app.js` 삭제.
+- **캐시**: `sw.js` `online-temple-v3.6.0` · 모든 스크립트·스타일 `?v=3.6.0` · 서비스 워커 자산에 `./privacy.html` 추가.
 
 ## v3.5.3 — 안내판 글자 잘림 수정 · 한지 톤 미니멀 첫 화면 · 회원가입/로그인 후 입장
 
@@ -351,8 +370,9 @@ MBN 포크뉴스에 소개된 '온라인 사찰' 콘셉트를 Three.js(WebGL) 3D
 | 유료 | **수능·합격 기원 촛불** — 부처님 앞 제단에 촛불과 금빛 명패 | 1개 3,000원 |
 | 유료 | **불전(시주) 올리기** — 대웅전 불전함에 1,000원 ~ 1,000,000원 | 1,000~1,000,000원 |
 
-> v3.3.0~v3.3.2도 테스트 버전입니다. 결제 버튼은 금액이 적힌 **결제 확인 모달**을 띄우지만 실제 결제는 이루어지지 않고,
-> 모달의 **[테스트로 달기 / 테스트로 점화 / 테스트로 올리기]** 로 바로 체험할 수 있습니다. 정식 버전에서 Google Play 인앱결제로 연결할 자리입니다.
+> v3.6.0부터 **Google Play 앱(TWA)** 에서는 위 유료 공양이 실제 인앱결제로 동작합니다.
+> 일반 웹 브라우저에서는 결제 버튼이 금액이 적힌 **결제 확인 모달**을 띄우지만 실제 결제는 이루어지지 않고,
+> 모달의 **[테스트로 달기 / 테스트로 점화 / 테스트로 올리기]** 로 바로 체험할 수 있습니다.
 > 진행 상태·연등·촛불·불전 내역은 `localStorage`(`onlineTemple.v1`)에 저장되어 v1·v2·v3.0 데이터도 그대로 이어집니다.
 
 ## 3D 게임 구성

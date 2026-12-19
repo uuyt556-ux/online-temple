@@ -9,27 +9,27 @@ import {
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
   ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
-} from './data.js?v=3.5.3';
+} from './data.js?v=3.6.0';
 import {
-  store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey
-} from './store.js?v=3.5.3';
-import { Sfx } from './audio.js?v=3.5.3';
-import { createMonk } from './avatar.js?v=3.5.3';
-import { createDevotees } from './devotees.js?v=3.5.3';
+  store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
+} from './store.js?v=3.6.0';
+import { Sfx } from './audio.js?v=3.6.0';
+import { createMonk } from './avatar.js?v=3.6.0';
+import { createDevotees } from './devotees.js?v=3.6.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4
-} from './world.js?v=3.5.3';
-import { createLive } from './live.js?v=3.5.3';
+} from './world.js?v=3.6.0';
+import { createLive } from './live.js?v=3.6.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.5.3';
+} from './mala.js?v=3.6.0';
 import {
-  loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authErrorText
-} from './auth.js?v=3.5.3';
+  loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authErrorText
+} from './auth.js?v=3.6.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -93,6 +93,7 @@ const __temple = {
   get cushions() { return world && world.cushions ? world.cushions.list : null; },
   get profile() { return { ...state.profile }; },
   get auth() { return { loggedIn: !!authUser, username: authUser ? authUser.username : null, nickname: state.profile.nickname, gender: state.profile.gender }; },
+  get play() { return { flag: PLAY, supported: PlayBilling.supported(), svcErr: PlayBilling._svcErr, skus: Object.keys(PLAY_SKUS) }; },
   get entered() { return introDone; },
   loaded: false,
   get chant() { return Sfx.chantStatus(); },
@@ -213,7 +214,7 @@ function closeModal(id) {
   if (el) el.hidden = true;
 }
 function isModalOpen() {
-  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
+  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -998,6 +999,207 @@ function openCandleModal() {
   Sfx.uiClick();
 }
 
+/* ───────────── Google Play 인앱결제 (Digital Goods API · v3.6.0) ─────────────
+   · TWA(플레이스토어 앱) 환경(?source=twa&channel=play)에서만 동작합니다.
+     일반 웹 브라우저에서는 window.getDigitalGoodsService 가 없어 기존 테스트 모달로 동작합니다.
+   · Play Console > 수익 창출 > 수익 창출 설정 > 상품 > 인앱 상품 에 아래 SKU ID 를 그대로 등록합니다.
+   · 연등·촛불·불전은 한 번 사면 바로 쓰는 '소모성 상품'이라 결제 후 consume(purchaseToken) 으로 소모합니다. */
+const PLAY = /[?&]source=twa\b/.test(location.search) || /[?&]channel=play\b/.test(location.search);
+const PLAY_BILLING = 'https://play.google.com/billing';
+const PLAY_SKUS = {
+  temple_lantern_3000: { kind: 'lantern', name: '소원 연등 1등', amount: 3000 },
+  temple_candle_3000: { kind: 'candle', name: '수능기원 촛불 1개', amount: 3000 },
+  temple_donate_1000: { kind: 'donate', name: '불전 1,000원', amount: 1000 },
+  temple_donate_2000: { kind: 'donate', name: '불전 2,000원', amount: 2000 },
+  temple_donate_3000: { kind: 'donate', name: '불전 3,000원', amount: 3000 },
+  temple_donate_5000: { kind: 'donate', name: '불전 5,000원', amount: 5000 },
+  temple_donate_10000: { kind: 'donate', name: '불전 10,000원', amount: 10000 },
+  temple_donate_30000: { kind: 'donate', name: '불전 30,000원', amount: 30000 },
+  temple_donate_50000: { kind: 'donate', name: '불전 50,000원', amount: 50000 },
+  temple_donate_100000: { kind: 'donate', name: '불전 100,000원', amount: 100000 },
+  temple_donate_500000: { kind: 'donate', name: '불전 500,000원', amount: 500000 },
+  temple_donate_1000000: { kind: 'donate', name: '불전 1,000,000원', amount: 1000000 }
+};
+const PLAY_DONATE_SKUS = {};
+Object.keys(PLAY_SKUS).forEach((id) => { if (PLAY_SKUS[id].kind === 'donate') PLAY_DONATE_SKUS[PLAY_SKUS[id].amount] = id; });
+
+const PlayBilling = {
+  /* 이 환경이 Play 인앱결제를 쓸 수 있는지 (TWA 앱 + Digital Goods API + Payment Request) */
+  supported: function () {
+    return !!(PLAY && window.getDigitalGoodsService && window.PaymentRequest);
+  },
+  _svc: null, _svcP: null, _svcErr: '',
+  service: function () {
+    if (PlayBilling._svc) return Promise.resolve(PlayBilling._svc);
+    if (PlayBilling._svcP) return PlayBilling._svcP;
+    PlayBilling._svcP = window.getDigitalGoodsService(PLAY_BILLING).then((svc) => {
+      PlayBilling._svc = svc;
+      PlayBilling._svcErr = '';
+      return svc;
+    }, (e) => {
+      PlayBilling._svcErr = ((e && e.name) ? e.name + ': ' : '') + ((e && e.message) || String(e || 'err'));
+      PlayBilling._svcP = null;
+      throw e;
+    });
+    return PlayBilling._svcP;
+  },
+  /* 상품 정보(제목·현지 가격) — 실패해도 화면 기본 가격으로 계속 진행 */
+  details: function () {
+    if (!PlayBilling.supported()) return Promise.resolve({});
+    return PlayBilling.service().then((svc) => {
+      const ids = Object.keys(PLAY_SKUS);
+      return svc.getDetails(ids).catch(() => svc.getDetails(ids, { type: 'inapp' })).catch(() => []);
+    }).then((list) => {
+      const map = {};
+      (list || []).forEach((d) => { if (d && d.itemId) map[d.itemId] = d; });
+      return map;
+    }).catch(() => ({}));
+  },
+  /* 결제창(PaymentRequest)을 열고, 성공하면 소모성 상품을 consume 합니다. → { sku, purchaseToken, at } */
+  purchase: function (sku) {
+    const meta = PLAY_SKUS[sku];
+    if (!meta) return Promise.reject(new Error('unknown-sku'));
+    if (!PlayBilling.supported()) return Promise.reject(new Error('unsupported'));
+    return PlayBilling.details().then((map) => {
+      const d = map[sku] || {};
+      const price = d.price || null;
+      const amount = (price && price.currency && price.value != null)
+        ? { currency: price.currency, value: String(price.value) }
+        : { currency: 'KRW', value: String(meta.amount) };
+      const request = new window.PaymentRequest(
+        [{ supportedMethods: PLAY_BILLING, data: { sku: sku } }],
+        { total: { label: (d && d.title) || meta.name, amount: amount } }
+      );
+      return request.show().then((response) => {
+        const det = response.details || {};
+        const token = det.purchaseToken || det.token || '';
+        const done = token
+          ? PlayBilling.service().then((svc) => svc.consume(token)).catch((e) => {
+            if (window.console && console.warn) { console.warn('[play] consume failed:', e && e.name, e && e.message); }
+          })
+          : Promise.resolve();
+        return done.then(() => (response.complete ? response.complete('success').catch(() => {}) : Promise.resolve()))
+          .then(() => ({ sku: sku, purchaseToken: token, at: new Date().toISOString() }));
+      });
+    });
+  }
+};
+
+/* 결제 직전에 입력값(이름·소원·금액)을 잠시 보관해 두었다가 — 앱이 도중에 꺼져도
+   다음 실행 때 listPurchases 로 남은 결제를 확인해 공양을 마저 올릴 수 있게 합니다. */
+const PLAY_PENDING_KEY = 'temple.play.pending.v1';
+function savePlayPending(sku, payload) {
+  try { localStorage.setItem(PLAY_PENDING_KEY, JSON.stringify({ sku: sku, payload: payload, at: Date.now() })); } catch (e) { /* 무시 */ }
+}
+function takePlayPending(sku) {
+  try {
+    const p = JSON.parse(localStorage.getItem(PLAY_PENDING_KEY) || 'null');
+    if (p && p.sku === sku && p.payload) return p.payload;
+  } catch (e) { /* 무시 */ }
+  return null;
+}
+function clearPlayPending() {
+  try { localStorage.removeItem(PLAY_PENDING_KEY); } catch (e) { /* 무시 */ }
+}
+
+function playErrText(err) {
+  const name = err && err.name;
+  if (name === 'AbortError' || name === 'NotAllowedError') return '결제를 취소했습니다';
+  if (err && err.message === 'unsupported') return '지금 환경에서는 스토어 결제를 열 수 없습니다. 플레이스토어에서 설치한 앱에서 이용해 주세요';
+  if (err && err.message === 'unknown-sku') return '등록되지 않은 상품입니다';
+  return '결제를 마치지 못했습니다. 잠시 후 다시 시도해 주세요';
+}
+
+/* Google Play 결제 → 성공하면 공양 올리기. 실패·취소하면 아무 것도 올라가지 않습니다. */
+function playPurchase(kind, sku, pending) {
+  if (!PlayBilling.supported()) { openPay(kind); return; }
+  savePlayPending(sku, pending);
+  toast('Google Play 결제창을 여는 중…', 1800);
+  PlayBilling.purchase(sku).then(() => {
+    clearPlayPending();
+    if (kind === 'lantern') placeLantern(pending);
+    else if (kind === 'candle') placeCandle(pending);
+    else placeDonation(pending);
+  }).catch((err) => {
+    clearPlayPending();
+    const name = err && err.name;
+    if (name === 'AbortError' || name === 'NotAllowedError') { toast('결제를 취소했습니다'); return; }
+    if (window.console && console.warn) { console.warn('[play] purchase failed:', name, err && err.message, PlayBilling._svcErr); }
+    toast(playErrText(err));
+  });
+}
+
+/* 앱이 도중에 꺼져 남아 있던 소모성 결제(listPurchases)를 다음 실행 때 확인·소모하고,
+   보관해 둔 입력값이 있으면 공양을 마저 올립니다. */
+let playRecovered = false;
+function recoverPlayPurchases() {
+  if (playRecovered || !PlayBilling.supported()) return;
+  playRecovered = true;
+  PlayBilling.service().then((svc) => svc.listPurchases().then((list) => ({ svc: svc, list: list }))).then((r) => {
+    const svc = r.svc;
+    const mine = (r.list || []).filter((p) => p && PLAY_SKUS[p.itemId] && (p.purchaseToken || p.token));
+    if (!mine.length) return;
+    let chain = Promise.resolve();
+    mine.forEach((p) => {
+      const sku = p.itemId;
+      const token = p.purchaseToken || p.token;
+      chain = chain.then(() => svc.consume(token)).catch((e) => {
+        if (window.console && console.warn) { console.warn('[play] recover consume failed:', e && e.name, e && e.message); }
+      }).then(() => {
+        const pending = takePlayPending(sku);
+        if (pending) { clearPlayPending(); grantRecoveredPurchase(sku, pending); }
+      });
+    });
+    return chain;
+  }).catch((e) => {
+    if (window.console && console.warn) { console.warn('[play] recover failed:', e && e.name, e && e.message); }
+  });
+}
+
+function grantRecoveredPurchase(sku, payload) {
+  const meta = PLAY_SKUS[sku];
+  if (!meta) return;
+  const d = payload || {};
+  const nowHall = hallAt(player.x, player.z) || 1;
+  if (meta.kind === 'lantern') {
+    const name = d.name || state.profile.nickname;
+    const item = addLanternItem({ name: name, wish: d.wish || '', color: d.color || currentType, hall: d.hall || nowHall });
+    toast(`${name} 님의 소원 연등을 확인했습니다 🏮`, 2800);
+    showFloater('🏮 +100 공덕', { small: true, dy: 1.4 });
+    setTimeout(() => showLanternDetail(item.id), 1000);
+  } else if (meta.kind === 'candle') {
+    const name = d.name || state.profile.nickname;
+    const item = addCandleItem({ name: name, wish: d.wish || '', hall: d.hall || nowHall });
+    toast(`${name} 님의 기원 촛불을 확인했습니다 🕯️`, 2800);
+    showFloater('🕯️ +100 공덕', { small: true, dy: 1.4 });
+    setTimeout(() => showCandleDetail(item.id), 1000);
+  } else if (meta.kind === 'donate') {
+    const amount = d.amount || meta.amount;
+    const name = d.name || state.profile.nickname;
+    addDonationItem({ amount: amount, name: name, wish: d.wish || '' });
+    Sfx.bowl(0.16, 523.25);
+    Sfx.chime(0.13);
+    Sfx.woodblock(0.24);
+    vibrate([15, 30, 15, 30, 20]);
+    toast(`${name} 님의 불전 ${num(amount)}원을 부처님께 올렸습니다 💰`, 3000);
+    showFloater(`💰 +${num(donationMerit(amount))} 공덕`, { small: true, dy: 1.5 });
+  }
+}
+
+/* TWA(Play 앱)에서는 안내 문구·불전 금액 입력을 인앱결제에 맞게 바꿉니다. */
+function paintPlayMode() {
+  if (!PlayBilling.supported()) return;
+  document.documentElement.classList.add('is-play');
+  document.querySelectorAll('.pay-note').forEach((el) => {
+    el.textContent = 'Google Play 인앱결제로 결제됩니다 · 결제가 확인되면 바로 공양이 올라갑니다';
+  });
+  const hint = $('#donatePlayHint'); if (hint) hint.hidden = false;
+  const inp = $('#donateAmount');
+  if (inp) { inp.disabled = true; inp.placeholder = '금액 버튼에서 선택'; inp.value = ''; }
+  const merit = $('#donateMerit');
+  if (merit && merit.textContent) merit.textContent = merit.textContent.replace('테스트 버전에서는 실제 결제가 없습니다', 'Google Play 인앱결제로 올립니다');
+}
+
 /* ───────────── 결제 확인 · 공양 올리기 ───────────── */
 function openPay(kind) {
   pendingKind = kind;
@@ -1010,7 +1212,7 @@ function openPay(kind) {
   if (kind === 'lantern') {
     resetPrice();
     const nt0 = document.querySelector('.pay-notice');
-    if (nt0) nt0.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
+    if (nt0) nt0.innerHTML = '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
     const t = LANTERN_TYPES[currentType];
     $('#payTitle').textContent = '소원 연등 달기';
     $('#payTypeLabel').textContent = t.label;
@@ -1029,11 +1231,11 @@ function openPay(kind) {
     const sum = document.querySelector('.pay-sum b');
     if (sum) sum.textContent = num(donateValue) + '원';
     const nt = document.querySelector('.pay-notice');
-    if (nt) nt.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 불전함에 올리실 수 있어요.';
+    if (nt) nt.innerHTML = '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 불전함에 올리실 수 있어요.';
   } else {
     resetPrice();
     const nt1 = document.querySelector('.pay-notice');
-    if (nt1) nt1.innerHTML = '지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
+    if (nt1) nt1.innerHTML = '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
     $('#payTitle').textContent = '수능기원 촛불 올리기';
     $('#payTypeLabel').textContent = '수능 · 합격 기원 촛불';
     const payHallC = hallAt(player.x, player.z) || 1;
@@ -1045,28 +1247,33 @@ function openPay(kind) {
   Sfx.uiClick();
 }
 
-function placeLantern() {
-  const nameEl = $('#lanternName'), wishEl = $('#lanternWish');
-  const name = nameEl.value.trim();
-  const wish = wishEl.value.trim();
-  // 지금 서 있는 법당(제1·제2·제3대웅전)의 천장에 매단다 (v3.4.0)
-  const hall = hallAt(player.x, player.z) || 1;
+function addLanternItem({ name, wish, color, hall }) {
   const item = {
     id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    name, wish, color: currentType, ts: Date.now(), hall
+    name, wish, color: color || currentType, ts: Date.now(), hall: hall || 1
   };
   state.lanterns.push(item);
   addMerit(100);
   award('lantern');
   save();
-  world.lanterns.add(item);
+  if (world) world.lanterns.add(item);
   boost = 1;
-
-  wishEl.value = '';
-  updateLanternPreview();
-  closeModal('lanternModal');
   renderLanternList();
   updateHud();
+  return item;
+}
+
+function placeLantern(fallback) {
+  const nameEl = $('#lanternName'), wishEl = $('#lanternWish');
+  const name = ((nameEl && nameEl.value) || '').trim() || (fallback && fallback.name) || state.profile.nickname;
+  const wish = ((wishEl && wishEl.value) || '').trim() || (fallback && fallback.wish) || '';
+  // 지금 서 있는 법당(제1·제2·제3대웅전)의 천장에 매단다 (v3.4.0)
+  const hall = hallAt(player.x, player.z) || 1;
+  const item = addLanternItem({ name, wish, color: (fallback && fallback.color) || currentType, hall });
+
+  if (wishEl) wishEl.value = '';
+  updateLanternPreview();
+  closeModal('lanternModal');
   Sfx.lanternPlaced();
   vibrate([15, 30, 15]);
   toast(`${name} 님의 소원 연등이 ${hallName(hall)} 천장에 걸렸습니다 🏮`, 2800);
@@ -1074,28 +1281,33 @@ function placeLantern() {
   setTimeout(() => showLanternDetail(item.id), 1000);
 }
 
-function placeCandle() {
-  const nameEl = $('#candleName'), wishEl = $('#candleWish');
-  const name = nameEl.value.trim();
-  const wish = wishEl.value.trim();
-  // 지금 서 있는 법당(제1·제2·제3대웅전)의 불단에 올린다 (v3.4.0)
-  const hall = hallAt(player.x, player.z) || 1;
+function addCandleItem({ name, wish, hall }) {
   const item = {
     id: 'C' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    name, wish, ts: Date.now(), hall
+    name, wish, ts: Date.now(), hall: hall || 1
   };
   state.candles.push(item);
   addMerit(100);
   award('candle');
   save();
-  world.candles.add(item);
+  if (world) world.candles.add(item);
   boost = 1;
-
-  wishEl.value = '';
-  updateCandlePreview();
-  closeModal('candleModal');
   renderCandleList();
   updateHud();
+  return item;
+}
+
+function placeCandle(fallback) {
+  const nameEl = $('#candleName'), wishEl = $('#candleWish');
+  const name = ((nameEl && nameEl.value) || '').trim() || (fallback && fallback.name) || state.profile.nickname;
+  const wish = ((wishEl && wishEl.value) || '').trim() || (fallback && fallback.wish) || '';
+  // 지금 서 있는 법당(제1·제2·제3대웅전)의 불단에 올린다 (v3.4.0)
+  const hall = hallAt(player.x, player.z) || 1;
+  const item = addCandleItem({ name, wish, hall });
+
+  if (wishEl) wishEl.value = '';
+  updateCandlePreview();
+  closeModal('candleModal');
   Sfx.candlePlaced();
   vibrate([15, 30, 15]);
   toast(`${name} 님의 기원 촛불이 ${hallSpotName(hall)}에 켜졌습니다 🕯️`, 2800);
@@ -1154,7 +1366,9 @@ function paintDonate() {
   if (merit) {
     merit.textContent = bad
       ? `${num(DONATION_MIN)}원부터 ${num(DONATION_MAX)}원까지 올리실 수 있습니다`
-      : `공덕 +${num(donationMerit(donateValue))} · 테스트 버전에서는 실제 결제가 없습니다`;
+      : (PlayBilling.supported()
+        ? `공덕 +${num(donationMerit(donateValue))} · Google Play 인앱결제로 올립니다`
+        : `공덕 +${num(donationMerit(donateValue))} · 테스트 버전에서는 실제 결제가 없습니다`);
   }
   document.querySelectorAll('.amount-opt').forEach((b) => {
     b.classList.toggle('is-on', Number(b.dataset.amount) === donateValue);
@@ -1212,34 +1426,49 @@ function requestDonate() {
     toast(`한 번에 ${num(DONATION_MAX)}원까지 올리실 수 있어요`);
     return;
   }
+  if (PlayBilling.supported()) {
+    const sku = PLAY_DONATE_SKUS[donateValue];
+    if (!sku) { toast('Google Play 앱에서는 아래 금액 버튼 중에서 선택해 주세요'); return; }
+    const nameEl = $('#donateName'), wishEl = $('#donateWish');
+    const name = ((nameEl && nameEl.value) || '').trim() || state.profile.nickname;
+    const wish = ((wishEl && wishEl.value) || '').trim();
+    playPurchase('donate', sku, { amount: donateValue, name: name, wish: wish });
+    return;
+  }
   openPay('donate');
 }
 
-function placeDonation() {
-  const nameEl = $('#donateName'), wishEl = $('#donateWish');
-  const name = ((nameEl && nameEl.value) || '').trim() || state.profile.nickname;
-  const wish = ((wishEl && wishEl.value) || '').trim();
+function addDonationItem({ amount, name, wish }) {
   const item = {
     id: 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    amount: donateValue, name, wish, ts: Date.now()
+    amount, name, wish, ts: Date.now()
   };
   state.donations.push(item);
-  addMerit(donationMerit(donateValue));
+  addMerit(donationMerit(amount));
   award('donate');
   save();
   if (world && world.donation) world.donation.burst(player.x, player.z);
   boost = 1;
-  if (wishEl) wishEl.value = '';
-  closeModal('donateModal');
   renderDonateList();
   updateHud();
   paintDonate();
+  return item;
+}
+
+function placeDonation(fallback) {
+  const nameEl = $('#donateName'), wishEl = $('#donateWish');
+  const amount = (fallback && fallback.amount) || donateValue;
+  const name = ((nameEl && nameEl.value) || '').trim() || (fallback && fallback.name) || state.profile.nickname;
+  const wish = ((wishEl && wishEl.value) || '').trim() || (fallback && fallback.wish) || '';
+  addDonationItem({ amount: amount, name: name, wish: wish });
+  if (wishEl) wishEl.value = '';
+  closeModal('donateModal');
   Sfx.bowl(0.16, 523.25);
   Sfx.chime(0.13);
   Sfx.woodblock(0.24);
   vibrate([15, 30, 15, 30, 20]);
-  toast(`${name} 님의 불전 ${num(donateValue)}원을 부처님께 올렸습니다 💰`, 3000);
-  showFloater(`💰 +${num(donationMerit(donateValue))} 공덕`, { small: true, dy: 1.5 });
+  toast(`${name} 님의 불전 ${num(amount)}원을 부처님께 올렸습니다 💰`, 3000);
+  showFloater(`💰 +${num(donationMerit(amount))} 공덕`, { small: true, dy: 1.5 });
 }
 
 /* ───────────── 이름표 (나 · 도반) ───────────── */
@@ -1571,7 +1800,9 @@ function finishIntro(skipped) {
   if (skipped) Sfx.wake();
   paintProfile();
   paintChant();
+  paintPlayMode();
   startLive();
+  recoverPlayPurchases();
 }
 
 let skipRequested = false;
@@ -1725,6 +1956,43 @@ async function logoutTemple() {
   try { if (live && live.stop) live.stop(); } catch (e) { /* 무시 */ }
   try { toast('로그아웃했습니다'); } catch (e) { /* 무시 */ }
   location.reload();
+}
+
+/* v3.6.0 — 회원 탈퇴 (Google Play 계정 삭제 정책)
+   설정 시트의 [회원 탈퇴] → 확인 모달 → 확인을 누르면 서버에서 이 회원의 sessions·users 가
+   즉시 삭제되고, 기기에 저장된 로그인 세션과 게임 기록(localStorage)도 함께 지워집니다. */
+function openDeleteAccount() {
+  if (authBusy) return;
+  const nm = $('#deleteAccountName');
+  if (nm) nm.textContent = authUser ? authUser.username : '—';
+  closeModal('settingsModal');
+  openModal('deleteModal');
+  Sfx.uiClick();
+}
+
+async function deleteAccount() {
+  if (authBusy) return;
+  const sess = loadSession();
+  if (!sess || !sess.token) { toast('로그인 정보가 없습니다. 다시 로그인해 주세요'); closeModal('deleteModal'); return; }
+  authBusy = true;
+  const btn = $('#deleteConfirm');
+  if (btn) { btn.disabled = true; btn.textContent = '탈퇴 처리 중…'; }
+  let r = null;
+  try { r = await authDelete(sess.token); } catch (e) { r = { ok: false, error: 'unknown' }; }
+  authBusy = false;
+  if (btn) { btn.disabled = false; btn.textContent = '회원 탈퇴'; }
+  if (!r || !r.ok) {
+    toast(r && r.error === 'network' ? authErrorText(r) : '회원 탈퇴를 마치지 못했습니다. 잠시 후 다시 시도해 주세요');
+    if (r && r.status === 401) { clearSession(); authUser = null; closeModal('deleteModal'); setTimeout(() => location.reload(), 900); }
+    return;
+  }
+  clearSession();
+  authUser = null;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 무시 */ }
+  try { if (live && live.stop) live.stop(); } catch (e) { /* 무시 */ }
+  closeModal('deleteModal');
+  try { toast('회원 탈퇴가 완료되었습니다'); } catch (e) { /* 무시 */ }
+  setTimeout(() => location.reload(), 800);
 }
 
 function bindAuthGate() {
@@ -2262,7 +2530,7 @@ function onTap(clientX, clientY) {
 function bindKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      const order = ['wishPop', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
+      const order = ['wishPop', 'deleteModal', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
       let closed = false;
       for (const id of order) {
         const el = document.getElementById(id);
@@ -2358,6 +2626,10 @@ function bindUI() {
     const name = ln.value.trim(), wish = lw.value.trim();
     if (!name) { toast('연등에 적을 이름을 먼저 적어 주세요'); ln.focus(); return; }
     if (!wish) { toast('소원을 한 줄 적어 주세요'); lw.focus(); return; }
+    if (PlayBilling.supported()) {
+      playPurchase('lantern', 'temple_lantern_3000', { name: name, wish: wish, color: currentType, hall: hallAt(player.x, player.z) || 1 });
+      return;
+    }
     openPay('lantern');
   });
 
@@ -2369,12 +2641,18 @@ function bindUI() {
     const name = cn.value.trim(), wish = cw.value.trim();
     if (!name) { toast('수험생(기도 대상) 이름을 적어 주세요'); cn.focus(); return; }
     if (!wish) { toast('합격 기원 문구를 적어 주세요'); cw.focus(); return; }
+    if (PlayBilling.supported()) {
+      playPurchase('candle', 'temple_candle_3000', { name: name, wish: wish, hall: hallAt(player.x, player.z) || 1 });
+      return;
+    }
     openPay('candle');
   });
 
   // 결제 확인
   on('#payCancel', () => { pendingKind = null; closeModal('payModal'); });
   on('#payTest', () => {
+    // Play 앱 환경에서는 테스트 지급 경로를 타지 않습니다 (항상 인앱결제)
+    if (PlayBilling.supported()) { closeModal('payModal'); return; }
     const kind = pendingKind;
     pendingKind = null;
     closeModal('payModal');
@@ -2382,6 +2660,11 @@ function bindUI() {
     else if (kind === 'candle') placeCandle();
     else if (kind === 'donate') placeDonation();
   });
+
+  // 회원 탈퇴 (v3.6.0)
+  on('#btnDeleteAccount', () => { Sfx.wake(); openDeleteAccount(); });
+  on('#deleteCancel', () => { closeModal('deleteModal'); openSettings(); });
+  on('#deleteConfirm', () => { deleteAccount(); });
 
   // 프로필 · 설정 · 염블 · 불전함
   on('#btnProfile', () => { Sfx.wake(); openSettings(); });

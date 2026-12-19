@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.5.3) 서비스 워커 · 캐시 online-temple-v3.5.3
+/* 용궁사 — 소원이 이루어지는 절 (v3.6.0) 서비스 워커 · 캐시 online-temple-v3.6.0
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -51,24 +51,30 @@
            게시판 기둥을 뒤로 돌려 글자를 가리지 않게 · 천왕문 안내도를 다리 끝 석등에 가리지 않는 남쪽 잔디(다리 쪽을 향해)로,
            천왕문 안쪽 치유의 공원 안내판을 문 안쪽 길가(북서쪽 · 길을 향해)로 옮김 ·
            한지 톤 미니멀 첫 화면(스플래시) + 회원가입·로그인 게이트(계정/법명/캐릭터) + 설정의 로그인 계정·로그아웃 ·
-           js/auth.js 추가 · sw 캐시 online-temple-v3.5.3 */
-const CACHE = 'online-temple-v3.5.3';
+           js/auth.js 추가 · sw 캐시 online-temple-v3.5.3
+   v3.6.0: Google Play 인앱결제(Digital Goods API) 연동 — TWA 앱(?source=twa&channel=play)에서 소원 연등 3,000원 ·
+           수능기원 촛불 3,000원 · 불전(시주) 1,000~1,000,000원 프리셋(소모성 상품, PaymentRequest + consume) 결제 ·
+           일반 웹 브라우저는 기존 테스트 모달 fallback 유지 · 결제 직전 입력값 보관 + listPurchases 복구 ·
+           회원 탈퇴(설정 → 확인 모달 → POST /api/auth/delete, 계정·세션 즉시 삭제) · 개인정보처리방침(privacy.html) 추가 ·
+           sw 캐시 online-temple-v3.6.0 */
+const CACHE = 'online-temple-v3.6.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.5.3',
-  './styles-live.css?v=3.5.3',
+  './privacy.html',
+  './styles.css?v=3.6.0',
+  './styles-live.css?v=3.6.0',
   './manifest.json',
-  './js/game.js?v=3.5.3',
-  './js/mala.js?v=3.5.3',
-  './js/world.js?v=3.5.3',
-  './js/avatar.js?v=3.5.3',
-  './js/devotees.js?v=3.5.3',
-  './js/live.js?v=3.5.3',
-  './js/audio.js?v=3.5.3',
-  './js/data.js?v=3.5.3',
-  './js/store.js?v=3.5.3',
-  './js/auth.js?v=3.5.3',
+  './js/game.js?v=3.6.0',
+  './js/mala.js?v=3.6.0',
+  './js/world.js?v=3.6.0',
+  './js/avatar.js?v=3.6.0',
+  './js/devotees.js?v=3.6.0',
+  './js/live.js?v=3.6.0',
+  './js/audio.js?v=3.6.0',
+  './js/data.js?v=3.6.0',
+  './js/store.js?v=3.6.0',
+  './js/auth.js?v=3.6.0',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',

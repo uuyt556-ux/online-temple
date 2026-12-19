@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.5.3">
-<link rel="stylesheet" href="./styles-live.css?v=3.5.3">
+<link rel="stylesheet" href="./styles.css?v=3.6.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.6.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -249,6 +249,8 @@
             <span class="account-nick" id="accountNick">—</span>
           </div>
           <button type="button" id="btnLogout" class="btn btn-ghost btn-block account-logout">로그아웃하고 다른 계정으로 입장</button>
+          <button type="button" id="btnDeleteAccount" class="btn btn-ghost btn-block account-delete">회원 탈퇴</button>
+          <a class="account-privacy" href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a>
         </div>
         <p class="field-label">캐릭터 성별</p>
         <div class="gender-picker gender-picker--sheet" id="setGender" role="radiogroup" aria-label="성별">
@@ -332,7 +334,7 @@
         <textarea id="lanternWish" class="wish-text" maxlength="60" rows="2" placeholder="예) 예솔이와 예찬이가 건강하게 자라게 해주세요"></textarea>
 
         <button type="button" id="btnPayLantern" class="btn btn-gold btn-block">소원 연등 달기 · 3,000원</button>
-        <p class="pay-note">테스트 기간에는 실제 결제 없이 체험할 수 있어요 · 정식 출시 후 Google Play 인앱결제로 연결됩니다</p>
+        <p class="pay-note">웹에서는 실제 결제 없이 테스트로 체험할 수 있어요 · Google Play 앱에서는 인앱결제로 공양이 올라갑니다</p>
 
         <div class="my-list-head">
           <h3>내가 단 연등 <span class="count-badge" id="lanternTotal">0</span></h3>
@@ -373,7 +375,7 @@
         <textarea id="candleWish" class="wish-text" maxlength="60" rows="2" placeholder="예) 2027학년도 수능에서 원하는 대학에 합격하게 해주세요"></textarea>
 
         <button type="button" id="btnPayCandle" class="btn btn-gold btn-block">수능기원 촛불 올리기 · 3,000원</button>
-        <p class="pay-note">테스트 기간에는 실제 결제 없이 체험할 수 있어요 · 정식 출시 후 Google Play 인앱결제로 연결됩니다</p>
+        <p class="pay-note">웹에서는 실제 결제 없이 테스트로 체험할 수 있어요 · Google Play 앱에서는 인앱결제로 공양이 올라갑니다</p>
 
         <div class="my-list-head">
           <h3>제단에 올린 촛불 <span class="count-badge" id="candleTotal">0</span></h3>
@@ -411,6 +413,7 @@
           <span class="amount-unit">원</span>
         </div>
         <p class="amount-hint">1,000원부터 1,000,000원까지 올리실 수 있습니다.</p>
+        <p class="amount-hint amount-hint--play" id="donatePlayHint" hidden>Google Play 앱에서는 아래 금액 버튼(1,000원~1,000,000원) 중에서 선택해 주세요.</p>
 
         <label class="field-label" for="donateName">시주자 이름</label>
         <input id="donateName" class="text-input" type="text" maxlength="12" autocomplete="off" enterkeyhint="next">
@@ -428,7 +431,7 @@
         <p class="merit-bit" id="donateMerit">공덕 +10 · 테스트 버전에서는 실제 결제가 없습니다</p>
 
         <button type="button" id="btnPayDonate" class="btn btn-gold btn-block">불전 올리기 · 1,000원</button>
-        <p class="pay-note">테스트 기간에는 실제 결제 없이 체험할 수 있어요 · 정식 출시 후 Google Play 인앱결제로 연결됩니다</p>
+        <p class="pay-note">웹에서는 실제 결제 없이 테스트로 체험할 수 있어요 · Google Play 앱에서는 인앱결제로 공양이 올라갑니다</p>
 
         <div class="my-list-head">
           <h3>내가 올린 불전 <span class="count-badge" id="donateCountBadge">0</span></h3>
@@ -484,6 +487,21 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="payCancel">취소</button>
         <button type="button" class="btn btn-gold" id="payTest">테스트로 달기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── 회원 탈퇴 확인 모달 (v3.6.0) ───────── -->
+  <div id="deleteModal" class="modal modal--center" hidden>
+    <div class="modal-backdrop" data-close="deleteModal"></div>
+    <div class="card card--pay card--delete" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+      <p class="eyebrow gold">회원 탈퇴</p>
+      <h2 id="deleteTitle">정말 탈퇴하시겠어요?</h2>
+      <p class="pay-notice">가입 정보(아이디·법명·성별)와 로그인 세션이 <b>즉시 삭제</b>되며 되돌릴 수 없습니다. 이 기기에 저장된 연등·촛불·불전 기록도 함께 지워집니다.</p>
+      <p class="delete-account-line">탈퇴할 계정 <b id="deleteAccountName">—</b></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="deleteCancel">취소</button>
+        <button type="button" class="btn btn-gold btn-danger" id="deleteConfirm">회원 탈퇴</button>
       </div>
     </div>
   </div>
@@ -605,6 +623,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.5.3"></script>
+<script type="module" src="./js/game.js?v=3.6.0"></script>
 </body>
 </html>
