@@ -56,20 +56,38 @@ export const HALL2 = (() => {
   };
 })();
 
-/* ── v3.4.0 확장: 산언덕 오르막 다리 · 전망대 · 제3대웅전 · 산언덕 큰 범종각 · 이벤트 스팟 ── */
-export const HILL = { cx: 91, cz: 0, Rx: 30, Rz: 22, topRx: 13, topRz: 9.5, H: 10, qP: 13 / 30 };
+/* ── v3.4.0 확장: 산언덕 오르막 다리 · 전망대 · 제3대웅전 · 산언덕 큰 범종각 · 이벤트 스팟 ──
+   v3.4.4: 해탈문 안쪽 꼭대기 마당(평지 타원)을 사방으로 넓혔다 — 남쪽 다리 어귀와 범종각 옆 통로 확보.
+   평지 타원(topRx·topRz)과 산기슭 타원(Rx·Rz)은 같은 중심을 쓰고, 그 사이를 같은 방향으로 완만하게 잇는다. */
+export const HILL = { cx: 92.0, cz: 0.7, Rx: 30, Rz: 22, topRx: 14.75, topRz: 12.5, H: 10 };
 
 /** 산언덕 타원 정규화 거리 (0 = 꼭대기 중심 · 1 = 산기슭) */
 export function hillQ(x, z) {
   return Math.hypot((x - HILL.cx) / HILL.Rx, (z - HILL.cz) / HILL.Rz);
 }
 
-/** 산언덕 지형 높이 — 꼭대기 광장은 평평한 H, 서쪽은 완만한 오르막(약 27°) */
+/** 꼭대기 평지 타원 정규화 거리 (1 = 평지 가장자리) */
+export function hillTopQ(x, z) {
+  return Math.hypot((x - HILL.cx) / HILL.topRx, (z - HILL.cz) / HILL.topRz);
+}
+
+/** 돌난간 타원 정규화 거리 (1 = 꼭대기 돌난간) */
+export function hillRailQ(x, z) {
+  return Math.hypot((x - HILL.cx) / (HILL.topRx - 0.14), (z - HILL.cz) / (HILL.topRz - 0.16));
+}
+
+/** 꼭대기 타원의 th 방향 꼭짓점에서 산기슭 타원까지의 배율 (평지 경계 = 1) */
+export function hillSFoot(th) {
+  return 1 / Math.hypot(Math.cos(th) * HILL.topRx / HILL.Rx, Math.sin(th) * HILL.topRz / HILL.Rz);
+}
+
+/** 산언덕 지형 높이 — 꼭대기 마당은 평평한 H, 바깥은 산기슭까지 완만한 오르막 */
 export function hillHeightAt(x, z) {
-  const q = hillQ(x, z);
-  if (q >= 1) return 0;
-  if (q <= HILL.qP) return HILL.H;
-  const t = (1 - q) / (1 - HILL.qP);
+  if (hillTopQ(x, z) <= 1) return HILL.H;
+  const qF = hillQ(x, z);
+  if (qF >= 1) return 0;
+  const qT = hillTopQ(x, z);
+  const t = Math.max(0, Math.min(1, qT * (1 - qF) / (qT - qF)));
   return HILL.H * (0.7 * t + 0.3 * t * t * (3 - 2 * t));
 }
 
@@ -106,7 +124,8 @@ export function hall3World(lx, lz) { return { x: HALL3.cx - lz, z: HALL3.cz + lx
    대문은 (x, z) 중심 · 로컬 +z(=-π/2 회전)가 서쪽 오르막 길 쪽 정면.
    halfW: 중앙 통로 반폭(z 기준) · railGapHalf: 돌난간 개구부 반폭 · depth: 대문 앞뒤 깊이 반폭(x 기준) */
 export const GATE3 = {
-  x: 78.65, z: 1.5, halfW: 2.2, railGapHalf: 2.85, depth: 1.35,
+  // v3.4.4: 대문을 0.25m 서쪽으로 옮겨 안쪽 통로를 넓혔다(기단 x 77.05~79.75)
+  x: 78.4, z: 1.5, halfW: 2.2, railGapHalf: 2.85, depth: 1.35,
   lxPillar: 2.95, lzPillar: 0.78, pedInner: 2.2, pedOuter: 4.0
 };
 
@@ -138,7 +157,8 @@ export const ZODIAC_STATUES = ZODIAC_SIGNS.map((s, i) => {
   return { ...s, i, th, x, z, rotY: Math.atan2(ZODIAC.cx - x, ZODIAC.cz - z) };
 });
 export const BRIDGE3 = {
-  x: 91.0, z0: 9.30, z1: 24.4, half: 1.05, outerHalf: 1.5, arch: 1.35
+  // v3.4.4: 꼭대기 마당이 남쪽으로 넓어지면서 다리 어귀를 z 11.9 로 옮기고 폭도 넓혔다(안쪽 2.9m · 마루 3.8m)
+  x: 91.0, z0: 11.9, z1: 24.4, half: 1.45, outerHalf: 1.9, arch: 1.2
 };
 export function bridge3HeightAt(z) {
   const t = Math.max(0, Math.min(1, (z - BRIDGE3.z0) / (BRIDGE3.z1 - BRIDGE3.z0)));
@@ -160,8 +180,9 @@ export const CUSHION_GRID3 = {
      · 피벗(종대 아래 5.75)은 그대로 두고 종만 drop 만큼 내려 늘어난 현수 사슬로 종대에 건다
      · 당목은 종대(5.72)에서 줄 길이 4.01m 로 늘어뜨려 통나무 중심이 당좌 높이(1.75)에 오게 한다 */
 export const BELL3 = {
-  x: 85.5, z: 5.4, half: 2.5, baseTop: 0.39,
-  pillars: [[85.5 - 1.85, 5.4 - 1.85], [85.5 + 1.85, 5.4 - 1.85], [85.5 - 1.85, 5.4 + 1.85], [85.5 + 1.85, 5.4 + 1.85]],
+  // v3.4.4: 범종각을 해탈문 안쪽 마당 남서쪽으로 조금 옮겨(85.55, 4.7) 앞·옆 통로를 3m 안팎으로 넓혔다
+  x: 85.55, z: 4.7, half: 2.5, baseTop: 0.39,
+  pillars: [[85.55 - 1.85, 4.7 - 1.85], [85.55 + 1.85, 4.7 - 1.85], [85.55 - 1.85, 4.7 + 1.85], [85.55 + 1.85, 4.7 + 1.85]],
   pivotY: 5.75,
   drop: 1.70,          // 종을 내린 거리 (종구 −2.92 → −4.62, 피벗 기준)
   dangjwaH: 0.62,      // 당좌 높이 (종구 위) — 내려온 종에 맞춰 낮춤
@@ -180,14 +201,15 @@ export const HILL_OBSTACLES = [
   { x: STONE_TOWER.x, z: STONE_TOWER.z, r: 1.15 },
   { x: 80.3, z: -2.3, r: 0.55 },          // 해돋이 전망 표지석
   { x: 82.4, z: -5.6, r: 0.85 },          // 전망대 돌벤치
-  { x: 80.75, z: -1.35, r: 0.5 }, { x: 80.75, z: 4.35, r: 0.5 },   // 해탈문 안쪽 양옆 석등 (v3.4.1: 대문 안쪽으로 정리)
-  { x: 88.2, z: -4.8, r: 0.5 }, { x: 88.2, z: 2.6, r: 0.5 },       // 제3대웅전 계단 앞 석등
-  { x: 82.9, z: -2.9, r: 0.5 }, { x: 82.6, z: -6.2, r: 0.5 },      // 전망대 석등
-  { x: 82.2, z: 3.9, r: 0.5 },                                      // 범종각 앞 석등
-  { x: 81.0, z: -3.6, r: 0.45 }, { x: 81.15, z: 2.3, r: 0.45 },     // 산언덕 안내 표지판 (v3.4.1: 대문 시야를 가리지 않게 안쪽으로)
-  // 해탈문 2단 석조 기단 (좌우 페데스탈: z 1.5±[2.2, 4.0] · x 77.3~80.0) — v3.4.1
-  { x: 77.95, z: -1.6, r: 0.9 }, { x: 78.65, z: -1.6, r: 0.9 }, { x: 79.35, z: -1.6, r: 0.9 },
-  { x: 77.95, z: 4.6, r: 0.9 }, { x: 78.65, z: 4.6, r: 0.9 }, { x: 79.35, z: 4.6, r: 0.9 }
+  { x: 80.75, z: -1.35, r: 0.5 },                                   // 해탈문 안쪽 북쪽 석등
+  { x: 88.2, z: -4.8, r: 0.5 },                                     // 제3대웅전 계단 북쪽 석등
+  { x: 84.25, z: -1.25, r: 0.5 }, { x: 82.6, z: -6.2, r: 0.5 },     // 소원 돌탑 북쪽 · 전망대 석등 (v3.4.4: 전망대 통로 밖으로)
+  { x: 83.9, z: 10.35, r: 0.5 }, { x: 98.5, z: 11.45, r: 0.5 },     // 남쪽 난간가 석등 (v3.4.4: 통로 밖 난간 안쪽)
+  { x: 80.7, z: -6.5, r: 0.45 }, { x: 80.0, z: 7.6, r: 0.45 },      // 산언덕 안내 표지판 (v3.4.4: 통로 밖 난간가로 정리)
+  { x: 87.95, z: 11.45, r: 0.45 },                                  // 12지신 광장 다리 어귀 표지판 (v3.4.4: 다리 어귀 서쪽 난간 옆)
+  // 해탈문 2단 석조 기단 (좌우 페데스탈: z 1.5±[2.2, 4.0] · x 77.05~79.75) — v3.4.1 · v3.4.4: 원형 충돌 반경을 기단 실제 폭에 맞춤
+  { x: 77.95, z: -1.6, r: 0.9 }, { x: 78.4, z: -1.6, r: 0.9 }, { x: 78.85, z: -1.6, r: 0.9 },
+  { x: 77.95, z: 4.6, r: 0.9 }, { x: 78.4, z: 4.6, r: 0.9 }, { x: 78.85, z: 4.6, r: 0.9 }
 ];
 
 /* 제2대웅전 방석 — 좌우 4열 × 5행 (가운데 통로 · 40석) */
@@ -453,14 +475,15 @@ export function canStand(x, z) {
       // 큰 범종각 기단 위 (기둥만 피해 오를 수 있다)
       if (Math.abs(x - BELL3.x) <= BELL3.half + 0.1 && Math.abs(z - BELL3.z) <= BELL3.half + 0.1) {
         for (const [px, pz] of BELL3.pillars) {
-          if ((x - px) ** 2 + (z - pz) ** 2 < 0.5 * 0.5) return false;
+          if ((x - px) ** 2 + (z - pz) ** 2 < 0.45 * 0.45) return false;
         }
         return true;
       }
-      // 돌난간(산꼭대기 가장자리) — 서쪽 해탈문 개구부와 남쪽 12지신 광장 다리 어귀만 열어 둔다 (v3.4.1 · v3.4.3)
-      if (qh >= HILL.qP - 0.02 && qh <= HILL.qP + 0.055) {
+      // 돌난간(산꼭대기 가장자리) — 서쪽 해탈문 개구부와 남쪽 12지신 광장 다리 어귀만 열어 둔다 (v3.4.1 · v3.4.3 · v3.4.4)
+      const qr3 = hillRailQ(x, z);
+      if (qr3 >= 0.968 && qr3 <= 1.13) {
         const gateOpen = z >= GATE3.z - GATE3.halfW && z <= GATE3.z + GATE3.halfW && x < HILL.cx;
-        const bridge3Open = z > 0 && Math.abs(x - BRIDGE3.x) <= BRIDGE3.half + 0.05;
+        const bridge3Open = z > HILL.cz && Math.abs(x - BRIDGE3.x) <= BRIDGE3.half + 0.05;
         if (!gateOpen && !bridge3Open) return false;
       }
       // 이벤트 스팟 · 석등 장애물
@@ -2825,19 +2848,28 @@ export function createWorld(THREE, renderer) {
 
   /* ══════════ 산언덕 터(제3대웅전·큰 범종각·전망대·이벤트 스팟) — 풀밭 산등성이 · 절벽 · 기암 ══════════ */
   {
-    const N = 108, rings = [0, 0.16, 0.30, HILL.qP, 0.50, 0.58, 0.66, 0.74, 0.82, 0.89, 0.95, 1.0];
-    const pos = [HILL.cx, HILL.H, HILL.cz], uv = [HILL.cx / 3.65, HILL.cz / 3.65], idx = [];
-    for (let k = 1; k < rings.length; k++) {
-      const q = rings[k];
+    // v3.4.4: 평지 타원(꼭대기 마당) 안쪽 링 + 꼭대기 경계에서 산기슭 타원까지 같은 방향으로 이어지는 링
+    const N = 108, TOP_R = [0.34, 0.67, 1.0], OUT_N = 10;
+    const ringPs = [];
+    TOP_R.forEach((s) => {
       for (let i = 0; i < N; i++) {
         const th = (i / N) * Math.PI * 2;
-        const x = HILL.cx + Math.cos(th) * HILL.Rx * q;
-        const z = HILL.cz + Math.sin(th) * HILL.Rz * q;
-        pos.push(x, hillHeightAt(x, z), z); uv.push(x / 3.65, z / 3.65);
+        ringPs.push([HILL.cx + Math.cos(th) * HILL.topRx * s, HILL.cz + Math.sin(th) * HILL.topRz * s]);
+      }
+    });
+    for (let k = 1; k <= OUT_N; k++) {
+      const v = k / OUT_N;
+      for (let i = 0; i < N; i++) {
+        const th = (i / N) * Math.PI * 2;
+        const s = 1 + (hillSFoot(th) - 1) * v;
+        ringPs.push([HILL.cx + Math.cos(th) * HILL.topRx * s, HILL.cz + Math.sin(th) * HILL.topRz * s]);
       }
     }
+    const pos = [HILL.cx, HILL.H, HILL.cz], uv = [HILL.cx / 3.65, HILL.cz / 3.65], idx = [];
+    for (const [rx, rz] of ringPs) { pos.push(rx, hillHeightAt(rx, rz), rz); uv.push(rx / 3.65, rz / 3.65); }
     for (let i = 0; i < N; i++) idx.push(0, 1 + ((i + 1) % N), 1 + i);
-    for (let k = 1; k < rings.length - 1; k++) {
+    const nRings = TOP_R.length + OUT_N;
+    for (let k = 1; k < nRings; k++) {
       const base = 1 + (k - 1) * N, next = base + N;
       for (let i = 0; i < N; i++) {
         const a = base + i, b = base + ((i + 1) % N), c = next + i, d = next + ((i + 1) % N);
@@ -2890,8 +2922,8 @@ export function createWorld(THREE, renderer) {
       const rr = 1.012 + ((i * 7) % 5) * 0.016;
       rocks3.push([HILL.cx + Math.cos(th) * HILL.Rx * rr, 0.12 * s, HILL.cz + Math.sin(th) * HILL.Rz * rr, s * 1.45, s * 0.92, s * 1.2, i * 0.7]);
     }
-    // 산비탈·꼭대기 가장자리 바위
-    [[74.5, -7.5], [79.5, 8.2], [95.5, -10.4], [99.5, 9.6], [84.0, -9.6], [101.0, -6.0]].forEach(([rx, rz], i) => {
+    // 산비탈·꼭대기 가장자리 바위 (v3.4.4: 넓어진 꼭대기 마당 바깥 사면으로 정리)
+    [[74.5, -7.5], [79.5, 8.2], [95.5, -12.6], [99.5, 12.3], [84.0, -11.0], [105.0, -8.0]].forEach(([rx, rz], i) => {
       const s = 0.85 + (i % 3) * 0.28;
       rocks3.push([rx, hillHeightAt(rx, rz) + s * 0.22, rz, s * 1.3, s * 0.85, s * 1.1, i * 1.1]);
     });
@@ -2912,12 +2944,12 @@ export function createWorld(THREE, renderer) {
     if (inst3.instanceColor) inst3.instanceColor.needsUpdate = true;
     root.add(inst3);
 
-    // 산꼭대기 광장 돌바닥 (타원)
+    // 산꼭대기 광장 돌바닥 (타원) — v3.4.4 넓어진 마당에 맞게 확장
     const texPave = texStone.clone(); texPave.needsUpdate = true;
-    texPave.wrapS = texPave.wrapT = THREE.RepeatWrapping; texPave.repeat.set(9, 6);
+    texPave.wrapS = texPave.wrapT = THREE.RepeatWrapping; texPave.repeat.set(10.4, 8.2);
     const pave = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshStandardMaterial({ map: texPave, roughness: 0.95, color: 0xece3cd }));
     pave.rotation.x = -Math.PI / 2;
-    pave.scale.set(11.6, 8.2, 1);
+    pave.scale.set(13.1, 11.1, 1);
     pave.position.set(HILL.cx, HILL.H + 0.015, HILL.cz);
     pave.receiveShadow = true; root.add(pave);
 
@@ -2943,25 +2975,27 @@ export function createWorld(THREE, renderer) {
       const hillPath = new THREE.Mesh(pg, pathMat3); hillPath.receiveShadow = true; root.add(hillPath);
     }
 
-    // 산꼭대기 돌난간 — 서쪽 해탈문 개구부와 남쪽 12지신 광장 다리 어귀만 열어 둔다 (v3.4.1 · v3.4.3)
+    // 산꼭대기 돌난간 — 서쪽 해탈문 개구부와 남쪽 12지신 광장 다리 어귀만 열어 둔다 (v3.4.1 · v3.4.3 · v3.4.4)
     {
       const a = HILL.topRx - 0.14, b = HILL.topRz - 0.16;
       const zHi = GATE3.z + GATE3.railGapHalf, zLo = GATE3.z - GATE3.railGapHalf;
       const zNorm = (v) => Math.max(-0.999, Math.min(0.999, v / b));
-      const thStart = Math.PI - Math.asin(zNorm(zHi));                          // 남쪽 끝 (z = 4.35)
-      const thEnd = Math.PI - Math.asin(zNorm(zLo)) - Math.PI * 2;             // 북쪽 끝 (z = -1.35)
-      const span = thStart - thEnd, NSEG = 150;
+      const thStart = Math.PI - Math.asin(zNorm(zHi - HILL.cz));                // 서쪽 남단 (z = 4.35)
+      const thEnd = Math.PI - Math.asin(zNorm(zLo - HILL.cz)) - Math.PI * 2;   // 서쪽 북단 (z = -1.35)
+      const span = thStart - thEnd, NSEG = 170;
+      // v3.4.4: 남쪽 12지신 광장 다리 어귀 — 다리 마루 폭(outerHalf)에 맞춰 |x − 91| ≤ gapX 구간 난간을 연다
+      const gapX = BRIDGE3.outerHalf + 0.1;
+      const xToTh = (x) => Math.acos(Math.max(-1, Math.min(1, (x - HILL.cx) / a)));
+      const thR = xToTh(BRIDGE3.x + gapX), thL = xToTh(BRIDGE3.x - gapX);      // thR < thL (남쪽 반원)
       const pts = [];
       for (let i = 0; i <= NSEG; i++) {
         const th = thStart - (i / NSEG) * span;
         pts.push([HILL.cx + Math.cos(th) * a, HILL.cz + Math.sin(th) * b]);
       }
       const posts = [], caps = [], topRail = [], midRail = [];
-      // v3.4.3: 남쪽 12지신 광장 다리 어귀 — |x − 91| ≤ 1.7 (th = π/2 ± 0.135 rad) 구간 난간을 연다
-      const gapHalf = 0.135;
       for (let i = 0; i < NSEG; i++) {
         const thMid = thStart - ((i + 0.5) / NSEG) * span;
-        if (Math.abs(thMid - Math.PI / 2) < gapHalf) continue;
+        if (thMid > thR && thMid < thL) continue;
         const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
         const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), ang = Math.atan2(-dz, dx);
         const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
@@ -2973,8 +3007,7 @@ export function createWorld(THREE, renderer) {
         }
       }
       // 다리 어귀 양쪽 끝 기둥 — 난간 개구부를 단정하게 마무리한다
-      [-1, 1].forEach((sx) => {
-        const thG = Math.PI / 2 + sx * gapHalf;
+      [thR, thL].forEach((thG) => {
         const gx = HILL.cx + Math.cos(thG) * a, gz = HILL.cz + Math.sin(thG) * b;
         posts.push({ p: [gx, HILL.H + 0.56, gz], s: [0.34, 1.16, 0.34] });
         caps.push({ p: [gx, HILL.H + 1.19, gz], s: [0.44, 0.12, 0.44] });
@@ -3321,19 +3354,19 @@ export function createWorld(THREE, renderer) {
     const woodRedD = new THREE.MeshStandardMaterial({ color: 0x7a2418, roughness: 0.68, emissive: 0x200906, emissiveIntensity: 0.2 });
     const stoneB = new THREE.MeshStandardMaterial({ map: texRock, color: 0xcfc6b2, roughness: 0.95 });
 
-    // 1) 양끝 돌 교각 + 바다에서 솟은 돌기둥 3개
+    // 1) 양끝 돌 교각 + 바다에서 솟은 돌기둥 3개 (v3.4.4: 넓힌 마루 폭에 맞춤)
     [[BR.z0 - 0.45, HILL.H - 0.02], [BR.z1 + 0.4, ZODIAC.y - 0.02]].forEach(([cz2, top]) => {
-      const ab = new THREE.Mesh(new THREE.BoxGeometry(3.5, 3.4, 1.5), stoneB);
+      const ab = new THREE.Mesh(new THREE.BoxGeometry(4.3, 3.4, 1.5), stoneB);
       ab.position.set(BR.x, top - 1.7, cz2); ab.castShadow = true; ab.receiveShadow = true; bridge3.add(ab);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.14, 1.7), M.stoneDark);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.14, 1.7), M.stoneDark);
       cap.position.set(BR.x, top + 0.07, cz2); bridge3.add(cap);
     });
-    [12.8, 17.0, 21.2].forEach((pz) => {
+    [BR.z0 + L * 0.3, BR.z0 + L * 0.5, BR.z1 - L * 0.3].forEach((pz) => {
       const topY = archY(pz) - 0.36;
       const botY = SEA_Y - 3.4;
       const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.95, topY - botY, 12), stoneB);
       pier.position.set(BR.x, (topY + botY) / 2, pz); pier.castShadow = true; bridge3.add(pier);
-      const pierCap = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.28, 1.5), M.stoneDark);
+      const pierCap = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.28, 1.5), M.stoneDark);
       pierCap.position.set(BR.x, archY(pz) - 0.34, pz); pierCap.rotation.x = -Math.atan(slopeAt(pz)); bridge3.add(pierCap);
     });
 
@@ -3356,9 +3389,9 @@ export function createWorld(THREE, renderer) {
       return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 34, radius, 7, false);
     };
     [-1, 1].forEach((sd) => {
-      const str = new THREE.Mesh(arcPts(sd * 1.12, -0.16, 0.13), woodRedD); str.castShadow = true; bridge3.add(str);
-      const hand = new THREE.Mesh(arcPts(sd * 1.32, 1.08, 0.075), woodRedB); hand.castShadow = true; bridge3.add(hand);
-      const midR = new THREE.Mesh(arcPts(sd * 1.32, 0.56, 0.05), woodRedD); bridge3.add(midR);
+      const str = new THREE.Mesh(arcPts(sd * (BR.outerHalf - 0.43), -0.16, 0.13), woodRedD); str.castShadow = true; bridge3.add(str);
+      const hand = new THREE.Mesh(arcPts(sd * (BR.outerHalf - 0.18), 1.08, 0.075), woodRedB); hand.castShadow = true; bridge3.add(hand);
+      const midR = new THREE.Mesh(arcPts(sd * (BR.outerHalf - 0.18), 0.56, 0.05), woodRedD); bridge3.add(midR);
     });
 
     // 4) 난간 기둥 · 금빛 꼭지 · 단청 판 (Instanced)
@@ -3367,7 +3400,7 @@ export function createWorld(THREE, renderer) {
     [-1, 1].forEach((sd) => {
       for (let i = 0; i < NPost; i++) {
         const z = BR.z0 + 0.12 + (i / (NPost - 1)) * (L - 0.24);
-        const x = BR.x + sd * 1.32;
+        const x = BR.x + sd * (BR.outerHalf - 0.18);
         const y = archY(z);
         posts.push({ p: [x, y + 0.52, z], s: [0.15, 1.05, 0.15] });
         caps.push({ p: [x, y + 1.16, z], s: 0.13 });
@@ -3430,8 +3463,8 @@ export function createWorld(THREE, renderer) {
       for (let i = 0; i < NSEG; i++) {
         const thMid = ((i + 0.5) / NSEG) * Math.PI * 2;
         const mx = Z.cx + Math.cos(thMid) * a, mz = Z.cz + Math.sin(thMid) * b;
-        // 북쪽 다리 어귀( |x−91| < 1.75 & z < cz )는 개구부
-        if (mz < Z.cz && Math.abs(mx - BRIDGE3.x) < 1.75) continue;
+        // 북쪽 다리 어귀( |x−91| < outerHalf+0.25 & z < cz )는 개구부 (v3.4.4: 넓힌 다리 폭에 맞춤)
+        if (mz < Z.cz && Math.abs(mx - BRIDGE3.x) < BRIDGE3.outerHalf + 0.25) continue;
         // 남쪽 반원은 황토·기와 담장이 광장 경계를 지킨다 (v3.4.3 — 그 구간 돌난간은 두지 않는다)
         if (thMid >= Z.thEnd - 0.12 && thMid <= Z.thStart + 0.12) continue;
         const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
@@ -3446,8 +3479,8 @@ export function createWorld(THREE, renderer) {
       }
       // 다리 어귀 양끝 기둥
       [-1, 1].forEach((sx) => {
-        posts.push({ p: [BRIDGE3.x + sx * 1.72, Y + 0.58, Z.cz - (Z.rz - 0.18)], s: [0.34, 1.2, 0.34] });
-        caps.push({ p: [BRIDGE3.x + sx * 1.72, Y + 1.24, Z.cz - (Z.rz - 0.18)], s: [0.44, 0.12, 0.44] });
+        posts.push({ p: [BRIDGE3.x + sx * (BRIDGE3.outerHalf + 0.2), Y + 0.58, Z.cz - (Z.rz - 0.18)], s: [0.34, 1.2, 0.34] });
+        caps.push({ p: [BRIDGE3.x + sx * (BRIDGE3.outerHalf + 0.2), Y + 1.24, Z.cz - (Z.rz - 0.18)], s: [0.44, 0.12, 0.44] });
       });
       makeInst(UNIT_BOX, M.stonePlain, posts, zodiacPlaza);
       makeInst(UNIT_BOX, M.stoneDark, caps, zodiacPlaza);
@@ -3794,8 +3827,8 @@ export function createWorld(THREE, renderer) {
     });
     // 입상 광장 석등 4기 + 제2대웅전 앞 2기
     [[31.8, 8.2, 1.0], [49.6, 10.8, 1.0], [47.3, 14.4, 1.0], [40.5, 14.3, 1.0], [32.2, 0.6, 1.05], [46.4, 0.6, 1.05]].forEach(([x, z, s]) => L.push([x, 0, z, s]));
-    // 산언덕 꼭대기 석등 (돌난간 안쪽) — 해탈문 안쪽 양옆 · 전망대 · 제3대웅전 계단 앞 · 범종각 앞 (v3.4.1: 해탈문 안쪽으로 정리)
-    [[80.75, -1.35, 1.05], [80.75, 4.35, 1.05], [88.2, -4.8, 0.95], [88.2, 2.6, 0.95], [82.9, -2.9, 0.95], [82.6, -6.2, 0.95], [82.2, 3.9, 0.9]].forEach(([x, z, s]) => L.push([x, HILL.H, z, s]));
+    // 산언덕 꼭대기 석등 (돌난간 안쪽) — 해탈문 안쪽 북쪽 · 소원 돌탑 북쪽 · 전망대 · 제3대웅전 계단 북쪽 · 남쪽 난간가 2기 (v3.4.4: 통로 밖으로 정리)
+    [[80.75, -1.35, 1.05], [84.25, -1.25, 0.95], [82.6, -6.2, 0.95], [88.2, -4.8, 0.95], [83.9, 10.35, 0.95], [98.5, 11.45, 0.95]].forEach(([x, z, s]) => L.push([x, HILL.H, z, s]));
     // 12지신 광장 석등 4기 (v3.4.3 — 다리 어귀 양옆 · 광장 북서·북동)
     ZODIAC.lanterns.forEach(([x, z]) => L.push([x, ZODIAC.y, z, 1.05]));
     makeInst(new THREE.BoxGeometry(0.66, 0.22, 0.66), M.stonePlain, L.map(([x, y, z, s]) => ({ p: [x, y + 0.11 * s, z], s })), root);
@@ -5276,10 +5309,10 @@ export function createWorld(THREE, renderer) {
     makeSignpost(24.0, 3.7, 0.2, ['← 제1대웅전', '제2대웅전 ↑', '부처님 입상 →']);
     // v3.4.0 — 이벤트 스팟 · 산언덕 안내 표지판 (v3.4.1: 해탈문 시야와 동선을 가리지 않게 안쪽으로 정리)
     makeSignpost(49.3, 3.2, 0.35, ['행운의 소원 연못 →', '제3대웅전 다리 ↑']);
-    makeSignpost(81.0, -3.6, -1.15, ['해돋이 전망대 ←', '소원 돌탑 ↑'], HILL.H);
-    makeSignpost(81.15, 2.3, -1.35, ['제3대웅전 ↑', '큰 범종각 →'], HILL.H);
-    // v3.4.3 — 12지신 광장 다리 어귀 안내 표지판 (난간 옆)
-    makeSignpost(88.55, 8.55, 0.3, ['🐲 12지신 광장 ↓', '용궁 십이지신 수호신'], HILL.H);
+    makeSignpost(80.7, -6.5, 1.35, ['해돋이 전망대 →', '소원 돌탑 ↑'], HILL.H);
+    makeSignpost(80.0, 7.6, 2.36, ['제3대웅전 ↑', '큰 범종각 →'], HILL.H);
+    // v3.4.4 — 12지신 광장 다리 어귀 안내 표지판 (다리 어귀 서쪽, 남쪽 통로에서 다리로 들어서는 자리)
+    makeSignpost(87.95, 11.45, -2.5, ['🐲 12지신 광장 ↓', '용궁 십이지신 수호신'], HILL.H);
   }
 
   /* ══════════ 섬의 꽃밭 · 연꽃 (인스턴스) ══════════ */
@@ -5427,8 +5460,8 @@ export function createWorld(THREE, renderer) {
     ...[2.34, 2.78, 3.62, 0.32, 0.92, -0.62, -1.12, -1.72].map((th) => [ISLAND.cx + Math.cos(th) * (islandR(th) - 0.55), ISLAND.cz + Math.sin(th) * (islandR(th) - 0.55)]),
     // 산언덕 비탈 · 꼭대기 돌난간 밖 해송 (y = 산언덕 지형 높이 — 아래에서 붙인다)
   ];
-  // 산언덕 해송 — 지형 높이를 따로 계산해 붙인다 (v3.4.3: 남쪽 (90, 12.6) 해송은 새 다리 자리를 비켜 (83.8, 13.4) 로 옮김)
-  [[74.0, -8.2], [76.8, -11.2], [88.0, -10.6], [96.0, -11.0], [104.6, -2.0], [104.2, 6.0], [94.0, 10.8], [82.0, 10.6], [70.5, 7.6], [68.0, -4.0], [72.5, 12.2], [83.8, 13.4]]
+  // 산언덕 해송 — 지형 높이를 따로 계산해 붙인다 (v3.4.3: 남쪽 (90, 12.6) 해송은 새 다리 자리를 비켜 (83.8, 13.4) 로 옮김 · v3.4.4: 넓어진 꼭대기 마당 바깥 사면으로 정리)
+  [[74.0, -8.2], [76.8, -11.2], [88.0, -12.8], [96.0, -12.8], [108.0, -2.0], [107.0, 7.5], [94.0, 14.2], [82.0, 10.6], [70.5, 7.6], [68.0, -4.0], [72.5, 12.2], [83.8, 13.4]]
     .forEach(([x, z]) => pinePositions.push([x, z, hillHeightAt(x, z)]));
   // v3.4.3 — 12지신 광장 담장 너머 소나무 숲 (해동용궁사 12지신상 뒤태 분위기)
   [14, 38, 62, 86, 110, 134, 158, 176].forEach((deg, i) => {
@@ -5476,8 +5509,8 @@ export function createWorld(THREE, renderer) {
     [-9.0, -29.8, 0.9], [9.2, -29.6, 0.9],
     [ISLAND.cx + Math.cos(2.05) * (islandR(2.05) - 0.75), ISLAND.cz + Math.sin(2.05) * (islandR(2.05) - 0.75), 0.8],
     [ISLAND.cx + Math.cos(1.05) * (islandR(1.05) - 0.85), ISLAND.cz + Math.sin(1.05) * (islandR(1.05) - 0.85), 0.8],   // v3.4.0: 소원 연못 앞을 가리지 않도록 남쪽으로 옮김
-    // 산언덕 비탈 활엽수 (v3.4.0 · y = 지형 높이)
-    [77.8, 9.6, 0.85, hillHeightAt(77.8, 9.6)], [100.5, 9.0, 0.8, hillHeightAt(100.5, 9.0)]
+    // 산언덕 비탈 활엽수 (v3.4.0 · y = 지형 높이 · v3.4.4: 넓어진 마당 바깥으로)
+    [77.8, 9.6, 0.85, hillHeightAt(77.8, 9.6)], [102.8, 11.8, 0.8, hillHeightAt(102.8, 11.8)]
   ];
   {
     const n = roundTrees.length;
