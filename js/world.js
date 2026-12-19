@@ -5707,7 +5707,7 @@ export function createWorld(THREE, renderer) {
       flame.position.y = 0.12; grp.add(flame);
       const sprMat = new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthWrite: false });
       const spr = new THREE.Sprite(sprMat);
-      spr.scale.set(2.5, 0.62, 1); spr.position.y = 0.95; grp.add(spr);
+      spr.scale.set(2.2, 0.55, 1); spr.position.y = 0.95; grp.add(spr);
       grp.visible = false;
       grp.userData = { t: 99, dur: 9.5, x: 0, z: 0, y0: 0, sway: 0, mats: [matL, matR], flameMat: flame.material, sprMat, tex: null, active: false };
       root.add(grp);
@@ -5775,10 +5775,11 @@ export function createWorld(THREE, renderer) {
     const ud = grp.userData;
     const px = opts.x != null ? opts.x : MAP.pond.x;
     const pz = opts.z != null ? opts.z : MAP.pond.z;
+    // v3.9.0: 여러 소원등이 한자리에서 라벨이 겹치지 않도록 연못 위에 넓게 흩어 띄우고 높이도 조금씩 다르게
     const off = ((skyNext * 37) % 11) / 11 - 0.5;
-    ud.x = px + off * 1.7;
-    ud.z = pz + (((skyNext * 53) % 9) / 9 - 0.5) * 1.1;
-    ud.y0 = 0.22;
+    ud.x = px + off * 2.6;
+    ud.z = pz + (((skyNext * 53) % 9) / 9 - 0.5) * 1.9;
+    ud.y0 = 0.22 + ((skyNext * 29) % 6) * 0.45;
     ud.sway = 0.35 + ((skyNext * 17) % 7) / 10;
     ud.t = 0;
     ud.active = true;
