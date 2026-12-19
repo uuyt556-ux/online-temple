@@ -5,14 +5,14 @@
    좌석(방석 슬롯) · 아바타 · 상태를 분리해 두었다.
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.8.2';
+import { createDevotee } from './avatar.js?v=3.9.0';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 /* 걷는 도반의 순찰 경로 (마당 · 법당 중앙 통로) */
 const WALK_PATHS = [
-  { y: 0, points: [[-6.6, 9.4], [6.6, 9.4], [6.6, 1.4], [-6.6, 1.4]] },          // 마당 한 바퀴
+  { y: 0, points: [[-6.2, 3.4], [6.2, 3.4], [6.0, 8.0], [-3.6, 8.0]] },          // 마당 한 바퀴 (v3.9.0: 야외 공양단 자리를 비켜 돈다)
   { y: 0, points: [[-4.2, 11.6], [-1.0, 8.0], [3.6, 10.6], [7.0, 6.2]] },          // 마당 사선
   { y: 0.9, points: [[0, -6.5], [-0.9, -10.0], [0.6, -14.2], [0, -9.0]] },          // 법당 중앙 통로
   { y: 0, points: [[0, 16.4], [0, 6.0], [1.6, 3.0], [-1.4, 8.4]] },                 // 산책로 → 마당
@@ -195,6 +195,24 @@ export function createDevotees(THREE, world, opts = {}) {
       name: '공양품점 안내 도반', gender: dev.gender, obj: dev, kind: 'walk', state: 'greet', t: 0,
       path: { y: 0, points: [[ax, az]] }, wp: 0, group: dev.group,
       speed: 0.6, pause: 2.6, phase: rand(0, Math.PI * 2), walkAmt: 0, rot: arot
+    };
+    dev.group.position.set(ax, 0, az);
+    dev.group.rotation.y = arot;
+    list.push(person);
+    root.add(dev.group);
+  }
+
+  /* ── v3.9.0: 공양간 도반 — 사찰 공양간 툇마루 앞에서 차를 대접한다 ── */
+  {
+    const Rs = world && world.rest ? world.rest : null;
+    const ax = Rs && Rs.attendee ? Rs.attendee.x : 6.65;
+    const az = Rs && Rs.attendee ? Rs.attendee.z : 20.35;
+    const arot = Rs && Rs.attendee && typeof Rs.attendee.rot === 'number' ? Rs.attendee.rot : 2.5;
+    const dev = createDevotee(THREE, { gender: list.length % 2 === 0 ? 'male' : 'female' });
+    const person = {
+      name: '공양간 도반', gender: dev.gender, obj: dev, kind: 'walk', state: 'greet', t: 0,
+      path: { y: 0, points: [[ax, az]] }, wp: 0, group: dev.group,
+      speed: 0.6, pause: 2.8, phase: rand(0, Math.PI * 2), walkAmt: 0, rot: arot
     };
     dev.group.position.set(ax, 0, az);
     dev.group.rotation.y = arot;

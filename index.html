@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.8.2">
-<link rel="stylesheet" href="./styles-live.css?v=3.8.2">
+<link rel="stylesheet" href="./styles.css?v=3.9.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.9.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -207,6 +207,8 @@
         <button type="button" class="travel-item" data-tp="tower" role="menuitem"><span>🪨</span>소원 돌탑</button>
         <button type="button" class="travel-item" data-tp="zodiac" role="menuitem"><span>🐲</span>12지신 광장</button>
         <button type="button" class="travel-item" data-tp="healpark" role="menuitem"><span>🌿</span>치유의 공원</button>
+        <button type="button" class="travel-item" data-tp="altar" role="menuitem"><span>🪔</span>야외 공양단</button>
+        <button type="button" class="travel-item" data-tp="rest" role="menuitem"><span>🍵</span>사찰 공양간</button>
       </div>
     </div>
 
@@ -593,6 +595,49 @@
     </div>
   </div>
 
+  <!-- ───────── v3.9.0 야외 공양단 · 사찰 공양간 · 광장 공동 발원 시트 ───────── -->
+  <div id="altarModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="altarModal"></div>
+    <div class="sheet sheet--altar" role="dialog" aria-modal="true" aria-labelledby="altarTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">야외 공양단 · 향 · 꽃 · 차</p>
+          <h2 id="altarTitle">🌿 야외 공양단</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="altarModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="altarBody"></div>
+    </div>
+  </div>
+
+  <div id="restModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="restModal"></div>
+    <div class="sheet sheet--rest" role="dialog" aria-modal="true" aria-labelledby="restTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">사찰 공양간 · 다실 · 쉼터</p>
+          <h2 id="restTitle">🍵 사찰 공양간</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="restModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="restBody"></div>
+    </div>
+  </div>
+
+  <div id="vowModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="vowModal"></div>
+    <div class="sheet sheet--vow" role="dialog" aria-modal="true" aria-labelledby="vowTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">광장 공동 발원 · 연꽃 발원석</p>
+          <h2 id="vowTitle">🪷 광장 공동 발원</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="vowModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="vowBody"></div>
+    </div>
+  </div>
+
   <!-- ───────── 결제 확인 모달 ───────── -->
   <div id="payModal" class="modal modal--center" hidden>
     <div class="modal-backdrop" data-close="payModal"></div>
@@ -746,6 +791,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.8.2"></script>
+<script type="module" src="./js/game.js?v=3.9.0"></script>
 </body>
 </html>

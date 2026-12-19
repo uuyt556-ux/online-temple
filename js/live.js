@@ -7,8 +7,8 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.8.2';
-import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.8.2';
+import { createDevotee } from './avatar.js?v=3.9.0';
+import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.9.0';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';
@@ -101,6 +101,9 @@ export function createLive(ctx) {
   let ownCids = new Set();
   let lastWsTry = 0;
   let serverActiveMs = 0;        // 서버가 알려 준 활성 판정 시간(welcome.activeMs)
+  const eventsLog = [];          // v3.9.0: 최근 공동 이벤트 (합동 타종 · 소원등 · 공동 발원)
+  const eventSeen = new Set();
+  const EVENT_LOG_MAX = 48;
   const _vec = new THREE.Vector3();
   let urlNick = null;            // ?nick= 로 이 화면만 바꾼 접속 이름
   let urlGender = null;
@@ -376,6 +379,7 @@ export function createLive(ctx) {
         if (els.log && !els.log.children.length && js.chat) {
           (js.chat || []).slice(-12).forEach((m) => addLog({ nick: m.nick, text: m.text, ts: m.ts, mine: false }));
         }
+        (js.events || []).forEach((e) => handleEvent(e, true));
       }
     } catch (e) { /* 폴링 실패는 조용히 넘어감 */ }
   }
@@ -409,7 +413,12 @@ export function createLive(ctx) {
         addLog({ nick: c.nick, text: c.text, ts: c.ts, mine: !!(me && c.author === me.id), silent: true });
       });
       if (els.chat) els.chat.hidden = false;
+      (m.events || []).forEach((e) => handleEvent(e, true));
       updateRosterCount();
+      return;
+    }
+    if (m.t === 'ev' && m.e) {
+      handleEvent(m.e);
       return;
     }
     if (m.t === 'join') {
@@ -491,6 +500,46 @@ export function createLive(ctx) {
         addLog({ nick: `${dev.name} 도반`, text: line, ts: now(), devotee: true });
       }, 1100 + Math.random() * 700);
     }
+    return true;
+  }
+
+  /* ───────── v3.9.0 공동 이벤트 ───────── */
+  /* replay=true(입장 직후 welcome · 폴링 /state)로 받은 이벤트 중 5초보다 오래된 것은
+     참여자 목록(eventsLog)에만 남기고 효과·토스트·공동 공덕은 재생하지 않는다. */
+  function handleEvent(e, replay) {
+    if (!e || !e.id || eventSeen.has(e.id)) return;
+    eventSeen.add(e.id);
+    if (eventSeen.size > 200) {
+      const arr = Array.from(eventSeen).slice(-120);
+      eventSeen.clear(); arr.forEach((id) => eventSeen.add(id));
+    }
+    const rec = { id: e.id, kind: e.kind, from: e.from || null, nick: e.nick || '참배객', text: e.text || '', x: Number(e.x) || 0, z: Number(e.z) || 0, ts: Number(e.ts) || now(), count: Number(e.count) || 1 };
+    eventsLog.push(rec);
+    while (eventsLog.length > EVENT_LOG_MAX) eventsLog.shift();
+    const stale = replay && (now() - rec.ts > 5000);
+    if (stale) return;
+    try { if (ctx.onEvent) ctx.onEvent(rec, me); } catch (err) { /* 무시 */ }
+  }
+
+  /** 최근(기본 20초) 같은 종류의 공동 이벤트 — 모달의 참여자 목록에 쓴다 */
+  function recentEvents(kind, windowMs = 20000) {
+    const t = now();
+    return eventsLog.filter((e) => (!kind || e.kind === kind) && t - e.ts <= windowMs);
+  }
+
+  /** 공동 이벤트 보내기 — WebSocket 우선, 막혀 있으면 HTTP /ev 폴백 */
+  function emitEvent(kind, payload = {}) {
+    const body = {
+      kind,
+      text: String(payload.text == null ? '' : payload.text).slice(0, 40),
+      x: rpt(payload.x != null ? payload.x : player.x, 10),
+      z: rpt(payload.z != null ? payload.z : player.z, 10)
+    };
+    if (wsSend({ t: 'ev', ...body })) return true;
+    const send = { id: me && me.id, nick: prof().nick, ...body };
+    fetch(`${LIVE_API}/ev?room=${LIVE_ROOM}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(send)
+    }).then((r) => r.json()).then((js) => { if (js && js.e) handleEvent(js.e); }).catch(() => {});
     return true;
   }
 
@@ -764,6 +813,7 @@ export function createLive(ctx) {
         deco: (p.dev && p.dev.figure) ? p.dev.figure.decoNames.slice() : []
       })),
       bubbles: bubbles.map((b) => ({ kind: b.kind, key: b.key, text: b.text })),
+      events: eventsLog.slice(-12).map((e) => ({ kind: e.kind, nick: e.nick, text: e.text, count: e.count, from: e.from })),
       meet: meetEl && !meetEl.hidden ? meetEl.textContent : null,
       panelOpen, unread, log: els.log ? els.log.children.length : 0
     };
@@ -771,7 +821,7 @@ export function createLive(ctx) {
 
   return {
     start, resume, stop, update, debug, refreshAvatar,
-    sendChat, setPanel,
+    sendChat, setPanel, emitEvent, recentEvents,
     openChat: () => setPanel(true),
     send: (text) => sendChat(text),
     greetDevotee: () => {

@@ -39,7 +39,12 @@ export function defaultState() {
     avatar: { robe: 'basic', sash: 'basic', hat: 'none', item: 'none', owned: [] },
     chant: { track: 'banya', volume: 0.55 },
     zodiac: { day: '', done: {}, fortuneDay: '' },
-    heal: { day: '', worship: false, worshipAt: 0, wordDay: '', wordIdx: -1, lotus: 0 }
+    heal: { day: '', worship: false, worshipAt: 0, wordDay: '', wordIdx: -1, lotus: 0 },
+    // v3.9.0 — 야외 공양단 · 사찰 공양간 · 광장 공동 발원 · 공동 이벤트 기록
+    altar: { day: '', incense: 0, flower: 0, tea: 0, incenseDay: '', flowerDay: '', teaDay: '' },
+    rest: { day: '', tea: 0, bowl: 0, rest: 0, teaDay: '', bowlDay: '', restDay: '' },
+    vow: { day: '', count: 0 },
+    joint: { day: '', bell: 0, wish: 0, vow: 0, wishDay: '', wishLotus: 0 }
   };
 }
 
@@ -59,6 +64,10 @@ function loadState() {
     merged.zodiac = Object.assign(base.zodiac, saved.zodiac || {});
     if (!merged.zodiac.done || typeof merged.zodiac.done !== 'object') merged.zodiac.done = {};
     merged.heal = Object.assign(base.heal, saved.heal || {});
+    merged.altar = Object.assign(base.altar, saved.altar || {});
+    merged.rest = Object.assign(base.rest, saved.rest || {});
+    merged.vow = Object.assign(base.vow, saved.vow || {});
+    merged.joint = Object.assign(base.joint, saved.joint || {});
     if (!merged.profile.nickname) merged.profile.nickname = base.profile.nickname;
     if (merged.profile.gender !== 'female') merged.profile.gender = 'male';
     if (!Array.isArray(merged.lanterns)) merged.lanterns = [];

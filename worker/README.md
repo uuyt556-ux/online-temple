@@ -15,13 +15,14 @@ Cloudflare Workers + Durable Object(SQLite 저장소) 로 돌아가며 **무료 
 | `/state?room=` | GET | 폴링 폴백. 최근 30초 내 활성 참배객 + 최근 30개 대화 |
 | `/chat?room=` | POST | 폴링 폴백용 채팅 `{nick, gender, x, z, text}` |
 | `/pos?room=` | POST | 폴링 폴백용 위치 `{id, nick, gender, x, z, rot, action, avatar}` — 폴링 접속자도 방에 남는다(v3.7.0) |
+| `/ev?room=` | POST | **v3.9.0** 폴링 폴백용 공동 이벤트 `{id, nick, kind:'bell'|'wish'|'vow', text, x, z}` — 방에 방송하고 최근 20초 참여자 수 `count`를 돌려준다 |
 | `/api/auth/*` | POST/GET | 회원가입 · 로그인 · me · 로그아웃 · 회원 탈퇴 · `POST /api/auth/avatar` 아바타 저장 (v3.7.0) |
 | `/health` | GET | 상태 확인 |
 
 ### WebSocket 메시지
 
-클라이언트 → 서버: `{t:'pos', x, z, rot, action, avatar}`, `{t:'hb'}`, `{t:'chat', text, cid}`, `{t:'rename', nick}`
-서버 → 클라이언트: `welcome`, `join`, `pos`, `hb`, `chat`, `rename`, `leave`, `err`(`rate`/`empty`) — 참배객 `u` 에는 `avatar`(법복·가사·모자·소품)가 함께 온다
+클라이언트 → 서버: `{t:'pos', x, z, rot, action, avatar}`, `{t:'hb'}`, `{t:'chat', text, cid}`, `{t:'rename', nick}`, **`{t:'ev', kind:'bell'|'wish'|'vow', text, x, z}` (v3.9.0)**
+서버 → 클라이언트: `welcome`(최근 공동 이벤트 `events` 포함), `join`, `pos`, `hb`, `chat`, `rename`, `leave`, `err`(`rate`/`empty`), **`ev` (v3.9.0)** — `e = {id, kind, from, nick, text, x, z, ts, count}` 이며 `count`는 같은 종류의 이벤트가 최근 20초 안에 모인 서로 다른 참여자 수다(2명 이상이면 클라이언트가 공동 공덕 보너스를 준다). 참배객 `u` 에는 `avatar`(법복·가사·모자·소품)가 함께 온다
 
 ### 서버가 강제하는 규칙
 
@@ -31,6 +32,7 @@ Cloudflare Workers + Durable Object(SQLite 저장소) 로 돌아가며 **무료 
 - 월드 좌표 범위 **±150** (v3.7.0 · 예전 ±60 은 12지신 광장(91,36)·치유의 공원(−83)을 잘라내 지인 캐릭터가 사라졌다)
 - 아바타 값은 서버 화이트리스트로 검사한다(`basic, navy, pink, mugwort, ochre, white` 등)
 - 대화 히스토리 **최근 30개** (Durable Object 저장소에 보관)
+- 공동 이벤트(v3.9.0) — `bell`(합동 타종) · `wish`(소원등 함께 띄우기) · `vow`(광장 공동 발원) · 최근 **20초** 안에 같은 종류로 모인 서로 다른 참여자 수를 `count`로 방송 · 최근 30개까지 보관 · 같은 소켓 연속 이벤트 최소 간격 250ms · 욕설 마스킹 · 발원 문구 40자 제한
 - CORS 허용: `https://woncheollab.com`, `https://www.woncheollab.com`, `http://localhost:*`, `http://127.0.0.1:*` (그 외 Origin 은 403, WebSocket 도 동일)
 
 ## 배포 · 수정

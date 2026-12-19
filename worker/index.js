@@ -12,6 +12,14 @@ const HISTORY_MAX = 30;       // 최근 30개 히스토리
 const ACTIVE_MS = 30000;      // v3.7.0: 30초 안에 신호가 있는 참배객만 표시(15초 → 30초)
 const BOUND = 150;            // v3.7.0: 월드 좌표 범위(±150) — 12지신 광장(91,36)·치유의 공원(−83)까지 포함(예전 ±60 은퇴)
 
+/* ── v3.9.0 공동 이벤트 (합동 타종 · 소원등 함께 띄우기 · 광장 공동 발원) ──
+   방에 붙은 참배객이 보낸 이벤트를 모두에게 방송하고, 최근 20초 안에 같은 종류로
+   모인 참여자 수(count)를 함께 알려 준다 — 2명 이상이면 클라이언트가 공동 공덕 보너스를 준다. */
+const EVENT_KINDS = ['bell', 'wish', 'vow'];
+const EVENT_WINDOW_MS = 20000;  // 공동 참여 인정 시간
+const EVENT_MAX = 30;           // 최근 이벤트 보관 수
+const EVENT_MIN_MS = 250;       // 같은 소켓의 연속 이벤트 최소 간격
+
 /* ── v3.7.0 아바타 꾸미기 (js/deco.js 와 같은 목록) ── */
 const AVATAR_DEFAULT = { robe: 'basic', sash: 'basic', hat: 'none', item: 'none' };
 const AVATAR_IDS = {
@@ -147,6 +155,7 @@ export class Room {
     this.state = state;
     this.env = env;
     this.history = [];
+    this.events = [];             // v3.9.0: 최근 공동 이벤트(합동 타종 · 소원등 · 공동 발원)
     this.httpPeers = new Map();   // v3.7.0: WebSocket 없이 /pos 폴링으로 접속한 참배객
     // v3.5.3 — Durable Object SQLite: 회원(users) · 세션(sessions) 테이블
     this.sql = (this.state.storage && this.state.storage.sql) ? this.state.storage.sql : null;
@@ -222,6 +231,36 @@ export class Room {
       if (exceptId && a && a.id === exceptId) continue;
       try { ws.send(msg); } catch (e) { /* 닫힌 소켓 무시 */ }
     }
+  }
+
+  /* ── v3.9.0 공동 이벤트 — 최근 이벤트 정리 · 참여자 수 계산 · 방송 ── */
+  recentEvents(now) {
+    this.events = this.events.filter((e) => now - e.ts < EVENT_WINDOW_MS);
+    return this.events;
+  }
+  pushEvent(raw, fromId) {
+    const kind = EVENT_KINDS.indexOf(raw && raw.kind) >= 0 ? raw.kind : null;
+    if (!kind) return null;
+    const now = Date.now();
+    this.recentEvents(now);
+    const by = String(fromId || ('h' + Math.random().toString(36).slice(2, 9))).slice(0, 24);
+    const e = {
+      id: 'e' + now.toString(36) + Math.random().toString(36).slice(2, 6),
+      kind,
+      from: by,
+      nick: cleanNick(raw.nick),
+      text: kind === 'vow' ? cleanText(raw.text, 40) : '',
+      x: num(raw.x, -BOUND, BOUND),
+      z: num(raw.z, -BOUND, BOUND),
+      ts: now,
+      count: 1
+    };
+    this.events.push(e);
+    if (this.events.length > EVENT_MAX) this.events = this.events.slice(-EVENT_MAX);
+    const people = new Set(this.events.filter((x) => x.kind === kind).map((x) => x.from || x.nick));
+    e.count = people.size;
+    this.broadcast({ t: 'ev', e });
+    return e;
   }
 
   async addChat(entry) {
@@ -397,6 +436,7 @@ export class Room {
         you: { id: info.id, nick: info.nick, gender: info.gender, avatar: info.avatar },
         users: this.peerList(now).filter((p) => p.id !== info.id),
         chat: this.history,
+        events: this.recentEvents(now),
         activeMs: ACTIVE_MS
       };
       try { server.send(JSON.stringify(welcome)); } catch (e) { /* 무시 */ }
@@ -412,7 +452,29 @@ export class Room {
     /* ── 상태 폴링 (WebSocket 폴백) ── */
     if (url.pathname === '/state') {
       const now = Date.now();
-      return json({ ok: true, now, activeMs: ACTIVE_MS, users: this.peerList(now), chat: this.history }, 200, origin);
+      return json({ ok: true, now, activeMs: ACTIVE_MS, users: this.peerList(now), chat: this.history, events: this.recentEvents(now) }, 200, origin);
+    }
+
+    /* ── v3.9.0 공동 이벤트 HTTP 폴백 (WebSocket 이 막힌 환경) ── */
+    if (url.pathname === '/ev' && request.method === 'POST') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      if (!body) return json({ ok: false, error: 'bad json' }, 400, origin);
+      const now = Date.now();
+      const id = body.id ? String(body.id).slice(0, 24) : null;
+      let nick = body.nick ? cleanNick(body.nick) : '참배객';
+      let x = body.x, z = body.z;
+      for (const ws of this.sockets()) {
+        const a = this.infoOf(ws);
+        if (!a || !id || a.id !== id) continue;
+        nick = a.nick; x = a.x; z = a.z;
+        break;
+      }
+      const hp = id && this.httpPeers.get(id);
+      if (hp) { nick = hp.nick; x = hp.x; z = hp.z; }
+      const e = this.pushEvent({ kind: body.kind, text: body.text, x: x, z: z, nick }, id);
+      if (!e) return json({ ok: false, error: 'bad kind' }, 400, origin);
+      return json({ ok: true, e, events: this.events }, 200, origin);
     }
 
     /* ── HTTP 채팅 (WebSocket 폴백) ── */
@@ -558,6 +620,16 @@ export class Room {
       info.nick = cleanNick(m.nick);
       this.save(ws, info);
       this.broadcast({ t: 'rename', id: info.id, nick: info.nick, gender: info.gender, avatar: info.avatar || null });
+      return;
+    }
+
+    /* ── v3.9.0 공동 이벤트: {t:'ev', kind:'bell'|'wish'|'vow', text} ── */
+    if (m.t === 'ev') {
+      if (now - (info.lastEv || 0) < EVENT_MIN_MS) return;
+      info.lastEv = now;
+      info.last = now;
+      this.save(ws, info);
+      this.pushEvent({ kind: m.kind, text: m.text, x: m.x != null ? m.x : info.x, z: m.z != null ? m.z : info.z, nick: info.nick }, info.id);
     }
   }
 
@@ -601,13 +673,13 @@ export default {
       return json({
         ok: true,
         service: 'online-temple-chat',
-        version: '1.2.0',
+        version: '1.3.0',
         room: roomRaw,
         now: Date.now()
       }, 200, origin);
     }
 
-    if (url.pathname !== '/ws' && url.pathname !== '/state' && url.pathname !== '/chat' && url.pathname !== '/pos') {
+    if (url.pathname !== '/ws' && url.pathname !== '/state' && url.pathname !== '/chat' && url.pathname !== '/pos' && url.pathname !== '/ev') {
       return json({ ok: false, error: 'not found' }, 404, origin);
     }
 

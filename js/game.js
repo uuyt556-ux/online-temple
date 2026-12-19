@@ -9,30 +9,32 @@ import {
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
   ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
-} from './data.js?v=3.8.2';
+} from './data.js?v=3.9.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.8.2';
-import { Sfx } from './audio.js?v=3.8.2';
-import { createMonk } from './avatar.js?v=3.8.2';
+} from './store.js?v=3.9.0';
+import { Sfx } from './audio.js?v=3.9.0';
+import { createMonk } from './avatar.js?v=3.9.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.8.2';
-import { createDevotees } from './devotees.js?v=3.8.2';
+} from './deco.js?v=3.9.0';
+import { createDevotees } from './devotees.js?v=3.9.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
-  CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP
-} from './world.js?v=3.8.2';
-import { createLive } from './live.js?v=3.8.2';
+  CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
+  ALTAR, REST, REST_AREA, VOW_SPOT
+} from './world.js?v=3.9.0';
+import { T as tr, fmt as tfmt } from './strings.js?v=3.9.0';
+import { createLive } from './live.js?v=3.9.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.8.2';
+} from './mala.js?v=3.9.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.8.2';
+} from './auth.js?v=3.9.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -179,6 +181,41 @@ const __temple = {
     return { coins: state.coins || 0, tower: world.eventSpots.towerCount, coinFxT: world.eventSpots.coinState.t, photoDay: state.photoDay || '', petDay: state.petDay || '' };
   },
   setCam: (yaw, pitch, dist) => { if (yaw != null) cam.yaw = yaw; if (pitch != null) cam.pitch = pitch; if (dist != null) cam.dist = dist; },
+  /* v3.9.0 — 야외 공양단 · 사찰 공양간 · 광장 공동 발원 · 공동 이벤트 (검증 · 디버그용) */
+  altar: {
+    open: () => openAltarModal(),
+    offer: (kind) => offerAltar(kind),
+    state: () => {
+      const a = altarToday();
+      return {
+        day: a.day, incense: todayCount(a, 'incense'), flower: todayCount(a, 'flower'), tea: todayCount(a, 'tea'),
+        world: world && world.altar ? { ...world.altar.state } : null
+      };
+    },
+    info: { x: ALTAR.x, z: ALTAR.z, sign: ALTAR.sign, promptR: ALTAR.promptR }
+  },
+  rest: {
+    open: () => openRestModal(),
+    act: (kind) => restAction(kind),
+    state: () => {
+      const r = restToday();
+      return { day: r.day, tea: todayCount(r, 'tea'), bowl: todayCount(r, 'bowl'), rest: todayCount(r, 'rest') };
+    },
+    info: { x: REST.x, z: REST.z, door: REST.door, sign: REST.sign, area: REST_AREA, attendee: REST.attendee, promptR: REST.promptR }
+  },
+  vow: {
+    open: () => openVowModal(),
+    submit: (text) => submitVow(text),
+    state: () => ({ day: vowToday().day, count: vowToday().count || 0, participants: jointNames('vow') })
+  },
+  joint: {
+    stats: () => ({ ...jointStats, today: { ...jointToday() }, awardAt: { ...jointLastAward }, bonus: { ...JOINT_BONUS } }),
+    emit: (kind, payload) => (live && live.emitEvent ? live.emitEvent(kind, payload || {}) : false),
+    events: (kind) => (live && live.recentEvents ? live.recentEvents(kind || null, 60000) : []),
+    wishLotusCount: () => (jointToday().wishDay === jointToday().day ? (jointToday().wish || 0) : 0)
+  },
+  wishLantern: () => wishLanternByUser(),
+  openVow: () => openVowModal(),
   frame: 0
 };
 window.__temple = __temple;
@@ -191,7 +228,8 @@ function startLive() {
     isModalOpen, toast, groundHeightAt,
     devotees: () => devotees,
     getAvatar: () => state.avatar,
-    getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : 'hapjang') : null)
+    getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : 'hapjang') : null),
+    onEvent: (e, me) => onLiveEvent(e, me)
   });
   live.start();
   __temple.live = live;
@@ -244,7 +282,7 @@ function closeModal(id) {
   if (el) el.hidden = true;
 }
 function isModalOpen() {
-  return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
+  return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal', 'altarModal', 'restModal', 'vowModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -266,11 +304,14 @@ const TRAVEL_SPOTS = {
   statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' },
   pond: { x: 50.0, z: 7.6, yaw: 0.0, pitch: 0.34, dist: 7.0, rot: Math.PI, name: '행운의 소원 연못' },
   hill3: { x: 86.2, z: -1.0, yaw: -Math.PI / 2, pitch: 0.14, dist: 11.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
-  bell3: { x: 81.35, z: 4.7, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
+  bell3: { x: 82.3, z: 4.7, yaw: -Math.PI / 2, pitch: 0.08, dist: 6.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
   lookout: { x: 80.0, z: -4.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
   tower: { x: 84.77, z: -1.36, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
   zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' },
-  healpark: { x: -47.6, z: 1.6, yaw: Math.PI / 2, pitch: 0.16, dist: 9.5, rot: -Math.PI / 2, name: '치유의 공원' }
+  healpark: { x: -47.6, z: 1.6, yaw: Math.PI / 2, pitch: 0.16, dist: 9.5, rot: -Math.PI / 2, name: '치유의 공원' },
+  // v3.9.0 — 야외 공양단 · 사찰 공양간
+  altar: { x: -3.3, z: 9.6, yaw: Math.PI / 2 - 0.2, pitch: 0.14, dist: 7.6, rot: -Math.PI / 2, name: '야외 공양단' },
+  rest: { x: 4.35, z: 18.9, yaw: -Math.PI / 2 + 0.2, pitch: 0.12, dist: 8.4, rot: Math.PI / 2, name: '사찰 공양간' }
 };
 let travelBusy = false;
 
@@ -646,7 +687,9 @@ function ringBigBellByUser() {
   vibrate([30, 40, 30, 50, 70]);
   addMerit(30); save(); updateHud();
   showFloater('🔔 큰 범종 +30 공덕', { dy: 2.8 });
-  toast('산언덕 큰 범종이 깊이 울립니다 — 한 소리에 백팔 번뇌가 가신다 합니다 🙏', 3000);
+  // v3.9.0 — 합동 타종: 실시간 방에 알리고, 20초 안에 2명 이상이 함께 치면 공동 공덕 보너스
+  if (live && live.emitEvent) live.emitEvent('bell', { x: BELL3.x, z: BELL3.z });
+  toast(tr().joint.bellOwnToast, 3000);
 }
 
 /* ───────────── 이벤트 스팟 ① 행운의 소원 연못 — 동전 던지기 ───────────── */
@@ -940,6 +983,322 @@ function openParkGuide() {
     <p class="pay-note">사천왕은 동방 지국천왕 · 남방 증장천왕 · 서방 광목천왕 · 북방 다문천왕입니다</p>`;
   openModal('parkModal');
   Sfx.uiClick();
+}
+
+/* ───────────── v3.9.0 야외 공양단 · 사찰 공양간 · 광장 공동 발원 · 공동 이벤트 ───────────── */
+const ALTAR_ITEMS = ['incense', 'flower', 'tea'];
+const REST_ITEMS = ['tea', 'bowl', 'rest'];
+const ALTAR_MERIT = 10, ALTAR_DAILY_BONUS = 15;
+const REST_MERIT = { tea: 10, bowl: 15, rest: 10 }, REST_DAILY_BONUS = 15;
+const VOW_MERIT = 20, VOW_DAILY_BONUS = 10;
+const WISH_LANTERN_MERIT = 15;
+const JOINT_BONUS = { bell: 25, wish: 20, vow: 25 };
+const JOINT_COOLDOWN_MS = 15000;
+const JOINT_WINDOW_MS = 20000;
+const jointLastAward = { bell: 0, wish: 0, vow: 0 };
+const jointStats = { bell: 0, wish: 0, vow: 0 };   // 이번 실행에서 확인한 공동 이벤트 수 (검증용)
+let lastOfferAt = 0;                              // 공양단·공양간·발원 연타 방지 (프레임 속도와 무관한 시각 기준 300ms)
+
+function altarToday() {
+  const today = dayKey();
+  if (!state.altar || typeof state.altar !== 'object') state.altar = { day: today, incense: 0, flower: 0, tea: 0, incenseDay: '', flowerDay: '', teaDay: '' };
+  if (state.altar.day !== today) { state.altar.day = today; save(); }
+  return state.altar;
+}
+function restToday() {
+  const today = dayKey();
+  if (!state.rest || typeof state.rest !== 'object') state.rest = { day: today, tea: 0, bowl: 0, rest: 0, teaDay: '', bowlDay: '', restDay: '' };
+  if (state.rest.day !== today) { state.rest.day = today; save(); }
+  return state.rest;
+}
+function vowToday() {
+  const today = dayKey();
+  if (!state.vow || typeof state.vow !== 'object') state.vow = { day: today, count: 0 };
+  if (state.vow.day !== today) { state.vow.day = today; state.vow.count = 0; save(); }
+  return state.vow;
+}
+function jointToday() {
+  const today = dayKey();
+  if (!state.joint || typeof state.joint !== 'object') state.joint = { day: today, bell: 0, wish: 0, vow: 0, wishDay: '', wishLotus: 0 };
+  if (state.joint.day !== today) { state.joint.day = today; save(); }
+  return state.joint;
+}
+function todayCount(obj, key) { return obj[key + 'Day'] === obj.day ? (obj[key] || 0) : 0; }
+
+/* 오늘 올린 공양단 3D 상태 복원 */
+function restoreAltar3D() {
+  if (!world || !world.altar) return;
+  const a = altarToday();
+  ALTAR_ITEMS.forEach((k) => world.altar.setOffering(k, todayCount(a, k)));
+}
+
+/* ── 야외 공양단 ── */
+function openAltarModal() {
+  if (isModalOpen()) return;
+  hideWishPop();
+  paintAltarModal();
+  openModal('altarModal');
+  Sfx.uiClick();
+}
+function paintAltarModal() {
+  const body = $('#altarBody');
+  if (!body) return;
+  const a = altarToday();
+  const Tx = tr().altar;
+  const cards = ALTAR_ITEMS.map((k) => {
+    const it = Tx.items[k];
+    const n = todayCount(a, k);
+    const first = n === 0;
+    const bonus = ALTAR_MERIT + (first ? ALTAR_DAILY_BONUS : 0);
+    return `
+      <article class="altar-item" data-altar-item="${k}">
+        <span class="altar-ico" aria-hidden="true">${it.ico}</span>
+        <div class="altar-item-body">
+          <b>${esc(it.label)}</b>
+          <small>${esc(it.desc)}</small>
+          <em class="altar-count">오늘 ${n}번</em>
+        </div>
+        <button type="button" class="btn btn-gold btn-sm altar-offer" data-altar-offer="${k}">${esc(tfmt(first ? Tx.offerBtnFirst : Tx.offerBtn, { n: bonus }))}</button>
+      </article>`;
+  }).join('');
+  body.innerHTML = `
+    <p class="altar-lead">${esc(Tx.lead)}</p>
+    <div class="altar-today"><small>${esc(Tx.todayTitle)}</small><b>${esc(tfmt(Tx.todayLine, { incense: todayCount(a, 'incense'), flower: todayCount(a, 'flower'), tea: todayCount(a, 'tea') }))}</b></div>
+    <div class="altar-list">${cards}</div>
+    <p class="pay-note">${esc(Tx.note)}</p>
+    <button type="button" class="btn btn-ghost btn-block" data-close="altarModal">${esc(tr().common.close)}</button>`;
+  body.querySelectorAll('[data-altar-offer]').forEach((b) => b.addEventListener('click', () => offerAltar(b.dataset.altarOffer)));
+}
+function offerAltar(kind) {
+  if (ALTAR_ITEMS.indexOf(kind) < 0) return null;
+  const nowMs = Date.now();
+  if (nowMs - lastOfferAt < 300) return null;
+  lastOfferAt = nowMs;
+  Sfx.unlock();
+  const a = altarToday();
+  const first = todayCount(a, kind) === 0;
+  if (first) a[kind] = 0;
+  a[kind] += 1;
+  a[kind + 'Day'] = a.day;
+  const gain = ALTAR_MERIT + (first ? ALTAR_DAILY_BONUS : 0);
+  addMerit(gain); save(); updateHud();
+  if (world && world.altar) world.altar.setOffering(kind, a[kind]);
+  try {
+    if (kind === 'tea') Sfx.bowl(0.1, 587.33, true);
+    else if (kind === 'flower') Sfx.chime(0.14);
+    else Sfx.woodblock(0.16);
+  } catch (e) { /* 무시 */ }
+  vibrate(14);
+  const it = tr().altar.items[kind];
+  showFloater(`${it.ico} ${it.label} +${gain} 공덕`, { small: true, dy: 1.7 });
+  toast(`${it.ico} ${it.done} (공덕 +${gain})`, 2800);
+  paintAltarModal();
+  return { kind, count: a[kind], gain, first };
+}
+
+/* ── 사찰 공양간(쉼터) ── */
+function openRestModal() {
+  if (isModalOpen()) return;
+  hideWishPop();
+  paintRestModal();
+  openModal('restModal');
+  Sfx.uiClick();
+}
+function paintRestModal() {
+  const body = $('#restBody');
+  if (!body) return;
+  const r = restToday();
+  const Tx = tr().rest;
+  const cards = REST_ITEMS.map((k) => {
+    const it = Tx.items[k];
+    const n = todayCount(r, k);
+    const first = n === 0;
+    const bonus = REST_MERIT[k] + (first ? REST_DAILY_BONUS : 0);
+    return `
+      <article class="altar-item" data-rest-item="${k}">
+        <span class="altar-ico" aria-hidden="true">${it.ico}</span>
+        <div class="altar-item-body">
+          <b>${esc(it.label)}</b>
+          <small>${esc(it.desc)}</small>
+          <em class="altar-count">오늘 ${n}번</em>
+        </div>
+        <button type="button" class="btn btn-gold btn-sm altar-offer" data-rest-act="${k}">${esc(tfmt(first ? Tx.actBtnFirst : Tx.actBtn, { n: bonus }))}</button>
+      </article>`;
+  }).join('');
+  body.innerHTML = `
+    <p class="altar-lead">${esc(Tx.lead)}</p>
+    <div class="altar-today"><small>${esc(Tx.todayTitle)}</small><b>${esc(tfmt(Tx.todayLine, { tea: todayCount(r, 'tea'), bowl: todayCount(r, 'bowl'), rest: todayCount(r, 'rest') }))}</b></div>
+    <div class="altar-list">${cards}</div>
+    <p class="pay-note">${esc(Tx.note)}</p>
+    <button type="button" class="btn btn-ghost btn-block" data-close="restModal">${esc(tr().common.close)}</button>`;
+  body.querySelectorAll('[data-rest-act]').forEach((b) => b.addEventListener('click', () => restAction(b.dataset.restAct)));
+}
+function restAction(kind) {
+  if (REST_ITEMS.indexOf(kind) < 0) return null;
+  const nowMs = Date.now();
+  if (nowMs - lastOfferAt < 300) return null;
+  lastOfferAt = nowMs;
+  Sfx.unlock();
+  const r = restToday();
+  const first = todayCount(r, kind) === 0;
+  if (first) r[kind] = 0;
+  r[kind] += 1;
+  r[kind + 'Day'] = r.day;
+  const gain = (REST_MERIT[kind] || 10) + (first ? REST_DAILY_BONUS : 0);
+  addMerit(gain); save(); updateHud();
+  const Tx = tr().rest;
+  try {
+    if (kind === 'tea') Sfx.bowl(0.1, 587.33, true);
+    else if (kind === 'bowl') Sfx.woodblock(0.18);
+    else Sfx.chime(0.12);
+  } catch (e) { /* 무시 */ }
+  if (monk && !monk.busy) { try { monk.playHapjang(() => {}); } catch (e) { /* 무시 */ } }
+  vibrate(14);
+  if (kind === 'rest') {
+    const peace = pick(Tx.peace);
+    showFloater(`🌿 ${peace} +${gain} 공덕`, { small: true, dy: 1.8 });
+    toast(`🌿 ${peace} (공덕 +${gain})`, 3600);
+  } else {
+    showFloater(`${Tx.items[kind].ico} ${Tx.items[kind].label} +${gain} 공덕`, { small: true, dy: 1.7 });
+    toast(`${Tx.items[kind].ico} ${Tx.items[kind].done} (공덕 +${gain})`, 3200);
+  }
+  paintRestModal();
+  return { kind, count: r[kind], gain, first };
+}
+
+/* ── 광장 공동 발원 ── */
+function openVowModal() {
+  if (isModalOpen()) return;
+  hideWishPop();
+  paintVowModal();
+  openModal('vowModal');
+  Sfx.uiClick();
+}
+function jointNames(kind, windowMs = JOINT_WINDOW_MS) {
+  const evs = live && live.recentEvents ? live.recentEvents(kind, windowMs) : [];
+  const names = [];
+  evs.forEach((e) => { if (e.nick && names.indexOf(e.nick) < 0) names.push(e.nick); });
+  return names;
+}
+function paintVowModal() {
+  const body = $('#vowBody');
+  if (!body) return;
+  const Tx = tr().vow;
+  const v = vowToday();
+  const first = (v.count || 0) === 0;
+  const gain = VOW_MERIT + (first ? VOW_DAILY_BONUS : 0);
+  const names = jointNames('vow');
+  const presets = Tx.presets.map((p) => `<button type="button" class="vow-preset" data-vow-preset="${esc(p)}">${esc(p)}</button>`).join('');
+  const plist = names.length
+    ? `<div class="vow-participants"><small>${esc(Tx.participantsTitle)}</small><div class="vow-chips">${names.map((n) => `<span class="vow-chip">🙏 ${esc(n)}</span>`).join('')}</div><b>${esc(tfmt(Tx.participantsLine, { n: names.length }))}</b></div>`
+    : `<div class="vow-participants vow-participants--empty"><small>${esc(Tx.participantsTitle)}</small><p>${esc(Tx.participantsEmpty)}</p></div>`;
+  body.innerHTML = `
+    <p class="altar-lead">${esc(Tx.lead)}</p>
+    ${plist}
+    <p class="field-label">${esc(Tx.inputLabel)}</p>
+    <div class="vow-presets">${presets}</div>
+    <input id="vowText" class="text-input" type="text" maxlength="40" placeholder="${esc(Tx.inputPlaceholder)}" autocomplete="off" enterkeyhint="done">
+    <button type="button" id="vowSubmit" class="btn btn-gold btn-block">${esc(tfmt(first ? Tx.submitFirst : Tx.submit, { n: gain }))}</button>
+    <p class="pay-note">${esc(Tx.note)}</p>
+    <button type="button" class="btn btn-ghost btn-block" data-close="vowModal">${esc(tr().common.close)}</button>`;
+  body.querySelectorAll('[data-vow-preset]').forEach((b) => b.addEventListener('click', () => {
+    const inp = $('#vowText');
+    if (inp) inp.value = b.dataset.vowPreset;
+    Sfx.uiClick();
+  }));
+  const sub = $('#vowSubmit');
+  if (sub) sub.addEventListener('click', () => {
+    const inp = $('#vowText');
+    submitVow(inp ? inp.value : '');
+  });
+}
+function submitVow(rawText) {
+  const nowMs = Date.now();
+  if (nowMs - lastOfferAt < 400) return null;
+  const text = String(rawText == null ? '' : rawText).replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!text) { toast('발원 문구를 한 줄 적어 주세요'); const inp = $('#vowText'); if (inp) inp.focus(); return null; }
+  lastOfferAt = nowMs;
+  Sfx.unlock(); Sfx.chime(0.14); Sfx.bowl(0.08, 523.25, true);
+  vibrate([12, 24, 12]);
+  const v = vowToday();
+  const first = (v.count || 0) === 0;
+  v.count = (v.count || 0) + 1;
+  const gain = VOW_MERIT + (first ? VOW_DAILY_BONUS : 0);
+  addMerit(gain); save(); updateHud();
+  const nick = (state.profile.nickname || '참배객').slice(0, 10);
+  if (world && world.fx) world.fx.vowBurst(nick, text);
+  if (live && live.emitEvent) live.emitEvent('vow', { text, x: VOW_SPOT.x, z: VOW_SPOT.z });
+  showFloater(`🪷 발원 올리기 +${gain} 공덕`, { small: true, dy: 1.8 });
+  toast(`🪷 “${esc(text)}” — 발원이 광장에 울려 퍼집니다 (공덕 +${gain})`, 3200);
+  paintVowModal();
+  return { text, gain, first };
+}
+
+/* ── 소원등 함께 띄우기 (앞마당 연못) ── */
+function wishLanternByUser() {
+  const nowMs = Date.now();
+  if (nowMs - lastOfferAt < 500) return null;
+  lastOfferAt = nowMs;
+  Sfx.unlock(); Sfx.chime(0.15);
+  vibrate([12, 24, 12]);
+  const nick = (state.profile.nickname || '참배객').slice(0, 10);
+  if (world && world.fx) world.fx.wishLantern(nick, { x: MAP.pond.x, z: MAP.pond.z });
+  const jt = jointToday();
+  jt.wish = (jt.wishDay === jt.day ? (jt.wish || 0) : 0) + 1;
+  jt.wishDay = jt.day;
+  addMerit(WISH_LANTERN_MERIT); save(); updateHud();
+  if (live && live.emitEvent) live.emitEvent('wish', { x: MAP.pond.x, z: MAP.pond.z });
+  showFloater(`🏮 소원등 +${WISH_LANTERN_MERIT} 공덕`, { small: true, dy: 1.7 });
+  toast(`${tr().joint.wishOwn} (공덕 +${WISH_LANTERN_MERIT})`, 3000);
+  return true;
+}
+
+/* ── 실시간 공동 이벤트 수신 (live.js onEvent) ── */
+function onLiveEvent(e, me) {
+  if (!e || !e.kind) return;
+  const mine = !!(me && e.from && e.from === me.id);
+  const Tx = tr().joint;
+  if (!mine) {
+    if (e.kind === 'bell') {
+      if (world) {
+        world.ringBigBell();
+        world.fx.bellWave(BELL3.x, BELL3.z, { scale: 1.15 });
+      }
+      try { Sfx.bigBell(0.2); } catch (err) { /* 무시 */ }
+      toast(tfmt(Tx.bellToast, { nick: e.nick }), 2600);
+    } else if (e.kind === 'wish') {
+      if (world) world.fx.wishLantern(e.nick, { x: MAP.pond.x, z: MAP.pond.z });
+      try { Sfx.chime(0.1); } catch (err) { /* 무시 */ }
+      toast(tfmt(Tx.wishToast, { nick: e.nick }), 2200);
+    } else if (e.kind === 'vow') {
+      if (world) world.fx.vowBurst(e.nick, e.text);
+      toast(tfmt(Tx.vowToast, { nick: e.nick }), 2400);
+    }
+  }
+  if ((e.count || 1) >= 2) maybeJointBonus(e.kind, e.count || 2);
+  if (!$('#vowModal') || !$('#vowModal').hidden) paintVowModal();
+}
+function maybeJointBonus(kind, count) {
+  const now = Date.now();
+  if (now - (jointLastAward[kind] || 0) < JOINT_COOLDOWN_MS) return false;
+  jointLastAward[kind] = now;
+  jointStats[kind] = (jointStats[kind] || 0) + 1;
+  const gain = JOINT_BONUS[kind] || 20;
+  addMerit(gain);
+  const jt = jointToday();
+  jt[kind] = (jt[kind] || 0) + 1;
+  save(); updateHud();
+  if (world) {
+    if (kind === 'bell') world.fx.bellWave(BELL3.x, BELL3.z, { scale: 1.6, rings: 4, dur: 2.4 });
+    else if (kind === 'wish') world.fx.wishLantern('함께', { x: MAP.pond.x, z: MAP.pond.z, scale: 1.2 });
+    else if (kind === 'vow') world.fx.vowBurst('함께', '공동 발원 — 마음이 모였습니다');
+  }
+  try { Sfx.chime(0.16); } catch (e) { /* 무시 */ }
+  const Tx = tr().joint;
+  const key = kind === 'bell' ? 'bellJoint' : kind === 'wish' ? 'wishJoint' : 'vowJoint';
+  toast(tfmt(Tx[key], { n: count, m: gain }), 3400);
+  showFloater(`✨ 공동 공덕 +${gain}`, { dy: 2.2 });
+  return true;
 }
 
 /* ───────────── 연등 작성 시트 ───────────── */
@@ -2373,6 +2732,8 @@ async function boot() {
   });
   // 소원 돌탑 복원 (v3.4.0)
   if (world && world.eventSpots && state.stoneTower) world.eventSpots.setStoneTower(state.stoneTower);
+  // v3.9.0 야외 공양단 오늘 올린 공양 복원
+  restoreAltar3D();
 
   setIntro(84, '캐릭터와 도반을 법당에 모시는 중');
   await nextFrame();
@@ -2607,7 +2968,25 @@ function updatePrompt() {
     const nearPray = hNow === 0 && world && world.cushions ? world.cushions.list.find((c) => c.kind === 'pray' && Math.hypot(c.x - player.x, c.z - player.z) < 1.35) : null;
     const nearZodiac = hNow === 0 ? nearestZodiacStatue(2.7) : null;
     const nearShop = hNow === 0 && world && world.shop ? Math.hypot(player.x - world.shop.door.x, player.z - world.shop.door.z) < world.shop.promptR : false;
-    if (nearShop) {
+    // v3.9.0 — 야외 공양단 · 사찰 공양간 · 광장 공동 발원 · 연못 소원등
+    const nearRest = hNow === 0 && Math.hypot(player.x - REST.door.x, player.z - REST.door.z) < REST.promptR;
+    const nearAltar = hNow === 0 && Math.hypot(player.x - ALTAR.x, player.z - ALTAR.z) < ALTAR.promptR;
+    const nearVow = hNow === 0 && Math.hypot(player.x - VOW_SPOT.x, player.z - VOW_SPOT.z) < VOW_SPOT.promptR;
+    const pondD = ((player.x - MAP.pond.x) / (MAP.pond.rx + 1.15)) ** 2 + ((player.z - MAP.pond.z) / (MAP.pond.rz + 1.15)) ** 2;
+    const nearPondWish = hNow === 0 && player.z < MAP.court.maxZ && pondD <= 1;
+    if (nearRest) {
+      text = tr().rest.prompt;
+      promptAction = openRestModal;
+    } else if (nearAltar) {
+      text = tr().altar.prompt;
+      promptAction = openAltarModal;
+    } else if (nearVow) {
+      text = tr().vow.prompt;
+      promptAction = openVowModal;
+    } else if (nearPondWish) {
+      text = '🏮 소원등 띄우기 · 연못 위로 소원을 띄워요 (공덕 +15)';
+      promptAction = wishLanternByUser;
+    } else if (nearShop) {
       text = '\u{1F3EE} 공양품점 · 소원 연등 · 수능 촛불 · 불전 올리기';
       promptAction = openShopModal;
     } else if (dnOut) {
@@ -2807,12 +3186,16 @@ function onTap(clientX, clientY) {
   else if (ud.kind === 'parkguide') openParkGuide();
   else if (ud.kind === 'shop') openShopModal();
   else if (ud.kind === 'bigbuddha') { Sfx.wake(); Sfx.chime(0.14); toast('\u{1F64F} 연꽃 연못 위 대불님이 굽어보십니다 — 참배석에서 치유 기도를 올려 보세요', 2800); }
+  // v3.9.0 — 야외 공양단 · 사찰 공양간 · 광장 공동 발원
+  else if (ud.kind === 'altar') openAltarModal();
+  else if (ud.kind === 'rest') openRestModal();
+  else if (ud.kind === 'vow') openVowModal();
 }
 
 function bindKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      const order = ['wishPop', 'deleteModal', 'payModal', 'shopModal', 'decoModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
+      const order = ['wishPop', 'deleteModal', 'payModal', 'shopModal', 'decoModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal', 'altarModal', 'restModal', 'vowModal'];
       let closed = false;
       for (const id of order) {
         const el = document.getElementById(id);
