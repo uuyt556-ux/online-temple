@@ -9,30 +9,30 @@ import {
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
   ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
-} from './data.js?v=3.7.0';
+} from './data.js?v=3.8.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.7.0';
-import { Sfx } from './audio.js?v=3.7.0';
-import { createMonk } from './avatar.js?v=3.7.0';
+} from './store.js?v=3.8.0';
+import { Sfx } from './audio.js?v=3.8.0';
+import { createMonk } from './avatar.js?v=3.8.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.7.0';
-import { createDevotees } from './devotees.js?v=3.7.0';
+} from './deco.js?v=3.8.0';
+import { createDevotees } from './devotees.js?v=3.8.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
-  CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4
-} from './world.js?v=3.7.0';
-import { createLive } from './live.js?v=3.7.0';
+  CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP
+} from './world.js?v=3.8.0';
+import { createLive } from './live.js?v=3.8.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.7.0';
+} from './mala.js?v=3.8.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.7.0';
+} from './auth.js?v=3.8.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -115,6 +115,12 @@ const __temple = {
   counts: () => (world ? world.counts() : null),
   teleport: (x, z) => { if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
   travelTo: (key) => travelTo(key),
+  goViewOffering: (hall, kind, id) => goViewOffering(hall, kind, id),
+  openShop: () => openShopModal(),
+  get shop() {
+    const el = document.getElementById('shopModal');
+    return { hall: shopHall, lanternHall: lanternHall, candleHall: candleHall, open: !!(el && !el.hidden) };
+  },
   get promptState() {
     const el = document.querySelector('#prompt');
     return { hidden: el ? el.hidden : null, text: el ? el.textContent : '', ...promptAuto, now: Math.round(performance.now()) };
@@ -238,7 +244,7 @@ function closeModal(id) {
   if (el) el.hidden = true;
 }
 function isModalOpen() {
-  return ['settingsModal', 'decoModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
+  return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -254,6 +260,7 @@ function resetInput() {
 /* ───────────── 빠른 이동 (제1대웅전 ↔ 다리 ↔ 제2대웅전 ↔ 부처님 입상 ↔ 이벤트 스팟 ↔ 산언덕) ───────────── */
 const TRAVEL_SPOTS = {
   hall1: { x: 0, z: 4.2, yaw: 0.28, pitch: 0.3, dist: 10.4, rot: Math.PI, name: '제1대웅전 앞마당' },
+  shop: { x: 5.9, z: 11.6, yaw: -Math.PI / 2 + 0.16, pitch: 0.16, dist: 9.5, rot: Math.PI / 2, name: '공양품점' },
   bridge: { x: 18.9, z: 1.5, yaw: 0, pitch: 0.24, dist: 11.0, rot: Math.PI / 2, name: '전통 아치 다리' },
   hall2: { x: 39, z: 2.0, yaw: 0, pitch: 0.22, dist: 11.6, rot: Math.PI, name: '제2대웅전 삼존불' },
   statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' },
@@ -287,6 +294,56 @@ function travelTo(key) {
       if (fade) fade.classList.remove('is-on');
       travelBusy = false;
       toast(`${s.name}으로 이동했습니다`, 1600);
+    }, 130);
+  }, 190);
+  try { Sfx.uiClick(); } catch (e) { /* 무시 */ }
+  vibrate(10);
+  return true;
+}
+
+/* ───────────── v3.8.0 — 구매한 연등·촛불을 올린 법당에서 바로 보기 ─────────────
+   제1·제2대웅전은 법당 안 중앙 통로에서, 제3대웅전은 마당(제3대웅전 구역 이동 자리)에서
+   천장 연등과 불단 촛불, 부처님을 바라본다. 내 공양 위치를 향해 시점을 돌려 준다. */
+const HALL_VIEW = {
+  1: { x: 0, z: -6.5, yaw: 0, pitch: -0.3, dist: 8.6, rot: Math.PI },
+  2: { x: 39, z: -3.4, yaw: 0, pitch: -0.3, dist: 8.6, rot: Math.PI },
+  3: { x: 89.0, z: -1.0, yaw: -Math.PI / 2, pitch: 0.05, dist: 6.6, rot: Math.PI / 2 }
+};
+let viewBusy = false;
+
+function goViewOffering(hall, kind, id) {
+  const h = hall === 2 ? 2 : (hall === 3 ? 3 : 1);
+  const s = HALL_VIEW[h];
+  if (!s || !introDone || viewBusy) return false;
+  if (monk && monk.busy) stopBow();
+  viewBusy = true;
+  const spot = { ...s };
+  // 내 연등·촛불이 놓인 자리 쪽으로 시점을 맞춘다 (내 공양이 화면 가운데 보이도록)
+  if (world) {
+    const rec = kind === 'lantern' ? world.lanterns.get(id) : world.candles.get(id);
+    const px = rec ? (typeof rec.baseX === 'number' ? rec.baseX : rec.group.position.x) : null;
+    const pz = rec ? (rec.baseZ != null && typeof rec.baseZ === 'number' ? rec.baseZ : rec.group.position.z) : null;
+    if (px != null && pz != null) {
+      const yaw = Math.atan2(-(px - spot.x), -(pz - spot.z));
+      // 내 공양이 캐릭터 몸에 가리지 않도록 시점을 8.5° 옆으로 살짝 틀어 잡는다
+      if (Number.isFinite(yaw)) spot.yaw = yaw + 0.15;
+    }
+  }
+  const fade = $('#fade');
+  if (fade) fade.classList.add('is-on');
+  const menu = $('#travelMenu'); if (menu) menu.hidden = true;
+  const tg = $('#btnTravel'); if (tg) tg.setAttribute('aria-expanded', 'false');
+  setTimeout(() => {
+    player.x = spot.x; player.z = spot.z; player.y = groundHeightAt(spot.x, spot.z); player.rot = spot.rot; player.speed = 0;
+    cam.yaw = spot.yaw; cam.pitch = spot.pitch; cam.dist = spot.dist; cam.curDist = spot.dist;
+    cam.target.set(player.x, player.y + 1.45, player.z);
+    if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+    updateCamera(0.016, true);
+    __temple.lastView = { hall: h, kind: kind || null, id: id || null };
+    setTimeout(() => {
+      if (fade) fade.classList.remove('is-on');
+      viewBusy = false;
+      toast(`${hallName(h)}에서 내 ${kind === 'candle' ? '촛불' : '연등'}을 확인합니다`, 2200);
     }, 130);
   }, 190);
   try { Sfx.uiClick(); } catch (e) { /* 무시 */ }
@@ -498,16 +555,29 @@ function doBow() {
 }
 
 /* ───────────── 연등 · 촛불 상세 말풍선 ───────────── */
-function showWishPop({ ico, type, name, wish }) {
+let wishPopGo = null;
+function showWishPop({ ico, type, name, wish, go }) {
   const pop = $('#wishPop');
   if (!pop) return;
   $('#wishPopIco').textContent = ico;
   $('#wishPopType').textContent = type;
   $('#wishPopName').textContent = name;
   $('#wishPopWish').textContent = wish;
+  wishPopGo = go || null;
+  const goBtn = $('#wishPopGo');
+  if (goBtn) {
+    if (wishPopGo) {
+      goBtn.hidden = false;
+      goBtn.textContent = `🏯 ${hallName(wishPopGo.hall)}에서 내 ${wishPopGo.kind === 'candle' ? '촛불' : '연등'} 보기 →`;
+    } else {
+      goBtn.hidden = true;
+      goBtn.textContent = '';
+    }
+  }
   pop.hidden = false;
   clearTimeout(popTimer);
-  popTimer = setTimeout(hideWishPop, 10000);
+  // 구매 완료 안내(대웅전 이동 버튼이 있는 말풍선)는 읽고 누를 시간을 넉넉히 준다
+  popTimer = setTimeout(hideWishPop, go ? 25000 : 10000);
 }
 function hideWishPop() {
   const pop = $('#wishPop');
@@ -521,11 +591,13 @@ function showLanternDetail(id) {
   const item = state.lanterns.find((l) => l.id === id);
   if (item) {
     const t = LANTERN_TYPES[item.color] || LANTERN_TYPES.pink;
+    const h = item.hall === 2 ? 2 : (item.hall === 3 ? 3 : 1);
     showWishPop({
       ico: '🏮',
-      type: `${t.label} · ${fmtDate(item.ts)} 점등 · ${hallName(item.hall)} 천장`,
+      type: `${t.label} · ${fmtDate(item.ts)} 점등 · ${hallName(h)} 천장`,
       name: `${item.name} 님의 소원`,
-      wish: `“${item.wish}”`
+      wish: `“${item.wish}”`,
+      go: { hall: h, kind: 'lantern', id: item.id }
     });
     Sfx.chime(0.07);
   } else if (rec) {
@@ -537,11 +609,13 @@ function showCandleDetail(id) {
   if (!id) return;
   const item = state.candles.find((c) => c.id === id);
   if (item) {
+    const h = item.hall === 2 ? 2 : (item.hall === 3 ? 3 : 1);
     showWishPop({
       ico: '🕯️',
-      type: `수능 · 합격 기원 촛불 · ${fmtDate(item.ts)} 점화 · ${hallSpotName(item.hall)}`,
+      type: `수능 · 합격 기원 촛불 · ${fmtDate(item.ts)} 점화 · ${hallSpotName(h)}`,
       name: `${item.name} 님의 기원`,
-      wish: `“${item.wish}”`
+      wish: `“${item.wish}”`,
+      go: { hall: h, kind: 'candle', id: item.id }
     });
     Sfx.chime(0.07);
   } else if (world && world.candles.get(id)) {
@@ -1006,18 +1080,95 @@ function removeCandle(id) {
   toast('촛불을 끄고 제단을 정리했습니다');
 }
 
-function openLanternModal() {
+/* ───────────── v3.8.0 — 올릴 법당 선택 · 공양품점 ───────────── */
+let shopHall = 1;      // 공양품점에서 고른 '올릴 법당'
+let lanternHall = 1;   // 소원 연등 시트에서 고른 법당
+let candleHall = 1;    // 수능기원 촛불 시트에서 고른 법당
+let shopArmed = true;  // 상점 문 앞에 가면 한 번만 자동으로 상점 시트를 연다
+
+const normHall = (h) => (h === 2 ? 2 : (h === 3 ? 3 : 1));
+const hallSpotLabel = (h) => (h === 3 ? '제3대웅전 불단' : h === 2 ? '제2대웅전 불단' : '제1대웅전 불상 앞 제단');
+
+function paintHallPicker(id, current) {
+  const wrap = document.getElementById(id);
+  if (!wrap) return;
+  wrap.querySelectorAll('.hall-opt').forEach((b) => {
+    const on = Number(b.dataset.hall) === current;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+
+function paintLanternHall() {
+  paintHallPicker('lanternHallPicker', lanternHall);
+  const lbl = $('#lanternPreviewLabel');
+  if (lbl) lbl.textContent = `${hallName(lanternHall)} 천장에 달릴 연등 미리보기`;
+  const note = $('#lanternHallNote');
+  if (note) note.textContent = `${hallName(lanternHall)} 천장`;
+}
+
+function paintCandleHall() {
+  paintHallPicker('candleHallPicker', candleHall);
+  const lbl = $('#candlePreviewLabel');
+  if (lbl) lbl.textContent = `${hallSpotLabel(candleHall)}에 켜질 촛불 미리보기`;
+  const note = $('#candleHallNote');
+  if (note) note.textContent = hallSpotLabel(candleHall);
+}
+
+function paintShopModal() {
+  paintHallPicker('shopHallPicker', shopHall);
+  const note = $('#shopHallNote');
+  if (note) note.textContent = `${hallName(shopHall)} 부처님 앞에 올라갑니다`;
+  const cntL = { 1: 0, 2: 0, 3: 0 }, cntC = { 1: 0, 2: 0, 3: 0 };
+  state.lanterns.forEach((l) => { cntL[normHall(l.hall)] += 1; });
+  state.candles.forEach((c) => { cntC[normHall(c.hall)] += 1; });
+  const sum = $('#shopMyOffer');
+  if (sum) {
+    sum.innerHTML = [1, 2, 3].map((h) => `<div class="shop-hall-count${h === shopHall ? ' is-on' : ''}" data-hall="${h}"><b>${hallName(h)}</b><i>🏮 연등 ${cntL[h]}</i><i>🕯️ 촛불 ${cntC[h]}</i></div>`).join('');
+  }
+  const tot = $('#shopOfferTotal');
+  if (tot) tot.textContent = state.lanterns.length + state.candles.length;
+}
+
+function openShopModal() {
   if (isModalOpen()) return;
   hideWishPop();
+  paintShopModal();
+  openModal('shopModal');
+  Sfx.uiClick();
+}
+
+/* 문 앞에 바짝 다가가면 상점 시트를 한 번 열어 준다 (문턱을 벗어나면 다시 열 준비) */
+function updateShopProximity() {
+  if (!introDone || !world || !world.shop) return;
+  const S = world.shop;
+  const d = Math.hypot(player.x - S.door.x, player.z - S.door.z);
+  if (d > S.openR * 2.0) shopArmed = true;
+  if (isModalOpen() || MENU_OPEN || cine.active || (monk && monk.busy)) return;
+  if (shopArmed && d < S.openR) {
+    shopArmed = false;
+    openShopModal();
+  }
+}
+
+function openLanternModal(hallHint) {
+  if (isModalOpen()) return;
+  hideWishPop();
+  const hh = Number(hallHint);
+  lanternHall = (hh === 1 || hh === 2 || hh === 3) ? hh : normHall(hallAt(player.x, player.z) || shopHall);
   renderTypePicker();
+  paintLanternHall();
   updateLanternPreview();
   renderLanternList();
   openModal('lanternModal');
   Sfx.uiClick();
 }
-function openCandleModal() {
+function openCandleModal(hallHint) {
   if (isModalOpen()) return;
   hideWishPop();
+  const hh = Number(hallHint);
+  candleHall = (hh === 1 || hh === 2 || hh === 3) ? hh : normHall(hallAt(player.x, player.z) || shopHall);
+  paintCandleHall();
   updateCandlePreview();
   renderCandleList();
   openModal('candleModal');
@@ -1043,8 +1194,10 @@ const PLAY_SKUS = {
   temple_donate_50000: { kind: 'donate', name: '불전 50,000원', amount: 50000 },
   temple_donate_100000: { kind: 'donate', name: '불전 100,000원', amount: 100000 },
   temple_donate_500000: { kind: 'donate', name: '불전 500,000원', amount: 500000 },
-  temple_donate_1000000: { kind: 'donate', name: '불전 1,000,000원', amount: 1000000 }
+  temple_donate_1000000: { kind: 'donate', name: '불전 700,000원', amount: 700000 }
 };
+/* v3.8.0 — Google Play 1회성 인앱 상품 한도(KRW 700,000)에 맞춰 최고 금액을 700,000원으로 낮췄다.
+   SKU ID(temple_donate_1000000)는 Play Console에 이미 등록된 ID라 그대로 두고 표시 금액·라벨만 700,000원으로 쓴다. */
 const PLAY_DONATE_SKUS = {};
 Object.keys(PLAY_SKUS).forEach((id) => { if (PLAY_SKUS[id].kind === 'donate') PLAY_DONATE_SKUS[PLAY_SKUS[id].amount] = id; });
 
@@ -1241,7 +1394,7 @@ function openPay(kind) {
     const t = LANTERN_TYPES[currentType];
     $('#payTitle').textContent = '소원 연등 달기';
     $('#payTypeLabel').textContent = t.label;
-    const payHall = hallAt(player.x, player.z) || 1;
+    const payHall = lanternHall || hallAt(player.x, player.z) || 1;
     $('#payTypeSub').textContent = `1등 · 이름과 소원 축원표 포함 · ${hallName(payHall)} 천장 점등`;
     $('#payThumb').innerHTML = `<i class="mini-lamp" style="${lampStyle(currentType)}"></i>`;
     $('#payTest').textContent = '테스트로 달기';
@@ -1263,7 +1416,7 @@ function openPay(kind) {
     if (nt1) nt1.innerHTML = '지금은 <b>웹 테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. Google Play 앱에서는 <b>인앱결제</b>로 1건 3,000원에 이용할 수 있어요.';
     $('#payTitle').textContent = '수능기원 촛불 올리기';
     $('#payTypeLabel').textContent = '수능 · 합격 기원 촛불';
-    const payHallC = hallAt(player.x, player.z) || 1;
+    const payHallC = candleHall || hallAt(player.x, player.z) || 1;
     $('#payTypeSub').textContent = `1개 · 이름과 기원 명패 포함 · ${hallSpotName(payHallC)} 점화`;
     $('#payThumb').innerHTML = `<i class="mini-candle"><b></b></i>`;
     $('#payTest').textContent = '테스트로 점화';
@@ -1292,8 +1445,9 @@ function placeLantern(fallback) {
   const nameEl = $('#lanternName'), wishEl = $('#lanternWish');
   const name = ((nameEl && nameEl.value) || '').trim() || (fallback && fallback.name) || state.profile.nickname;
   const wish = ((wishEl && wishEl.value) || '').trim() || (fallback && fallback.wish) || '';
-  // 지금 서 있는 법당(제1·제2·제3대웅전)의 천장에 매단다 (v3.4.0)
-  const hall = hallAt(player.x, player.z) || 1;
+  // v3.8.0: 시트에서 고른 법당(없으면 지금 서 있는 법당)의 천장에 매단다
+  const fh = fallback && fallback.hall;
+  const hall = normHall((fh === 1 || fh === 2 || fh === 3) ? fh : (lanternHall || hallAt(player.x, player.z) || 1));
   const item = addLanternItem({ name, wish, color: (fallback && fallback.color) || currentType, hall });
 
   if (wishEl) wishEl.value = '';
@@ -1326,8 +1480,9 @@ function placeCandle(fallback) {
   const nameEl = $('#candleName'), wishEl = $('#candleWish');
   const name = ((nameEl && nameEl.value) || '').trim() || (fallback && fallback.name) || state.profile.nickname;
   const wish = ((wishEl && wishEl.value) || '').trim() || (fallback && fallback.wish) || '';
-  // 지금 서 있는 법당(제1·제2·제3대웅전)의 불단에 올린다 (v3.4.0)
-  const hall = hallAt(player.x, player.z) || 1;
+  // v3.8.0: 시트에서 고른 법당(없으면 지금 서 있는 법당)의 불단에 올린다
+  const fh = fallback && fallback.hall;
+  const hall = normHall((fh === 1 || fh === 2 || fh === 3) ? fh : (candleHall || hallAt(player.x, player.z) || 1));
   const item = addCandleItem({ name, wish, hall });
 
   if (wishEl) wishEl.value = '';
@@ -1439,9 +1594,9 @@ function pushAvatarToServer() {
 }
 
 /* ───────────── 불전함 (시주) ───────────── */
-const DONATION_PRESETS = [1000, 2000, 3000, 5000, 10000, 30000, 50000, 100000, 500000, 1000000];
+const DONATION_PRESETS = [1000, 2000, 3000, 5000, 10000, 30000, 50000, 100000, 500000, 700000];
 const DONATION_MIN = 1000;
-const DONATION_MAX = 1000000;
+const DONATION_MAX = 700000;   // v3.8.0: Google Play 1회성 인앱 상품 한도(KRW 700,000)에 맞춤
 let donateValue = 1000;
 
 function donationMerit(amount) {
@@ -1909,6 +2064,7 @@ function finishIntro(skipped) {
   else if (v === 'wish') setTimeout(openLanternModal, 450);
   else if (v === 'quote') setTimeout(() => { renderQuote(dailyQuoteIndex(), false); openModal('quoteModal'); }, 450);
   else if (v === 'donate') setTimeout(openDonateModal, 450);
+  else if (v === 'shop') setTimeout(openShopModal, 450);
   if (skipped) Sfx.wake();
   paintProfile();
   paintChant();
@@ -2419,7 +2575,7 @@ function updatePrompt() {
   if (hNow === 1) {
     const dp = world && world.donation ? world.donation.nearest(player.x, player.z, 2.5) : null;
     if (dp) {
-      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
+      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 700,000원)';
       promptAction = openDonateModal;
     } else if (player.z < -8.0) {
       text = '\u{1F56F}\uFE0F 부처님 앞 제단 · 수능기원 촛불 올리기 (3,000원)';
@@ -2435,7 +2591,7 @@ function updatePrompt() {
     const dp3 = world && world.donation ? world.donation.nearest(player.x, player.z, 2.5) : null;
     const l3 = hall3Local(player.x, player.z);
     if (dp3) {
-      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
+      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 700,000원)';
       promptAction = openDonateModal;
     } else if (l3.lz < 2.4) {
       text = '\u{1F56F}\uFE0F 제3대웅전 불단 · 수능기원 촛불 올리기 (3,000원)';
@@ -2450,8 +2606,12 @@ function updatePrompt() {
     const dnOut = world && world.donation ? world.donation.nearest(player.x, player.z, 2.6) : null;
     const nearPray = hNow === 0 && world && world.cushions ? world.cushions.list.find((c) => c.kind === 'pray' && Math.hypot(c.x - player.x, c.z - player.z) < 1.35) : null;
     const nearZodiac = hNow === 0 ? nearestZodiacStatue(2.7) : null;
-    if (dnOut) {
-      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 1,000,000원)';
+    const nearShop = hNow === 0 && world && world.shop ? Math.hypot(player.x - world.shop.door.x, player.z - world.shop.door.z) < world.shop.promptR : false;
+    if (nearShop) {
+      text = '\u{1F3EE} 공양품점 · 소원 연등 · 수능 촛불 · 불전 올리기';
+      promptAction = openShopModal;
+    } else if (dnOut) {
+      text = '\u{1F4B0} 불전함 · 불전 올리기 (1,000원 ~ 700,000원)';
       promptAction = openDonateModal;
     } else if (nearPray) {
       text = '\u{1F647} 기도의 자리 · 큰절 올리기 (절하기)';
@@ -2645,13 +2805,14 @@ function onTap(clientX, clientY) {
   else if (ud.kind === 'zodiac') openZodiacModal(ud.id);
   else if (ud.kind === 'zodiacaltar') openZodiacAltar();
   else if (ud.kind === 'parkguide') openParkGuide();
+  else if (ud.kind === 'shop') openShopModal();
   else if (ud.kind === 'bigbuddha') { Sfx.wake(); Sfx.chime(0.14); toast('\u{1F64F} 연꽃 연못 위 대불님이 굽어보십니다 — 참배석에서 치유 기도를 올려 보세요', 2800); }
 }
 
 function bindKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      const order = ['wishPop', 'deleteModal', 'payModal', 'decoModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
+      const order = ['wishPop', 'deleteModal', 'payModal', 'shopModal', 'decoModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
       let closed = false;
       for (const id of order) {
         const el = document.getElementById(id);
@@ -2708,6 +2869,33 @@ function bindUI() {
   on('#btnCandle', () => { Sfx.wake(); openCandleModal(); });
   on('#prompt', () => { if (promptAction) promptAction(); });
   on('#wishPopClose', hideWishPop);
+  on('#wishPopGo', () => {
+    if (!wishPopGo) return;
+    const g = wishPopGo;
+    hideWishPop();
+    goViewOffering(g.hall, g.kind, g.id);
+  });
+
+  // v3.8.0 — 공양품점 · 올릴 법당 선택
+  $$('#shopHallPicker .hall-opt').forEach((b) => b.addEventListener('click', () => {
+    shopHall = normHall(Number(b.dataset.hall));
+    paintShopModal();
+    Sfx.uiClick();
+  }));
+  $$('#lanternHallPicker .hall-opt').forEach((b) => b.addEventListener('click', () => {
+    lanternHall = normHall(Number(b.dataset.hall));
+    paintLanternHall();
+    Sfx.uiClick();
+  }));
+  $$('#candleHallPicker .hall-opt').forEach((b) => b.addEventListener('click', () => {
+    candleHall = normHall(Number(b.dataset.hall));
+    paintCandleHall();
+    Sfx.uiClick();
+  }));
+  on('#shopBuyLantern', () => { closeModal('shopModal'); openLanternModal(shopHall); });
+  on('#shopBuyCandle', () => { closeModal('shopModal'); openCandleModal(shopHall); });
+  on('#shopDonate', () => { closeModal('shopModal'); openDonateModal(); });
+  on('#shopDeco', () => { closeModal('shopModal'); openDecoModal(); });
 
   on('#btnQuote', () => {
     renderQuote(dailyQuoteIndex(), false);
@@ -2748,7 +2936,7 @@ function bindUI() {
     if (!name) { toast('연등에 적을 이름을 먼저 적어 주세요'); ln.focus(); return; }
     if (!wish) { toast('소원을 한 줄 적어 주세요'); lw.focus(); return; }
     if (PlayBilling.supported()) {
-      playPurchase('lantern', 'temple_lantern_3000', { name: name, wish: wish, color: currentType, hall: hallAt(player.x, player.z) || 1 });
+      playPurchase('lantern', 'temple_lantern_3000', { name: name, wish: wish, color: currentType, hall: lanternHall });
       return;
     }
     openPay('lantern');
@@ -2763,7 +2951,7 @@ function bindUI() {
     if (!name) { toast('수험생(기도 대상) 이름을 적어 주세요'); cn.focus(); return; }
     if (!wish) { toast('합격 기원 문구를 적어 주세요'); cw.focus(); return; }
     if (PlayBilling.supported()) {
-      playPurchase('candle', 'temple_candle_3000', { name: name, wish: wish, hall: hallAt(player.x, player.z) || 1 });
+      playPurchase('candle', 'temple_candle_3000', { name: name, wish: wish, hall: candleHall });
       return;
     }
     openPay('candle');
@@ -2952,7 +3140,7 @@ function frame(nowMs) {
   }
 
   promptTimer += dt;
-  if (promptTimer > 0.12) { promptTimer = 0; updatePrompt(); }
+  if (promptTimer > 0.12) { promptTimer = 0; updatePrompt(); updateShopProximity(); }
 
   renderer.render(scene, camera);
 

@@ -5,7 +5,7 @@
    좌석(방석 슬롯) · 아바타 · 상태를 분리해 두었다.
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.7.0';
+import { createDevotee } from './avatar.js?v=3.8.0';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -180,6 +180,24 @@ export function createDevotees(THREE, world, opts = {}) {
       group: dev.group, speed: rand(0.55, 0.85), pause: rand(0, 2), phase: rand(0, Math.PI * 2), walkAmt: 0, rot: 0
     };
     dev.group.position.set(path2.points[0][0], 0, path2.points[0][1]);
+    list.push(person);
+    root.add(dev.group);
+  }
+
+  /* ── v3.8.0: 공양품점 안내 도반 — 상점 앞에 서서 손님을 맞는다 ── */
+  {
+    const S = world && world.shop ? world.shop : null;
+    const ax = S && S.attendee ? S.attendee.x : 6.6;
+    const az = S && S.attendee ? S.attendee.z : 12.3;
+    const arot = S && S.attendee && typeof S.attendee.rot === 'number' ? S.attendee.rot : -2.2;
+    const dev = createDevotee(THREE, { gender: list.length % 2 === 0 ? 'female' : 'male' });
+    const person = {
+      name: '공양품점 안내 도반', gender: dev.gender, obj: dev, kind: 'walk', state: 'greet', t: 0,
+      path: { y: 0, points: [[ax, az]] }, wp: 0, group: dev.group,
+      speed: 0.6, pause: 2.6, phase: rand(0, Math.PI * 2), walkAmt: 0, rot: arot
+    };
+    dev.group.position.set(ax, 0, az);
+    dev.group.rotation.y = arot;
     list.push(person);
     root.add(dev.group);
   }

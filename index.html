@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#1b4636">
-<meta name="description" content="용궁사 — 소원이 이루어지는 절. 온라인 가상 사찰에서 3D SD 캐릭터(남자·여자)로 웅장한 대웅전에 들어가 스님의 은은한 염불(반야심경·산사 염불)과 산새·산바람 소리를 들으며 64석 방석에 앉아 큰절하고, 전통 아치 다리를 건너 삼존불을 모신 제2대웅전과 우뚝 선 황금 부처님 입상에 참배하며, 108염주와 소원 연등(3,000원)·수능기원 촛불(3,000원)·불전을 올리는 3D 게임형 웹앱.">
+<meta name="description" content="용궁사 — 소원이 이루어지는 절. 온라인 가상 사찰에서 3D SD 캐릭터(남자·여자)로 웅장한 대웅전에 들어가 스님의 은은한 염불(반야심경·산사 염불)과 산새·산바람 소리를 들으며 64석 방석에 앉아 큰절하고, 전통 아치 다리를 건너 삼존불을 모신 제2대웅전과 우뚝 선 황금 부처님 입상에 참배하며, 108염주와 공양품점의 소원 연등(3,000원)·수능기원 촛불(3,000원)·불전을 제1·제2·제3대웅전 부처님 앞에 골라 올리는 3D 게임형 웹앱.">
 <title>용궁사 — 소원이 이루어지는 절 (3D)</title>
 
 <link rel="manifest" href="./manifest.json">
@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.7.0">
-<link rel="stylesheet" href="./styles-live.css?v=3.7.0">
+<link rel="stylesheet" href="./styles.css?v=3.8.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.8.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -196,6 +196,7 @@
       <button type="button" id="btnTravel" class="travel-toggle" aria-expanded="false" aria-controls="travelMenu" aria-label="구역 빠른 이동">🧭 구역 이동</button>
       <div id="travelMenu" class="travel-menu" hidden role="menu" aria-label="이동할 구역">
         <button type="button" class="travel-item" data-tp="hall1" role="menuitem"><span>🛕</span>제1대웅전</button>
+        <button type="button" class="travel-item" data-tp="shop" role="menuitem"><span>🏮</span>공양품점</button>
         <button type="button" class="travel-item" data-tp="bridge" role="menuitem"><span>🌉</span>아치 다리</button>
         <button type="button" class="travel-item" data-tp="hall2" role="menuitem"><span>🏯</span>제2대웅전</button>
         <button type="button" class="travel-item" data-tp="statue" role="menuitem"><span>🧘</span>부처님 입상</button>
@@ -315,10 +316,20 @@
         <div class="lamp-preview">
           <div class="lamp-preview-art" id="lanternPreviewArt" aria-hidden="true"><i class="mini-lamp"></i></div>
           <div class="lamp-preview-text">
-            <span class="preview-label">법당 천장에 달릴 연등 미리보기</span>
+            <span class="preview-label" id="lanternPreviewLabel">법당 천장에 달릴 연등 미리보기</span>
             <b id="lanternPreviewName">이름을 적어 주세요</b>
             <span id="lanternPreviewWish">소원이 이 축원표에 적힙니다</span>
           </div>
+        </div>
+
+        <div class="field hall-field">
+          <span class="field-label">올릴 법당 <span class="label-hint">어느 부처님 앞에 달까요?</span></span>
+          <div class="hall-picker hall-picker--compact" id="lanternHallPicker" role="radiogroup" aria-label="올릴 법당 선택">
+            <button type="button" class="hall-opt is-on" data-hall="1" role="radio" aria-checked="true">🛕 제1대웅전</button>
+            <button type="button" class="hall-opt" data-hall="2" role="radio" aria-checked="false">🏯 제2대웅전</button>
+            <button type="button" class="hall-opt" data-hall="3" role="radio" aria-checked="false">⛩️ 제3대웅전</button>
+          </div>
+          <p class="hall-field-note" id="lanternHallNote">제1대웅전 천장</p>
         </div>
 
         <div class="field">
@@ -361,10 +372,20 @@
         <div class="lamp-preview lamp-preview--candle">
           <div class="lamp-preview-art" aria-hidden="true"><i class="mini-candle"><b></b></i></div>
           <div class="lamp-preview-text">
-            <span class="preview-label">부처님 앞 제단에 켜질 촛불 미리보기</span>
+            <span class="preview-label" id="candlePreviewLabel">법당 불단에 켜질 촛불 미리보기</span>
             <b id="candlePreviewName">수험생 이름을 적어 주세요</b>
             <span id="candlePreviewWish">기원 문구가 금빛 명패에 적힙니다</span>
           </div>
+        </div>
+
+        <div class="field hall-field">
+          <span class="field-label">올릴 법당 <span class="label-hint">어느 부처님 앞에 켤까요?</span></span>
+          <div class="hall-picker hall-picker--compact" id="candleHallPicker" role="radiogroup" aria-label="올릴 법당 선택">
+            <button type="button" class="hall-opt is-on" data-hall="1" role="radio" aria-checked="true">🛕 제1대웅전</button>
+            <button type="button" class="hall-opt" data-hall="2" role="radio" aria-checked="false">🏯 제2대웅전</button>
+            <button type="button" class="hall-opt" data-hall="3" role="radio" aria-checked="false">⛩️ 제3대웅전</button>
+          </div>
+          <p class="hall-field-note" id="candleHallNote">제1대웅전 불상 앞 제단</p>
         </div>
 
         <label class="field-label" for="candleName">수험생 · 기도 대상 이름</label>
@@ -393,7 +414,7 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
       <div class="sheet-head">
         <div>
-          <p class="eyebrow">불전 · 시주 1,000원 ~ 1,000,000원</p>
+          <p class="eyebrow">불전 · 시주 1,000원 ~ 700,000원</p>
           <h2 id="donateTitle">💰 불전함에 마음 올리기</h2>
         </div>
         <button type="button" class="close-btn" data-close="donateModal" aria-label="닫기">✕</button>
@@ -414,8 +435,8 @@
           <input id="donateAmount" class="text-input" type="tel" inputmode="numeric" maxlength="9" placeholder="직접 입력 (1,000 이상)" autocomplete="off">
           <span class="amount-unit">원</span>
         </div>
-        <p class="amount-hint">1,000원부터 1,000,000원까지 올리실 수 있습니다.</p>
-        <p class="amount-hint amount-hint--play" id="donatePlayHint" hidden>Google Play 앱에서는 아래 금액 버튼(1,000원~1,000,000원) 중에서 선택해 주세요.</p>
+        <p class="amount-hint">1,000원부터 700,000원까지 올리실 수 있습니다.</p>
+        <p class="amount-hint amount-hint--play" id="donatePlayHint" hidden>Google Play 앱에서는 아래 금액 버튼(1,000원~700,000원) 중에서 선택해 주세요.</p>
 
         <label class="field-label" for="donateName">시주자 이름</label>
         <input id="donateName" class="text-input" type="text" maxlength="12" autocomplete="off" enterkeyhint="next">
@@ -479,6 +500,80 @@
         <div class="deco-grid" id="decoGrid"></div>
         <p class="pay-note">선택하면 3D 캐릭터에 바로 반영되고, 함께 수행하는 참배객에게도 그대로 보입니다</p>
         <button type="button" class="btn btn-gold btn-block" data-close="decoModal">꾸미기 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── 🏮 공양품점 시트 (v3.8.0) ───────── -->
+  <div id="shopModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="shopModal"></div>
+    <div class="sheet sheet--shop" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">공양품점 · 법물점</p>
+          <h2 id="shopTitle">🏮 공양품점</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="shopModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="shop-lead">부처님께 올릴 공양품을 모셨습니다. 고르신 공양품은 <b>선택하신 대웅전 부처님 앞</b>에 바로 올라갑니다.</p>
+
+        <div class="shop-hall-box">
+          <p class="field-label">올릴 법당 선택 <span class="label-hint">어느 부처님 앞에 올릴까요?</span></p>
+          <div class="hall-picker" id="shopHallPicker" role="radiogroup" aria-label="올릴 법당 선택">
+            <button type="button" class="hall-opt is-on" data-hall="1" role="radio" aria-checked="true"><span class="hall-opt-ico" aria-hidden="true">🛕</span><b>제1대웅전</b><small>천장 연등 · 불상 앞 제단</small></button>
+            <button type="button" class="hall-opt" data-hall="2" role="radio" aria-checked="false"><span class="hall-opt-ico" aria-hidden="true">🏯</span><b>제2대웅전</b><small>삼존불 천장 · 불단 촛불</small></button>
+            <button type="button" class="hall-opt" data-hall="3" role="radio" aria-checked="false"><span class="hall-opt-ico" aria-hidden="true">⛩️</span><b>제3대웅전</b><small>산언덕 법당 천장 · 불단</small></button>
+          </div>
+          <p class="shop-hall-note" id="shopHallNote">제1대웅전 부처님 앞에 올라갑니다</p>
+        </div>
+
+        <div class="shop-grid">
+          <article class="shop-item">
+            <span class="shop-ico" aria-hidden="true"><i class="mini-lamp"></i></span>
+            <div class="shop-item-body">
+              <b>소원 연등</b>
+              <small>법당 천장에 달리는 소원 연등 1등 — 이름과 축원표</small>
+            </div>
+            <div class="shop-buy-col">
+              <span class="shop-price">3,000원</span>
+              <button type="button" id="shopBuyLantern" class="btn btn-gold btn-sm shop-buy">연등 달기</button>
+            </div>
+          </article>
+          <article class="shop-item">
+            <span class="shop-ico" aria-hidden="true"><i class="mini-candle shop-ico-candle"><b></b></i></span>
+            <div class="shop-item-body">
+              <b>수능기원 촛불</b>
+              <small>부처님 앞 제단에 켜지는 수능·합격 기원 촛불 1개</small>
+            </div>
+            <div class="shop-buy-col">
+              <span class="shop-price">3,000원</span>
+              <button type="button" id="shopBuyCandle" class="btn btn-gold btn-sm shop-buy">촛불 올리기</button>
+            </div>
+          </article>
+          <article class="shop-item">
+            <span class="shop-ico shop-ico--coin" aria-hidden="true">💰</span>
+            <div class="shop-item-body">
+              <b>불전 올리기</b>
+              <small>불전함에 마음을 올려요 · 1,000원 ~ 700,000원</small>
+            </div>
+            <button type="button" id="shopDonate" class="btn btn-ghost btn-sm shop-buy">불전함 열기</button>
+          </article>
+          <article class="shop-item">
+            <span class="shop-ico shop-ico--deco" aria-hidden="true">🎨</span>
+            <div class="shop-item-body">
+              <b>아바타 꾸미기</b>
+              <small>법복 · 가사 · 모자 · 염주/소품 — 공덕으로 해금</small>
+            </div>
+            <button type="button" id="shopDeco" class="btn btn-ghost btn-sm shop-buy">🎨 아바타 꾸미기</button>
+          </article>
+        </div>
+
+        <div class="my-list-head">
+          <h3>내가 올린 공양 <span class="count-badge" id="shopOfferTotal">0</span></h3>
+        </div>
+        <div class="shop-offer-list" id="shopMyOffer"></div>
+        <p class="pay-note" id="shopPayNote">웹에서는 실제 결제 없이 테스트로 체험할 수 있어요 · Google Play 앱에서는 인앱결제로 공양이 올라갑니다</p>
       </div>
     </div>
   </div>
@@ -620,6 +715,7 @@
         <p class="wish-pop-type" id="wishPopType">홍련 소원등 · 2026.12.17</p>
         <h3 id="wishPopName">이름</h3>
         <p class="wish-pop-wish" id="wishPopWish"></p>
+        <button type="button" id="wishPopGo" class="wish-pop-go" hidden></button>
       </div>
       <button type="button" class="close-btn" id="wishPopClose" aria-label="닫기">✕</button>
     </div>
@@ -650,6 +746,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.7.0"></script>
+<script type="module" src="./js/game.js?v=3.8.0"></script>
 </body>
 </html>

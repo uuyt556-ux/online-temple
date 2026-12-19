@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.7.0) 서비스 워커 · 캐시 online-temple-v3.7.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.8.0) 서비스 워커 · 캐시 online-temple-v3.8.0
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -53,7 +53,7 @@
            한지 톤 미니멀 첫 화면(스플래시) + 회원가입·로그인 게이트(계정/법명/캐릭터) + 설정의 로그인 계정·로그아웃 ·
            js/auth.js 추가 · sw 캐시 online-temple-v3.5.3
    v3.6.0: Google Play 인앱결제(Digital Goods API) 연동 — TWA 앱(?source=twa&channel=play)에서 소원 연등 3,000원 ·
-           수능기원 촛불 3,000원 · 불전(시주) 1,000~1,000,000원 프리셋(소모성 상품, PaymentRequest + consume) 결제 ·
+           수능기원 촛불 3,000원 · 불전(시주) 1,000~700,000원 프리셋(소모성 상품, PaymentRequest + consume) 결제 ·
            일반 웹 브라우저는 기존 테스트 모달 fallback 유지 · 결제 직전 입력값 보관 + listPurchases 복구 ·
            회원 탈퇴(설정 → 확인 모달 → POST /api/auth/delete, 계정·세션 즉시 삭제) · 개인정보처리방침(privacy.html) 추가 ·
            sw 캐시 online-temple-v3.6.0
@@ -61,26 +61,33 @@
            생존 신호(hb) 4초 고정 전송 + 서버 활성 30초로 보강(모달 열어 가만히 있어도 사라지지 않음) ·
            🎨 아바타 꾸미기(법복 색·가사 색·머리/모자·염주/소품 — 무료 기본 + 공덕 해금) ·
            실시간 참배객 아바타 동기화(join·pos·hb·state) · Worker users.avatar 저장(POST /api/auth/avatar) ·
-           js/deco.js 추가 · sw 캐시 online-temple-v3.7.0 */
-const CACHE = 'online-temple-v3.7.0';
+           js/deco.js 추가 · sw 캐시 online-temple-v3.7.0
+   v3.8.0: 🏮 공양품점(법물점) — 제1대웅전 앞마당 남동쪽 모서리의 기와 한옥 상점(진열대: 소원 연등·수능 촛불·염주·목탁 ·
+           현판 「공양품점」 · drawBoardText 안내판 · 상점 안내 도반) · 구역 이동 '🏮 공양품점' 추가 ·
+           상점 시트(소원 연등 3,000원 · 수능기원 촛불 3,000원 · 불전 올리기 · 🎨 아바타 꾸미기) ·
+           연등·촛불 시트에서 올릴 법당(제1·제2·제3대웅전) 선택 → 선택한 대웅전 부처님 앞에 실제 연등·촛불 표시 ·
+           구매 완료 말풍선의 「대웅전에서 내 공양 보기」 바로 이동 버튼 ·
+           Play 1회성 인앱 상품 한도에 맞춰 불전 최고 금액 1,000,000원 → 700,000원(SKU temple_donate_1000000 유지) ·
+           sw 캐시 online-temple-v3.8.0 */
+const CACHE = 'online-temple-v3.8.0';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.7.0',
-  './styles-live.css?v=3.7.0',
+  './styles.css?v=3.8.0',
+  './styles-live.css?v=3.8.0',
   './manifest.json',
-  './js/game.js?v=3.7.0',
-  './js/mala.js?v=3.7.0',
-  './js/world.js?v=3.7.0',
-  './js/avatar.js?v=3.7.0',
-  './js/deco.js?v=3.7.0',
-  './js/devotees.js?v=3.7.0',
-  './js/live.js?v=3.7.0',
-  './js/audio.js?v=3.7.0',
-  './js/data.js?v=3.7.0',
-  './js/store.js?v=3.7.0',
-  './js/auth.js?v=3.7.0',
+  './js/game.js?v=3.8.0',
+  './js/mala.js?v=3.8.0',
+  './js/world.js?v=3.8.0',
+  './js/avatar.js?v=3.8.0',
+  './js/deco.js?v=3.8.0',
+  './js/devotees.js?v=3.8.0',
+  './js/live.js?v=3.8.0',
+  './js/audio.js?v=3.8.0',
+  './js/data.js?v=3.8.0',
+  './js/store.js?v=3.8.0',
+  './js/auth.js?v=3.8.0',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',

@@ -386,6 +386,26 @@ export const ISLAND_OBSTACLES = [
   { x: 49.3, z: 3.2, r: 0.45 }                                 // 소원 연못·제3대웅전 가는 길 표지판
 ];
 
+/* ── v3.8.0: 공양품점(법물점) — 제1대웅전 앞마당 남동쪽 모서리의 기와 한옥 상점 ──
+   로컬 +z 가 정면(세계 −x · 마당 안쪽), 로컬 +x 가 세계 +z(남쪽) — ry = −π/2 (제3대웅전과 같은 방식).
+   연못(8.2, 5.6 · rx3.2 rz2.35) 남쪽 · 마당 동쪽 모서리라 기존 다리·건물·보행 동선과 겹치지 않는다. */
+export const SHOP = {
+  x: 9.75, z: 11.45, ry: -Math.PI / 2,
+  w: 4.9, d: 3.0,                     // 로컬 x 폭(세계 z) · 로컬 z 깊이(세계 x)
+  door: { x: 8.15, z: 11.45 },        // 상점 앞문(정면 가운데) — 프롬프트·자동 열림 기준점
+  promptR: 4.4,                       // 이 안에 들어오면 상점 안내 프롬프트
+  openR: 1.45,                        // 정문 앞 이 거리 안이면 상점 시트 자동 열림
+  sign: { x: 8.25, z: 14.5, ry: -2.4 },          // 안내판 (상점 남서쪽 잔디)
+  attendee: { x: 6.6, z: 12.3, rot: -2.2 }        // 상점 안내 도반
+};
+SHOP.door.x = SHOP.x - 1.6;
+SHOP.door.z = SHOP.z;
+export const SHOP_OBSTACLES = [
+  { x: SHOP.x, z: SHOP.z, r: 2.55 },              // 건물 + 진열대 (앞 카운터 포함)
+  { x: 7.9, z: 8.7, r: 0.8 },                     // 기단 북서쪽 모서리
+  { x: SHOP.sign.x, z: SHOP.sign.z, r: 0.8 }      // 안내판
+];
+
 /* 방석 배치 — 좌우 4열 × 8행 (가운데 큰 통로 · 64석) */
 export const CUSHION_GRID = {
   rows: 8,
@@ -539,6 +559,10 @@ export function canStand(x, z) {
     if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return false;
     for (const [sx, sz] of MAP.stoneLanterns) {
       if ((x - sx) ** 2 + (z - sz) ** 2 < 0.56 * 0.56) return false;
+    }
+    // v3.8.0 공양품점 건물·진열대·안내판
+    for (const o of SHOP_OBSTACLES) {
+      if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r) return false;
     }
     return true;
   }
@@ -4848,6 +4872,256 @@ export function createWorld(THREE, renderer) {
     drawMark.position.set(0, 0.08, 2.9); shelG.add(drawMark);
   }
 
+  /* ══════════ v3.8.0 — 공양품점(법물점) : 제1대웅전 마당 남동쪽 모서리의 기와 한옥 상점 ══════════
+     소원 연등 · 수능기원 촛불 · 염주 · 목탁을 진열하고, 상점 안내 도반이 손님을 맞는다.
+     로컬 +z = 정면(세계 −x · 마당 안쪽) · 로컬 +x = 세계 +z(남쪽) */
+  const shopGroup = new THREE.Group();
+  shopGroup.name = 'gongyangShop';
+  {
+    const S = SHOP;
+    const g = shopGroup;
+    g.position.set(S.x, 0, S.z);
+    g.rotation.y = S.ry;
+    root.add(g);
+
+    const shopWood = new THREE.MeshStandardMaterial({ color: 0x9a5a2e, roughness: 0.62 });
+    const CTR_Y = 1.26;                       // 판매대 상판 윗면 높이
+
+    // 1) 화강암 기단 + 디딤돌 + 원목 마루
+    put(g, new THREE.BoxGeometry(5.5, 0.34, 3.6), M.stonePlain, 0, 0.17, 0.05);
+    put(g, new THREE.BoxGeometry(5.66, 0.07, 3.76), M.stoneDark, 0, 0.375, 0.05);
+    put(g, new THREE.BoxGeometry(1.9, 0.14, 0.42), M.stoneDark, 0, 0.07, 2.0);
+    put(g, new THREE.BoxGeometry(4.9, 0.08, 2.9), M.woodFloor, 0, 0.38, 0);
+
+    // 2) 붉은 기둥 4기 + 주춧돌
+    const colH = 2.42;
+    [[-2.05, -1.15], [2.05, -1.15], [-2.05, 1.15], [2.05, 1.15]].forEach(([cx, cz]) => {
+      put(g, new THREE.CylinderGeometry(0.115, 0.14, colH, 10), M.woodRed, cx, 0.42 + colH / 2, cz);
+      put(g, new THREE.CylinderGeometry(0.2, 0.24, 0.14, 10), M.stonePlain, cx, 0.49, cz);
+    });
+
+    // 3) 벽체 — 뒤벽·옆벽은 회벽 + 나무 틀, 앞면은 판매대(카운터)로 트여 있다
+    const wallH = 1.95, wallY = 0.42 + wallH / 2;
+    put(g, new THREE.BoxGeometry(4.1, wallH, 0.12), M.plaster, 0, wallY, -1.15);
+    put(g, new THREE.BoxGeometry(4.2, 0.14, 0.2), M.woodDark, 0, 0.49, -1.15);
+    put(g, new THREE.BoxGeometry(4.2, 0.14, 0.2), M.woodDark, 0, 0.42 + wallH - 0.07, -1.15);
+    [-1, 1].forEach((sd) => {
+      put(g, new THREE.BoxGeometry(0.12, wallH, 2.3), M.plaster, sd * 2.05, wallY, 0);
+      put(g, new THREE.BoxGeometry(0.2, 0.14, 2.3), M.woodDark, sd * 2.05, 0.49, 0);
+      put(g, new THREE.BoxGeometry(0.2, 0.14, 2.3), M.woodDark, sd * 2.05, 0.42 + wallH - 0.07, 0);
+      for (let k = -1; k <= 1; k++) {
+        put(g, new THREE.BoxGeometry(0.07, wallH - 0.36, 0.07), M.woodDark, sd * 2.05, wallY, k * 0.6);
+      }
+    });
+    // 앞면 낮은 판벽 + 판매대 상판 + 진열 장식
+    put(g, new THREE.BoxGeometry(4.1, 0.74, 0.12), M.woodFloor, 0, 0.79, 1.15);
+    put(g, new THREE.BoxGeometry(4.5, 0.1, 0.58), M.woodDark, 0, 1.21, 1.12);
+    put(g, new THREE.BoxGeometry(4.14, 0.08, 0.05), M.goldDark, 0, 1.13, 1.215);
+
+    // 4) 단청 들보 · 평방 · 공포
+    [-1, 1].forEach((sd) => {
+      put(g, new THREE.BoxGeometry(4.5, 0.36, 0.22), M.dancheong, 0, 2.62, sd * 1.15);
+      put(g, new THREE.BoxGeometry(4.74, 0.2, 0.3), M.woodDark, 0, 2.92, sd * 1.15);
+    });
+    [-1, 1].forEach((sd) => {
+      put(g, new THREE.BoxGeometry(0.22, 0.36, 2.5), M.dancheong, sd * 2.05, 2.62, 0);
+      put(g, new THREE.BoxGeometry(0.3, 0.2, 2.7), M.woodDark, sd * 2.05, 2.92, 0);
+      [-1, 1].forEach((sz) => put(g, new THREE.BoxGeometry(0.5, 0.26, 0.5), M.dancheong, sd * 2.05, 3.1, sz * 1.15));
+    });
+
+    // 5) 맞배 기와지붕 (곡면 · 처마 물림 · 용마루 · 박공면)
+    const RGHX = 2.7, RGHW = 0.5, RGHD = 1.95, APEX = 3.92, EAVE = 2.95, LIFT = 0.32;
+    const shopRoofHalf = (sign) => {
+      const su = 20, sv = 5, pos = [], uvs = [], idx = [];
+      for (let iv = 0; iv <= sv; iv++) {
+        const v = iv / sv;
+        for (let iu = 0; iu <= su; iu++) {
+          const u = (iu / su) * 2 - 1, ax = Math.abs(u);
+          const x = u * (RGHX + RGHW * Math.pow(v, 0.9));
+          const z = sign * (v * RGHD + ax * ax * 0.12 * v * v);
+          let y = APEX - (APEX - EAVE) * Math.pow(v, 0.85);
+          y += LIFT * Math.pow(ax, 2.4) * Math.pow(v, 2);
+          pos.push(x, y, z); uvs.push((u * 0.5 + 0.5) * 3.4, v * 1.9);
+        }
+      }
+      for (let iv = 0; iv < sv; iv++) for (let iu = 0; iu < su; iu++) {
+        const a = iv * (su + 1) + iu, b = a + 1, c = a + (su + 1), d = c + 1;
+        if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      return geo;
+    };
+    const shopEaveTrim = (sign) => {
+      const su = 20, pos = [], idx = [];
+      for (let iu = 0; iu <= su; iu++) {
+        const u = (iu / su) * 2 - 1, ax = Math.abs(u);
+        const x = u * (RGHX + RGHW);
+        const z = sign * (RGHD + ax * ax * 0.12);
+        const y = EAVE + LIFT * Math.pow(ax, 2.4);
+        pos.push(x, y + 0.02, z, x, y - 0.22, z);
+      }
+      for (let iu = 0; iu < su; iu++) {
+        const a = iu * 2, b = a + 1, c = a + 2, d = a + 3;
+        if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      return geo;
+    };
+    [1, -1].forEach((sign) => {
+      const rf = new THREE.Mesh(shopRoofHalf(sign), M.roof); rf.castShadow = true; rf.receiveShadow = true; g.add(rf);
+      g.add(new THREE.Mesh(shopEaveTrim(sign), M.eaveTrim));
+    });
+    // 용마루 · 치미 · 금빛 상륜
+    put(g, new THREE.BoxGeometry(RGHX * 2 + 0.5, 0.24, 0.32), M.roofRidge, 0, APEX + 0.02, 0);
+    put(g, new THREE.BoxGeometry(RGHX * 2 + 0.58, 0.08, 0.2), new THREE.MeshStandardMaterial({ color: 0x4c565c, roughness: 0.8 }), 0, APEX + 0.19, 0);
+    [-1, 1].forEach((sx) => {
+      const cm = put(g, new THREE.ConeGeometry(0.17, 0.44, 6), M.roofRidge, sx * (RGHX + 0.28), APEX + 0.17, 0);
+      cm.rotation.z = -sx * 0.34;
+    });
+    put(g, new THREE.SphereGeometry(0.13, 12, 10), M.gold, 0, APEX + 0.28, 0);
+    put(g, new THREE.CylinderGeometry(0.04, 0.1, 0.22, 10), M.goldDark, 0, APEX + 0.14, 0);
+    // 박공면 (맞배지붕 양 끝 삼각 벽) + 둥근 금빛 장식
+    const gableMat = new THREE.MeshStandardMaterial({ color: 0xf0e6d0, roughness: 0.95, side: THREE.DoubleSide });
+    [-1, 1].forEach((sx) => {
+      const gx = sx * (RGHX - 0.04);
+      const tri = new THREE.BufferGeometry();
+      tri.setAttribute('position', new THREE.Float32BufferAttribute([gx, 2.8, -(RGHD - 0.06), gx, 2.8, RGHD - 0.06, gx, APEX - 0.04, 0], 3));
+      tri.setIndex([0, 1, 2]); tri.computeVertexNormals();
+      g.add(new THREE.Mesh(tri, gableMat));
+      put(g, new THREE.BoxGeometry(0.14, 0.2, RGHD * 2 - 0.12), M.woodRedDark, sx * (RGHX - 0.06), 2.84, 0);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.2, 18), M.gold);
+      disc.position.set(gx + sx * 0.07, 3.36, 0); disc.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(disc);
+    });
+    // 처마 서까래 (앞뒤)
+    for (let i = 0; i < 12; i++) {
+      const x = -2.6 + i * (5.2 / 11);
+      [-1, 1].forEach((sd) => {
+        const rf = put(g, new THREE.CylinderGeometry(0.045, 0.045, 0.9, 6), M.woodRedDark, x, 2.98, sd * 1.58);
+        rf.rotation.x = sd * 1.05;
+      });
+    }
+
+    // 6) 현판 「공양품점」 (앞면 처마 아래)
+    {
+      put(g, new THREE.BoxGeometry(2.1, 0.78, 0.08), M.woodRedDark, 0, 2.93, 1.28);
+      const plqMat = new THREE.MeshStandardMaterial({ map: texPlaque('공양품점'), roughness: 0.42, metalness: 0.45, emissive: 0x2a1a04, emissiveIntensity: 0.42 });
+      const plq = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.6, 0.1), plqMat);
+      plq.position.set(0, 2.93, 1.34); g.add(plq);
+    }
+
+    // 7) 처마 밑 장식 연등 2기 (터치 판정 없는 기본 연등)
+    [-1, 1].forEach((sx, i) => {
+      const lt = makeLantern(i ? 'gold' : 'pink', { isDefault: true });
+      lt.group.position.set(sx * 1.72, 3.0, 1.82);
+      lt.group.scale.setScalar(0.58);
+      lt.group.children.forEach((ch) => { if (ch.isMesh && ch.material === lanternHitMat) ch.visible = false; });
+      const hi = hitMeshes.indexOf(lt.hit);
+      if (hi >= 0) hitMeshes.splice(hi, 1);
+      g.add(lt.group);
+    });
+
+    // 8) 진열대 — 소원 연등 걸이 · 수능 촛불 · 목탁 · 염주 (판매대 위)
+    //  ① 소원 연등 진열 걸이 (작은 나무 선반에 연등 3종)
+    put(g, new THREE.BoxGeometry(0.05, 1.22, 0.05), M.woodDark, -1.72, 1.26 + 0.61, 1.12);
+    put(g, new THREE.BoxGeometry(0.05, 1.22, 0.05), M.woodDark, -0.36, 1.26 + 0.61, 1.12);
+    put(g, new THREE.BoxGeometry(1.46, 0.06, 0.08), M.woodDark, -1.04, 2.53, 1.12);
+    ['pink', 'gold', 'blue'].forEach((ck, i) => {
+      const lt = makeLantern(ck, { isDefault: true });
+      lt.group.position.set(-1.44 + i * 0.4, 2.5, 1.12);
+      lt.group.scale.setScalar(0.4);
+      lt.group.children.forEach((ch) => { if (ch.isMesh && ch.material === lanternHitMat) ch.visible = false; });
+      const hi = hitMeshes.indexOf(lt.hit);
+      if (hi >= 0) hitMeshes.splice(hi, 1);
+      g.add(lt.group);
+    });
+    //  ② 수능기원 촛불 3기
+    [0.58, 0.86, 1.14].forEach((cx, i) => {
+      const cd = makeCandle({ isDefault: true });
+      cd.group.position.set(cx, CTR_Y, 1.12);
+      cd.group.scale.setScalar(i === 1 ? 0.82 : 0.7);
+      cd.group.children.forEach((ch) => { if (ch.isMesh && ch.material === lanternHitMat) ch.visible = false; });
+      const hi = hitMeshes.indexOf(cd.hit);
+      if (hi >= 0) hitMeshes.splice(hi, 1);
+      g.add(cd.group);
+    });
+    //  ③ 목탁 + 목탁채
+    {
+      const mk = new THREE.Group();
+      mk.position.set(0.16, CTR_Y, 1.12); g.add(mk);
+      const bodyMk = put(mk, new THREE.SphereGeometry(0.17, 16, 12), shopWood, 0, 0.15, 0);
+      bodyMk.scale.set(1, 0.86, 0.96);
+      put(mk, new THREE.BoxGeometry(0.2, 0.028, 0.03), new THREE.MeshStandardMaterial({ color: 0x2a1608, roughness: 0.9 }), 0, 0.115, 0.155);
+      put(mk, new THREE.CylinderGeometry(0.022, 0.026, 0.44, 8), M.woodDark, 0.16, 0.06, 0.03).rotation.z = Math.PI / 2 - 0.18;
+      put(mk, new THREE.SphereGeometry(0.05, 10, 8), shopWood, 0.38, 0.085, 0.03);
+    }
+    //  ④ 염주 (나무 구슬 고리 + 작은 술)
+    {
+      const beads = [];
+      const NB = 18;
+      for (let i = 0; i < NB; i++) {
+        const a = (i / NB) * Math.PI * 2;
+        beads.push({ p: [1.66 + Math.cos(a) * 0.2, CTR_Y + 0.05 + (i % 2 ? 0.015 : 0), 1.12 + Math.sin(a) * 0.2], s: 0.05, c: i % 3 === 0 ? 0x7a3b1c : (i % 3 === 1 ? 0xb0762c : 0x8a5a2e) });
+      }
+      makeInst(UNIT_SPH, new THREE.MeshStandardMaterial({ roughness: 0.45, emissive: 0x2a1608, emissiveIntensity: 0.3 }), beads, g);
+      put(g, new THREE.ConeGeometry(0.045, 0.16, 8), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.7 }), 1.86, CTR_Y + 0.045, 1.12);
+    }
+    //  ⑤ 판매대 작은 안내패 「공양품 · 3,000원」
+    {
+      const tagTex = canvasTex(512, 160, (c, w, h) => {
+        c.fillStyle = '#f7e9c4'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#7a4a16'; c.lineWidth = 10; c.strokeRect(6, 6, w - 12, h - 12);
+        c.fillStyle = '#3a2306'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '700 74px "TempleSerif", "Noto Serif KR", serif';
+        c.fillText('소원 연등 · 수능 촛불 3,000원', w / 2, h / 2 + 4);
+      });
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.47, 0.05), new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.7, emissive: 0x2a1a06, emissiveIntensity: 0.22 }));
+      tag.position.set(0, 2.62, 1.29); tag.rotation.x = 0.12; g.add(tag);
+    }
+
+    // 9) 상점 안내판 — drawBoardText 로 글자 자동 맞춤 (1024px 캔버스)
+    {
+      const bd = new THREE.Group();
+      const bw = 2.1, bh = 1.5, postH = 2.05;
+      const tex = canvasTex(1024, Math.round(1024 * bh / bw), (c, cw, ch) => {
+        boardFrame(c, cw, ch, '#f4e4bd');
+        drawBoardText(c, cw, ch, [
+          { lines: ['🏮 공양품점 · 법물점'], size: 92, gap: 30 },
+          { lines: ['소원 연등 3,000원 · 수능기원 촛불 3,000원', '불전 올리기 · 🎨 아바타 꾸미기'], size: 52, lh: 1.42, gap: 26 },
+          { lines: ['제1·제2·제3대웅전 부처님 앞에 올려 드립니다', '가까이 가서 누르면 상점이 열립니다'], size: 40, lh: 1.42, color: '#5a3416' }
+        ], { padX: 60, padY: 44 });
+      });
+      const board = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.09), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, emissive: 0x2a1a06, emissiveIntensity: 0.26 }));
+      board.position.y = postH; board.castShadow = true; bd.add(board);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.14, bh + 0.14, 0.06), M.woodDark);
+      back.position.set(0, postH, -0.05); bd.add(back);
+      [-1, 1].forEach((sd) => {
+        const ph = postH + bh / 2 - 0.08;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, ph, 0.14), M.woodDark);
+        post.position.set(sd * (bw / 2 - 0.3), ph / 2, -0.16); post.castShadow = true; bd.add(post);
+      });
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.3, 4), M.woodRedDark);
+      cap.position.set(0, postH + bh / 2 + 0.2, -0.05); cap.rotation.y = Math.PI / 4; bd.add(cap);
+      bd.position.set(S.sign.x, 0, S.sign.z); bd.rotation.y = S.sign.ry;
+      root.add(bd);
+      const sbHit = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.3, bh + 0.4, 0.5), lanternHitMat);
+      sbHit.position.set(0, postH, 0); sbHit.userData = { kind: 'shop', id: 'shop' };
+      bd.add(sbHit); hitMeshes.push(sbHit);
+    }
+
+    // 10) 건물 터치 판정 — 상점을 누르면 상점 시트가 열린다
+    {
+      const shopHit = new THREE.Mesh(new THREE.BoxGeometry(5.0, 3.4, 3.4), lanternHitMat);
+      shopHit.position.set(0, 1.95, 0.2);
+      shopHit.userData = { kind: 'shop', id: 'shop' };
+      g.add(shopHit); hitMeshes.push(shopHit);
+    }
+  }
+
   /* ══════════ 석등 (다리 어귀 기둥 8기 + 입상 광장 4기 + 제2대웅전 앞 2기 + 산언덕 7기) — 인스턴스 7콜 ══════════ */
   {
     const L = [];
@@ -6824,7 +7098,9 @@ export function createWorld(THREE, renderer) {
     }
     for (let x = -11; x <= 11; x += 1.7) {
       if (Math.abs(x) < 3.2) continue;
-      bushes.push([x + Math.random() * 0.4, 13.45 + Math.random() * 0.4, 0]);
+      const bx = x + Math.random() * 0.4, bz = 13.45 + Math.random() * 0.4;
+      if (bx > 6.3) continue;   // v3.8.0: 공양품점 앞자리(마당 남쪽 가장자리)는 비워 둔다
+      bushes.push([bx, bz, 0]);
     }
     bushes.push([12.6, 8.6, 1], [12.9, 9.3, 1], [-13.0, -2.9, 0], [13.0, -2.9, 0], [-13.4, -6.5, 0], [13.4, -6.5, 0], [-13.6, -11.5, 0], [13.6, -11.5, 0]);
     const n = bushes.length;
@@ -7193,7 +7469,9 @@ export function createWorld(THREE, renderer) {
       parkObstacles: PARK_OBSTACLES.length,
       parkLanterns: PARK_LANTERNS.length,
       bridge4: !!bridge4,
-      wishLotuses: wishLotusState.items.filter(Boolean).length
+      wishLotuses: wishLotusState.items.filter(Boolean).length,
+      shop: !!shopGroup,
+      shopHitMeshes: hitMeshes.filter((h) => h.userData && h.userData.kind === 'shop').length
     };
   }
 
@@ -7234,6 +7512,7 @@ export function createWorld(THREE, renderer) {
       get lotusNext() { return wishLotusState.next; }
     },
     zodiac: { ZODIAC, statues: ZODIAC_STATUES, group: zodiacPlaza, altar: { x: ZODIAC.cx, z: ZODIAC.cz } },
+    shop: { ...SHOP, group: shopGroup, obstacles: SHOP_OBSTACLES },
     taenghwa: { mesh: taenghwaMesh, get texture() { return taenghwaTex; } },
     smoke,
     lanternList, candleList,
