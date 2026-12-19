@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.10.0">
-<link rel="stylesheet" href="./styles-live.css?v=3.10.0">
+<link rel="stylesheet" href="./styles.css?v=3.10.1">
+<link rel="stylesheet" href="./styles-live.css?v=3.10.1">
 </head>
 <body>
 <div id="app" class="app">
@@ -777,6 +777,9 @@
   <!-- ───────── 실시간 참배객 : 라벨 · 머리 위 말풍선 · 마주침 · 채팅 ───────── -->
   <div id="liveOverlay" class="live-overlay" aria-hidden="true"></div>
 
+  <!-- v3.10.1 사찰 공양간 · 야외 공양단 3D 연출 — 아바타 머리 위 말풍선 -->
+  <div id="restSpeech" class="rest-speech" hidden aria-hidden="true"></div>
+
   <button type="button" id="liveMeet" class="live-meet" hidden></button>
 
   <div id="liveChat" class="live-chat" hidden>
@@ -799,6 +802,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.10.0"></script>
+<script type="module" src="./js/game.js?v=3.10.1"></script>
 </body>
 </html>

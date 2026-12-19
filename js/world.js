@@ -425,6 +425,27 @@ export const ALTAR_OBSTACLES = [
   { x: ALTAR.x, z: ALTAR.z, r: 1.55 },           // 공양단 본체(기단 포함)
   { x: ALTAR.sign.x, z: ALTAR.sign.z, r: 0.72 }  // 안내판
 ];
+/* v3.10.1 — 야외 공양단 3D 연출: 공양물이 놓이는 자리(세계 좌표 · 제단 상판 y≈1.01)와 아바타가 서는 자리.
+   로컬(lx, lz) → 세계 x = ALTAR.x + lz, 세계 z = ALTAR.z − lx (ry = +π/2). */
+export function altarSpotWorld(lx, lz, y) { return { x: ALTAR.x + lz, z: ALTAR.z - lx, y }; }
+export const ALTAR_SHOW_SPOTS = {
+  censer: altarSpotWorld(0, -0.12, 1.74),      // 청동 향로 위 향 세 자루 끝
+  lotus: altarSpotWorld(-0.98, -0.08, 1.58),   // 연꽃 꽃병
+  chrys: altarSpotWorld(0.98, -0.08, 1.58),    // 국화 꽃병
+  tea: altarSpotWorld(0.86, 0.52, 1.14),       // 찻잔 올림대
+  stand: altarSpotWorld(0.55, 1.58, 0)         // 아바타가 서는 자리 (제단 정면 앞 · 약간 오른쪽)
+};
+
+/* ── v3.10.1: 야외 공양단 뒤 포대화상(미륵보살 좌상) — 공양단 바로 너머(서쪽)에 모셔 참배객을 환히 맞이한다 ──
+   로컬 +z 가 정면(세계 +x · 공양단·참배객 쪽) — ry = +π/2.  사진 크롭 1323×1124 비율. */
+export const HOTEI = {
+  x: -8.72, z: 9.6, ry: Math.PI / 2,
+  w: 3.30, h: 3.30 * 1124 / 1323,     // 3.30 × 2.803m
+  depthFront: 0.50, depthBack: 0.60,
+  headU: 0.412, headV: 0.828, haloR: 0.60,
+  daisTop: 1.06, daisW: 4.05, daisD: 2.4,
+  obstacleR: 2.2
+};
 
 /* ── v3.9.0: 사찰 공양간(다실·쉼터) — 산책로 오른편(동쪽)의 따뜻한 한옥 건물 ──
    로컬 +z 가 정면(세계 −x · 산책로 쪽) — ry = −π/2 (공양품점과 같은 방식).
@@ -444,6 +465,19 @@ export const REST_OBSTACLES = [
   { x: 5.5, z: 16.35, r: 0.5 },                  // 앞마당 석등 (북)
   { x: 5.5, z: 21.45, r: 0.5 }                   // 앞마당 석등 (남)
 ];
+
+/* ── v3.10.1: 사찰 공양간 3D 연출 좌석 — 아바타가 앉아 연잎차·공양·쉼을 행하는 자리 ──
+   lx·lz 는 restGroup 로컬 좌표 (세계 x = REST.x − lz, 세계 z = REST.z + lx).
+   y 는 방석 윗면 높이. facing 은 앉아서 바라보는 방향(monk.group.rotation.y = rot · 전방 = (sin rot, cos rot)). */
+export const REST_SEATS = {
+  tea:  { lx: 0, lz: 1.02, y: 0.53, facing: Math.PI / 2 },        // 다과상 앞 방석 — 건물 안에서 다과상(세계 +x)을 바라봄
+  bowl: { lx: 0, lz: 1.02, y: 0.53, facing: Math.PI / 2 },        // 같은 자리 — 공양 한 상
+  rest: { lx: -1.55, lz: 2.42, y: 0.56, facing: -Math.PI / 2 }    // 툇마루 북쪽 방석 — 마당(세계 −x)을 바라봄
+};
+export function restSeatWorld(kind) {
+  const s = REST_SEATS[kind] || REST_SEATS.tea;
+  return { x: REST.x - s.lz, z: REST.z + s.lx, y: s.y, facing: s.facing, lx: s.lx, lz: s.lz };
+}
 
 /* ── v3.9.0: 광장 공동 발원 — 제1대웅전 앞마당 한가운데의 원형 발원석(연꽃 문양) ── */
 export const VOW_SPOT = { x: 0.0, z: 9.4, r: 1.55, promptR: 2.9 };
@@ -610,6 +644,8 @@ export function canStand(x, z) {
     for (const o of ALTAR_OBSTACLES) {
       if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r) return false;
     }
+    // v3.10.1 야외 공양단 뒤 포대화상 좌대
+    if ((x - HOTEI.x) ** 2 + (z - HOTEI.z) ** 2 < HOTEI.obstacleR * HOTEI.obstacleR) return false;
     return true;
   }
   // 산책로
@@ -1365,8 +1401,10 @@ export function createWorld(THREE, renderer) {
       const r = R0 + 0.1 + ((i * 7) % 5) * 0.5;
       const s = 1.15 + ((i * 11) % 7) * 0.24;
       const sy = s * 0.95;
-      const rx0 = Math.cos(th) * r, rz0 = Math.sin(th) * r;
+      let rx0 = Math.cos(th) * r, rz0 = Math.sin(th) * r;
       if (nearBridgeCorridor(rx0, rz0, 1.0)) continue;   // v3.5.0: 다리(BRIDGE1·BRIDGE4) 어귀·상판 위로 바위가 삐져나오지 않게 비운다
+      // v3.10.1: 야외 공양단 뒤 포대화상 자리 — 바로 뒤쪽 가장자리 바위를 살짝 뒤로 물려 동상이 여유 있게 서게 한다
+      if (rx0 < -11 && rz0 > 4 && rz0 < 15) { rx0 += Math.cos(th) * 1.4; rz0 += Math.sin(th) * 1.4; }
       rocks.push([rx0, -0.42 * sy, rz0, s * 1.5, sy, s * 1.25, i * 0.7]);
     }
     // 바다에 우뚝 솟은 기암(해식암) — 터 가장자리 너머로 우뚝 솟아 바다 전경의 멋을 살린다
@@ -5404,6 +5442,183 @@ export function createWorld(THREE, renderer) {
     g.add(aHit); hitMeshes.push(aHit);
   }
 
+  /* ══════════ v3.10.1 — 야외 공양단 뒤 포대화상(미륵보살 좌상) ══════════
+     대표님이 보내주신 환하게 웃는 금빛 포대화상 사진(흰 배경 → 투명)으로 입체 릴리프를 모신다.
+     · 앞면: 실사 사진(알파 매트 · 노멀맵)을 높이맵으로 살짝 부푼 입체 메쉬
+     · 뒷면: 실루엣을 따라 도톰하게 부푼 금빛 볼륨 — 등·옆에서도 조각처럼 보인다
+     · 좌대: 2단 화강암 단상 + 금빛 띠 + 연꽃잎 장식 (3D) · 머리 뒤 3D 금빛 두광
+     로컬 좌표: y=0 땅 · 정면 +z(세계 +x · 공양단·참배객 쪽) · 좌대 위 y=daisTop 에서 앉아 있다. */
+  const hoteiInfo = {
+    group: null, relief: false, width: HOTEI.w, height: +HOTEI.h.toFixed(3),
+    thickness: +(HOTEI.depthFront + HOTEI.depthBack).toFixed(2),
+    x: HOTEI.x, z: HOTEI.z, dais: { top: HOTEI.daisTop, w: HOTEI.daisW, d: HOTEI.daisD }, halo: null
+  };
+  {
+    const G = new THREE.Group();
+    G.name = 'outdoorHoteiBuddha';
+    G.position.set(HOTEI.x, 0, HOTEI.z);
+    G.rotation.y = HOTEI.ry;
+    root.add(G);
+    hoteiInfo.group = G;
+    const hAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
+
+    // 1) 3D 화강암 좌대 — 2단 기단 · 본체 · 상판 · 금빛 띠 · 연꽃잎 띠
+    const DW = HOTEI.daisW, DD = HOTEI.daisD;
+    const hStoneA = new THREE.MeshStandardMaterial({ map: texStone.clone(), roughness: 0.93 });
+    hStoneA.map.wrapS = hStoneA.map.wrapT = THREE.RepeatWrapping; hStoneA.map.repeat.set(2.4, 1.4); hStoneA.map.needsUpdate = true;
+    const hStoneB = new THREE.MeshStandardMaterial({ map: texStone.clone(), roughness: 0.95, color: 0xdcd6c8 });
+    hStoneB.map.wrapS = hStoneB.map.wrapT = THREE.RepeatWrapping; hStoneB.map.repeat.set(2.2, 0.5); hStoneB.map.needsUpdate = true;
+    put(G, new THREE.BoxGeometry(DW + 0.42, 0.20, DD + 0.44), M.stonePlain, 0, 0.10, 0);
+    put(G, new THREE.BoxGeometry(DW + 0.2, 0.16, DD + 0.22), M.stoneDark, 0, 0.28, 0);
+    put(G, new THREE.BoxGeometry(DW, 0.50, DD), hStoneA, 0, 0.61, 0);
+    makeInst(UNIT_BOX, M.gold, [
+      { p: [0, 0.725, DD / 2 + 0.012], s: [DW - 0.32, 0.045, 0.03] },
+      { p: [0, 0.49, DD / 2 + 0.012], s: [DW - 0.32, 0.03, 0.03] },
+      { p: [DW / 2 + 0.012, 0.60, 0], s: [0.03, 0.28, DD - 0.32] },
+      { p: [-DW / 2 - 0.012, 0.60, 0], s: [0.03, 0.28, DD - 0.32] }
+    ], G);
+    put(G, new THREE.BoxGeometry(DW + 0.24, 0.16, DD + 0.24), hStoneB, 0, 0.94, 0);
+    put(G, new THREE.BoxGeometry(DW + 0.3, 0.04, DD + 0.3), M.stoneDark, 0, 1.04, 0);
+    {
+      const hp = [];
+      const nFront = 10, spanF = DW + 0.1;
+      for (let i = 0; i < nFront; i++) {
+        const x = -spanF / 2 + (i + 0.5) * (spanF / nFront);
+        hp.push({ p: [x, 0.935, DD / 2 + 0.126], r: [0.12, 0, 0], s: [0.36, 0.2, 0.1] });
+      }
+      for (const sx of [-1, 1]) {
+        for (let i = 0; i < 5; i++) {
+          const z = -(DD + 0.1) / 2 + (i + 0.5) * (DD + 0.1) / 5;
+          hp.push({ p: [sx * (DW / 2 + 0.126), 0.935, z], r: [0.12, sx * Math.PI / 2, 0], s: [0.32, 0.18, 0.09] });
+        }
+      }
+      makeInst(new THREE.SphereGeometry(0.5, 10, 8), lotusPetal, hp, G);
+    }
+
+    // 2) 금빛 포대화상 입체 릴리프 (좌대 위 y = daisTop)
+    const STAT = { w: HOTEI.w, h: HOTEI.h, depthFront: HOTEI.depthFront, depthBack: HOTEI.depthBack };
+    const photoMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.50, metalness: 0.24, envMapIntensity: 0.55,
+      emissive: 0xffffff, emissiveIntensity: 0.34,
+      alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
+    });
+    const hLoader = new THREE.TextureLoader();
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.10.1'), (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
+    }, undefined, () => {});
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.10.1'), (tex) => {
+      tex.anisotropy = maxAniso;
+      photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
+    }, undefined, () => {});
+    // 뒷면 금빛 볼륨 재질 — 등·옆모습을 금빛 조각처럼 보완
+    const hBackMat = new THREE.MeshStandardMaterial({
+      color: 0xb8903f, roughness: 0.52, metalness: 0.55, envMapIntensity: 0.6,
+      emissive: 0x3a2808, emissiveIntensity: 0.42, side: THREE.DoubleSide
+    });
+    const buildHoteiRelief = (hm) => {
+      const gw = hm.width, gh = hm.height, px = hm.data, n = gw * gh;
+      const posF = new Float32Array(n * 3), posB = new Float32Array(n * 3), uvs = new Float32Array(n * 2);
+      const al = new Float32Array(n);
+      for (let j = 0; j < gh; j++) {
+        const v = 1 - j / (gh - 1);
+        for (let i = 0; i < gw; i++) {
+          const k = j * gw + i, o = k * 4, u = i / (gw - 1);
+          const x = (u - 0.5) * STAT.w, y = v * STAT.h;
+          posF[k * 3] = x; posF[k * 3 + 1] = y; posF[k * 3 + 2] = (px[o] / 255) * STAT.depthFront;
+          posB[k * 3] = x; posB[k * 3 + 1] = y; posB[k * 3 + 2] = -(px[o + 1] / 255) * STAT.depthBack - 0.02;
+          uvs[k * 2] = u; uvs[k * 2 + 1] = v;
+          al[k] = px[o + 3] / 255;
+        }
+      }
+      const idxF = [], idxB = [];
+      for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+        const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1;
+        if (Math.max(al[a], al[b], al[c], al[d]) < 0.08) continue;
+        idxF.push(a, c, b, b, c, d);   // 앞면(+z)
+        if ((al[a] + al[b] + al[c] + al[d]) * 0.25 > 0.32) idxB.push(a, b, c, b, d, c);   // 뒷면(−z · 실루엣보다 한 칸 안쪽)
+      }
+      const mk = (pos, idx) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+        return g;
+      };
+      return { front: mk(posF, idxF), back: mk(posB, idxB) };
+    };
+    const statue = new THREE.Group();
+    statue.name = 'hoteiStatue';
+    statue.position.set(0, HOTEI.daisTop, 0);
+    G.add(statue);
+    const flatPhoto = new THREE.Mesh(new THREE.PlaneGeometry(STAT.w, STAT.h), photoMat);
+    flatPhoto.name = 'hoteiFlatPhoto'; flatPhoto.position.set(0, STAT.h / 2, 0.001);
+    statue.add(flatPhoto);
+    const hHmImg = new Image();
+    hHmImg.onload = () => {
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = hHmImg.naturalWidth || hHmImg.width; cv.height = hHmImg.naturalHeight || hHmImg.height;
+        const g2 = cv.getContext('2d', { willReadFrequently: true });
+        g2.drawImage(hHmImg, 0, 0);
+        const geo = buildHoteiRelief(g2.getImageData(0, 0, cv.width, cv.height));
+        statue.remove(flatPhoto);
+        const back = new THREE.Mesh(geo.back, hBackMat); back.name = 'hoteiBack'; back.castShadow = true;
+        const front = new THREE.Mesh(geo.front, photoMat); front.name = 'hoteiFront';
+        statue.add(back, front);
+        hoteiInfo.relief = true;
+      } catch (e) { /* 실패 시 평면 사진 유지 */ }
+    };
+    hHmImg.onerror = () => {};
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.10.1');
+
+    // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
+    const texHalo = canvasTex(256, 256, (g, w, h) => {
+      const c0 = w / 2, R = w / 2;
+      g.clearRect(0, 0, w, h);
+      const rg = g.createRadialGradient(c0, c0, 6, c0, c0, R);
+      rg.addColorStop(0, 'rgba(255,246,204,0.95)');
+      rg.addColorStop(0.4, 'rgba(255,214,112,0.62)');
+      rg.addColorStop(0.78, 'rgba(228,156,56,0.30)');
+      rg.addColorStop(1, 'rgba(158,88,22,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(c0, c0, R, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        g.save(); g.translate(c0, c0); g.rotate(a);
+        const gr = g.createLinearGradient(0, -R * 0.42, 0, -R * 0.96);
+        gr.addColorStop(0, 'rgba(255,236,170,0.5)'); gr.addColorStop(1, 'rgba(255,214,120,0)');
+        g.fillStyle = gr;
+        g.beginPath(); g.moveTo(-R * 0.03, -R * 0.44); g.lineTo(R * 0.03, -R * 0.44); g.lineTo(R * 0.07, -R * 0.96); g.lineTo(-R * 0.07, -R * 0.96); g.closePath(); g.fill();
+        g.restore();
+      }
+      [0.46, 0.8, 0.95].forEach((f, k) => {
+        g.strokeStyle = k === 1 ? 'rgba(255,238,178,0.85)' : 'rgba(255,214,120,0.55)';
+        g.lineWidth = k === 1 ? 5 : 3;
+        g.beginPath(); g.arc(c0, c0, R * f, 0, Math.PI * 2); g.stroke();
+      });
+    });
+    const hx = (HOTEI.headU - 0.5) * STAT.w, hy = HOTEI.headV * STAT.h;
+    const halo = new THREE.Mesh(
+      new THREE.CircleGeometry(HOTEI.haloR, 48),
+      new THREE.MeshBasicMaterial({ map: texHalo, transparent: true, opacity: 0.94, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })
+    );
+    halo.name = 'hoteiHalo'; halo.position.set(hx, hy, -0.24);
+    statue.add(halo);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(HOTEI.haloR, 0.035, 8, 48), GOLD_L);
+    haloRing.position.set(hx, hy, -0.21); statue.add(haloRing);
+    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(HOTEI.haloR * 0.86, 0.02, 8, 44), M.gold);
+    haloRing2.position.set(hx, hy, -0.2); statue.add(haloRing2);
+    hoteiInfo.halo = { localX: +hx.toFixed(3), localY: +hy.toFixed(3), r: HOTEI.haloR };
+  }
+
+  /* ── v3.10.1: 사찰 공양간 3D 연출 상태 — 연잎찻잔 · 공양 한 상 · 김 · 평온 파동(연잎) ── */
+  const restFx = { active: false, kind: null, steamOn: false, peace: false, cupOnTable: true, spoonOnTable: true };
+  let restTeaCupGrp = null, restMealGrp = null, restMealSpoon = null;
+  const restSteam = [];            // 다과상 위 김 스프라이트 (restGroup 로컬)
+  const restPetals = [];           // 쉼 연출 — 떠오르는 연잎·연꽃 잎 스프라이트 (월드)
+  let restPeaceGlow = null, restPeaceT = 0;
+  const RS_REST = restSeatWorld('rest');
+
   /* ── B) 사찰 공양간(다실·쉼터) — 산책로 오른편의 따뜻한 한옥 건물 + 툇마루 + 다과상 + 방석 ── */
   const restGroup = new THREE.Group();
   restGroup.name = 'templeRestHall';
@@ -5600,9 +5815,9 @@ export function createWorld(THREE, renderer) {
       hd.rotation.z = Math.PI / 2;
       put(tp, new THREE.CylinderGeometry(0.055, 0.04, 0.07, 12), porcelain, 0.1, 0.04, 0.22);
     }
-    //  ③ 방석 — 마루 2석 · 툇마루 2석
+    //  ③ 방석 — 다과상 앞 1석(연잎차·공양 자리 · v3.10.1: 상 앞쪽으로 옮겨 앉기 좋게) · 툇마루 2석(쉼터 자리)
     const cushCols = [0x9e2f2b, 0x2f5f8f];
-    [[-0.95, 0.46, 0.2], [0.95, 0.46, 0.2], [-1.55, 0.49, 2.42], [1.55, 0.49, 2.42]].forEach(([cx, cy, cz], i) => {
+    [[REST_SEATS.tea.lx, 0.46, REST_SEATS.tea.lz], [-1.55, 0.49, 2.42], [1.55, 0.49, 2.42]].forEach(([cx, cy, cz], i) => {
       put(g, new THREE.CylinderGeometry(0.3, 0.32, 0.08, 18), new THREE.MeshStandardMaterial({ color: cushCols[i % 2], roughness: 0.85 }), cx, cy + 0.03, cz);
       put(g, new THREE.CylinderGeometry(0.04, 0.04, 0.02, 10), M.gold, cx, cy + 0.08, cz);
     });
@@ -5610,6 +5825,65 @@ export function createWorld(THREE, renderer) {
     put(g, new THREE.BoxGeometry(0.46, 0.04, 0.34), M.woodDark, 0, 0.51, 2.72);
     put(g, new THREE.CylinderGeometry(0.06, 0.045, 0.08, 12), porcelain, -0.1, 0.57, 2.72);
     put(g, new THREE.CylinderGeometry(0.06, 0.045, 0.08, 12), porcelain, 0.1, 0.57, 2.72);
+
+    //  v3.10.1) 3D 연출 소품 — ① 연잎찻잔(다과상) ② 공양 한 상(밥그릇·국그릇·수저) ③ 따뜻한 김
+    const TY = 0.892;                        // 다과상 상판 윗면
+    //  ① 연잎찻잔 — 방석 바로 앞 다과상 위에 놓인 잔 (차를 마시는 동안 손으로 옮겨 간다)
+    restTeaCupGrp = new THREE.Group();
+    restTeaCupGrp.name = 'rest-tea-cup';
+    restTeaCupGrp.position.set(-0.12, TY, 0.52);
+    restTeaCupGrp.visible = false;
+    g.add(restTeaCupGrp);
+    {
+      const leafT = new THREE.MeshStandardMaterial({ color: 0x4f9a5e, roughness: 0.6, emissive: 0x123a1c, emissiveIntensity: 0.25, side: THREE.DoubleSide });
+      const lf = put(restTeaCupGrp, new THREE.CircleGeometry(0.135, 20), leafT, 0, 0.014, 0);
+      lf.rotation.x = -Math.PI / 2;
+      put(restTeaCupGrp, new THREE.CylinderGeometry(0.072, 0.05, 0.095, 18), porcelain, 0, 0.064, 0);
+      const rim = put(restTeaCupGrp, new THREE.TorusGeometry(0.07, 0.008, 6, 20), porcelain, 0, 0.112, 0);
+      rim.rotation.x = Math.PI / 2;
+      const surf = put(restTeaCupGrp, new THREE.CircleGeometry(0.062, 18), new THREE.MeshStandardMaterial({ color: 0xa9c45e, roughness: 0.25, emissive: 0x4a6a1a, emissiveIntensity: 0.5 }), 0, 0.104, 0);
+      surf.rotation.x = -Math.PI / 2;
+    }
+    //  ② 공양 한 상 — 원목 쟁반 + 밥그릇(흰 쌀밥) + 국그릇(맑은 국) + 나물 반찬 + 수저(숟가락·젓가락)
+    restMealGrp = new THREE.Group();
+    restMealGrp.name = 'rest-meal-set';
+    restMealGrp.position.set(0.24, TY, 0.44);
+    restMealGrp.visible = false;
+    g.add(restMealGrp);
+    {
+      const trayM = new THREE.MeshStandardMaterial({ color: 0x7a4a24, roughness: 0.6 });
+      put(restMealGrp, new THREE.BoxGeometry(0.68, 0.028, 0.44), trayM, 0, 0.014, 0);
+      // 밥그릇 + 흰 쌀밥
+      put(restMealGrp, new THREE.CylinderGeometry(0.106, 0.076, 0.082, 20), porcelain, -0.17, 0.068, -0.03);
+      const rice = put(restMealGrp, new THREE.SphereGeometry(0.09, 16, 10), new THREE.MeshStandardMaterial({ color: 0xfbf6e8, roughness: 0.9, emissive: 0x3a3424, emissiveIntensity: 0.2 }), -0.17, 0.108, -0.03);
+      rice.scale.set(1, 0.42, 1);
+      // 국그릇 + 맑은 국
+      put(restMealGrp, new THREE.CylinderGeometry(0.088, 0.066, 0.064, 20), porcelain, 0.15, 0.06, -0.04);
+      const soup = put(restMealGrp, new THREE.CircleGeometry(0.078, 18), new THREE.MeshStandardMaterial({ color: 0xc9964a, roughness: 0.3, emissive: 0x5a3c10, emissiveIntensity: 0.35 }), 0.15, 0.093, -0.04);
+      soup.rotation.x = -Math.PI / 2;
+      // 나물 반찬 접시
+      put(restMealGrp, new THREE.CylinderGeometry(0.062, 0.05, 0.022, 16), porcelain, 0.02, 0.04, -0.125);
+      const namul = put(restMealGrp, new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshStandardMaterial({ color: 0x5c9a4a, roughness: 0.85, flatShading: true }), 0.02, 0.056, -0.125);
+      namul.scale.set(1, 0.45, 1);
+      // 수저 — 숟가락(쟁반 앞쪽) + 젓가락 두 짝
+      restMealSpoon = new THREE.Group();
+      restMealSpoon.position.set(0.075, 0.04, 0.045);
+      restMealGrp.add(restMealSpoon);
+      put(restMealSpoon, new THREE.CylinderGeometry(0.008, 0.011, 0.15, 6), trayM, 0, 0, 0.075).rotation.x = Math.PI / 2;
+      const spb = put(restMealSpoon, new THREE.SphereGeometry(0.034, 10, 8), trayM, 0, 0.004, 0.16);
+      spb.scale.set(0.95, 0.4, 1.3);
+      [-0.175, -0.15].forEach((cx) => put(restMealGrp, new THREE.CylinderGeometry(0.005, 0.006, 0.17, 5), trayM, cx, 0.04, 0.115).rotation.x = Math.PI / 2);
+    }
+    //  ③ 따뜻한 김 — 다과상 위로 모락모락 (스프라이트 파티클 · 연출 중에만 보인다)
+    for (let i = 0; i < 12; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xfff4e4, transparent: true, opacity: 0, depthWrite: false }));
+      sp.position.set(0.06, TY + 0.1, 0.46);
+      sp.scale.setScalar(0.15);
+      sp.visible = false;
+      sp.userData = { phase: i / 12, ox: (Math.random() - 0.5) * 0.12, oz: (Math.random() - 0.5) * 0.1, sp: 0.34 + Math.random() * 0.16, sw: Math.random() * 6.28 };
+      g.add(sp);
+      restSteam.push(sp);
+    }
 
     // 9) 따뜻한 다실 조명 (실내 은은한 등불 빛)
     const rl = new THREE.PointLight(0xffbe6e, 16, 8.5, 2);
@@ -5631,6 +5905,68 @@ export function createWorld(THREE, renderer) {
     rHit.position.set(0, 2.0, 0.35);
     rHit.userData = { kind: 'rest', id: 'rest' };
     g.add(rHit); hitMeshes.push(rHit);
+  }
+
+  /* v3.10.1 — 공양간 '잠시 쉬어가기' 평온 이펙트: 은은한 빛무리 + 떠오르는 연잎·연꽃 잎 (툇마루 자리 주변 · 월드 좌표) */
+  const restPetalTex = canvasTex(64, 64, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.save(); c.translate(32, 32); c.rotate(-0.5);
+    const gr = c.createLinearGradient(-18, 0, 18, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0.98)'); gr.addColorStop(1, 'rgba(255,255,255,0.55)');
+    c.fillStyle = gr;
+    c.beginPath();
+    c.moveTo(0, -27); c.quadraticCurveTo(21, -4, 0, 27); c.quadraticCurveTo(-21, -4, 0, -27); c.fill();
+    c.restore();
+  });
+  {
+    restPeaceGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xb8f2c4, transparent: true, opacity: 0, depthWrite: false }));
+    restPeaceGlow.position.set(RS_REST.x, 1.28, RS_REST.z);
+    restPeaceGlow.scale.setScalar(2.0);
+    restPeaceGlow.visible = false;
+    root.add(restPeaceGlow);
+    for (let i = 0; i < 14; i++) {
+      const pm = new THREE.SpriteMaterial({ map: restPetalTex, color: i % 3 === 0 ? 0xff6fa4 : (i % 3 === 1 ? 0x3fbc6a : 0xffb43c), transparent: true, opacity: 0, depthWrite: false });
+      const sp = new THREE.Sprite(pm);
+      sp.visible = false;
+      sp.userData = { ang: (i / 14) * Math.PI * 2, rad: 0.46 + (i % 4) * 0.1, sp: 0.24 + (i % 5) * 0.04, phase: i / 14, sw: 0.5 + (i % 3) * 0.2 };
+      root.add(sp);
+      restPetals.push(sp);
+    }
+  }
+
+  /* v3.10.1 — 공양간 연출 3D 반영 API */
+  function showRestAction(kind) {
+    restFx.active = true; restFx.kind = kind;
+    restFx.steamOn = (kind === 'tea' || kind === 'bowl');
+    restFx.peace = (kind === 'rest');
+    restFx.cupOnTable = true; restFx.spoonOnTable = true;
+    if (restTeaCupGrp) restTeaCupGrp.visible = (kind === 'tea');
+    if (restMealGrp) restMealGrp.visible = (kind === 'bowl');
+    if (restMealSpoon) restMealSpoon.visible = (kind === 'bowl');
+    restPeaceT = 0;
+    return { ...restFx };
+  }
+  function hideRestAction() {
+    restFx.active = false; restFx.kind = null; restFx.steamOn = false; restFx.peace = false;
+    if (restTeaCupGrp) restTeaCupGrp.visible = false;
+    if (restMealGrp) restMealGrp.visible = false;
+    for (const sp of restSteam) { sp.visible = false; sp.material.opacity = 0; }
+    if (restPeaceGlow) restPeaceGlow.visible = false;
+    for (const sp of restPetals) { sp.visible = false; sp.material.opacity = 0; }
+    return { ...restFx };
+  }
+  function setRestHandCup(onTable) {
+    restFx.cupOnTable = !!onTable;
+    if (restTeaCupGrp) restTeaCupGrp.visible = !!onTable && restFx.kind === 'tea' && restFx.active;
+    return restFx.cupOnTable;
+  }
+  function setRestHandSpoon(onTable) {
+    restFx.spoonOnTable = !!onTable;
+    if (restMealSpoon) restMealSpoon.visible = !!onTable && restFx.kind === 'bowl' && restFx.active;
+    return restFx.spoonOnTable;
+  }
+  function pulseRestPeace() {
+    if (restFx.peace) restPeaceT = 0;
   }
 
   /* ── C) 광장 공동 발원석 — 앞마당 한가운데의 원형 연꽃 문양 석판 ── */
@@ -6518,7 +6854,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.10.0'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.10.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -6556,11 +6892,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.10.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.10.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.10.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.10.1'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -6683,7 +7019,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.10.0');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.10.1');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8130,6 +8466,44 @@ export function createWorld(THREE, renderer) {
         st.scale.setScalar(0.7 + ph * 1.2);
       }
     }
+    // v3.10.1 사찰 공양간 연출 — 따뜻한 김 · 평온 파동(빛무리 · 연잎·연꽃 잎)
+    if (restSteam.length) {
+      if (restFx.steamOn) {
+        for (const sp of restSteam) {
+          const u = sp.userData;
+          const k = ((time * u.sp + u.phase) % 1);
+          sp.visible = true;
+          sp.position.set(-0.08 + u.ox + Math.sin(time * 1.8 + u.sw) * 0.05 * (0.4 + k), 0.97 + k * 0.66, 0.49 + u.oz + Math.cos(time * 1.4 + u.sw) * 0.035 * (0.4 + k));
+          sp.material.opacity = Math.sin(Math.min(1, k / 0.85) * Math.PI) * 0.8;
+          sp.scale.setScalar(0.2 + k * 0.44);
+        }
+      } else if (restSteam[0] && restSteam[0].visible) {
+        for (const sp of restSteam) { sp.visible = false; sp.material.opacity = 0; }
+      }
+    }
+    if (restPeaceGlow) {
+      if (restFx.peace) {
+        restPeaceT += dt;
+        const pk = (restPeaceT % 0.85) / 0.85;
+        restPeaceGlow.visible = true;
+        restPeaceGlow.material.opacity = Math.sin(pk * Math.PI) * 0.34;
+        restPeaceGlow.scale.setScalar(2.2 + pk * 1.1);
+        for (const sp of restPetals) {
+          const u = sp.userData;
+          const k = ((time * u.sp + u.phase) % 1);
+          const a = u.ang + time * 0.35 * u.sw;
+          const rr = u.rad * (0.78 + 0.38 * k);
+          sp.visible = true;
+          sp.position.set(RS_REST.x + Math.cos(a) * rr, RS_REST.y + 0.10 + k * 1.5, RS_REST.z + Math.sin(a) * rr);
+          sp.material.opacity = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.95;
+          sp.scale.set(0.21 + 0.06 * Math.sin(time * 2 + u.sw), 0.3, 1);
+          sp.material.rotation = Math.sin(time * 1.2 + u.sw) * 0.6;
+        }
+      } else if (restPeaceGlow.visible) {
+        restPeaceGlow.visible = false;
+        for (const sp of restPetals) { sp.visible = false; sp.material.opacity = 0; }
+      }
+    }
     // v3.9.0 공동 이벤트 효과 — 금빛 파동(합동 타종) · 소원등 · 공동 발원
     for (const ring of bellWaves) {
       const ud = ring.userData;
@@ -8370,6 +8744,8 @@ export function createWorld(THREE, renderer) {
       shopHitMeshes: hitMeshes.filter((h) => h.userData && h.userData.kind === 'shop').length,
       altar: !!altarGroup, altarAnim: { ...altarAnim },
       rest: !!restGroup, vow: !!vowGroup,
+      restFx: { ...restFx, steam: restSteam.length, petals: restPetals.length, peaceGlow: !!(restPeaceGlow && restPeaceGlow.visible) },
+      hotei: !!hoteiInfo.group, hoteiRelief: !!hoteiInfo.relief,
       skyLanterns: skyLanterns.filter((g) => g.userData.active).length,
       bellWaves: bellWaves.filter((r) => r.visible && r.userData.t < r.userData.dur).length,
       restPointLight: restGroup.children.some((ch) => ch.isPointLight)
@@ -8414,9 +8790,16 @@ export function createWorld(THREE, renderer) {
     },
     zodiac: { ZODIAC, statues: ZODIAC_STATUES, group: zodiacPlaza, altar: { x: ZODIAC.cx, z: ZODIAC.cz } },
     shop: { ...SHOP, group: shopGroup, obstacles: SHOP_OBSTACLES },
-    altar: { ...ALTAR, group: altarGroup, obstacles: ALTAR_OBSTACLES, setOffering: setAltarOffering, get state() { return { ...altarAnim }; } },
-    rest: { ...REST, group: restGroup, obstacles: REST_OBSTACLES, area: REST_AREA },
+    altar: { ...ALTAR, group: altarGroup, obstacles: ALTAR_OBSTACLES, setOffering: setAltarOffering, spots: ALTAR_SHOW_SPOTS, get state() { return { ...altarAnim }; } },
+    rest: {
+      ...REST, group: restGroup, obstacles: REST_OBSTACLES, area: REST_AREA,
+      seats: { tea: restSeatWorld('tea'), bowl: restSeatWorld('bowl'), rest: restSeatWorld('rest') },
+      showAction: showRestAction, hideAction: hideRestAction,
+      setHandCup: setRestHandCup, setHandSpoon: setRestHandSpoon, pulsePeace: pulseRestPeace,
+      get action() { return { ...restFx, peaceT: Number(Math.max(0, restPeaceT).toFixed(2)) }; }
+    },
     vow: { ...VOW_SPOT, group: vowGroup },
+    hotei: hoteiInfo,
     fx: {
       bellWave, wishLantern, vowBurst, setAltarOffering,
       get skyLanterns() { return skyLanterns.filter((g) => g.userData.active).length; }

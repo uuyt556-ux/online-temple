@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.10.0) 서비스 워커 · 캐시 online-temple-v3.10.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.10.1) 서비스 워커 · 캐시 online-temple-v3.10.1
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -88,27 +88,33 @@
            localStorage('onlineTemple.lang') 저장 · 첫 방문 navigator.language 로 자동(ko면 한국어, 그 외 English) ·
            js/strings.js 에 STRINGS.en · EN_PHRASES(약 640개 원문) · DOM 자동 번역 · js/data.js 에 영문 콘텐츠(법문 24편·12지신·치유 한마디 등) 추가 ·
            전 모달·프롬프트·토스트·도반 대화·아바타 꾸미기·공양품점·12지신·구역 이동 14곳·108염주·실시간 채팅 영어 번역 ·
-           3D 안내판·현판은 한국어 사찰 미감 유지(근접 프롬프트·모달은 선택 언어로 표시) · sw 캐시 online-temple-v3.10.0 */
-const CACHE = 'online-temple-v3.10.0';
+           3D 안내판·현판은 한국어 사찰 미감 유지(근접 프롬프트·모달은 선택 언어로 표시) · sw 캐시 online-temple-v3.10.0
+   v3.10.1: 🍵 사찰 공양간·🌿 야외 공양단 3D 연출 — 버튼을 누르면 모달이 닫히고 내 아바타가 다과상 앞 방석/툇마루
+           또는 야외 공양단 정면으로 걸어가 연잎차 마시기(3D 연잎찻잔·김) · 공양 한 그릇(밥·국·수저·김) ·
+           잠시 쉬어가기(명상 호흡·평온 파동·연잎 페탈) · 야외 공양단 향/꽃/차 올리기(두 손으로 올려 합장 인사)를
+           실제로 행하고 돌아온다 · 카메라가 아바타와 공양상/제단을 가까이 비추고 머리 위 말풍선(KO/EN) 표시 ·
+           이동 키/조이스틱 입력 시 즉시 중단하고 정상 보행 복귀 · 🌟 야외 공양단 바로 뒤에 금빛 포대화상(미륵보살 좌상 — 사진 알파 매트 입체 릴리프
+           + 금빛 뒷면 볼륨 + 3D 화강암 연화 좌대 + 금빛 두광 · 주변 가장자리 바위를 뒤로 물림) 모심 · sw 캐시 online-temple-v3.10.1 */
+const CACHE = 'online-temple-v3.10.1';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.10.0',
-  './styles-live.css?v=3.10.0',
+  './styles.css?v=3.10.1',
+  './styles-live.css?v=3.10.1',
   './manifest.json',
-  './js/game.js?v=3.10.0',
-  './js/strings.js?v=3.10.0',
-  './js/mala.js?v=3.10.0',
-  './js/world.js?v=3.10.0',
-  './js/avatar.js?v=3.10.0',
-  './js/deco.js?v=3.10.0',
-  './js/devotees.js?v=3.10.0',
-  './js/live.js?v=3.10.0',
-  './js/audio.js?v=3.10.0',
-  './js/data.js?v=3.10.0',
-  './js/store.js?v=3.10.0',
-  './js/auth.js?v=3.10.0',
+  './js/game.js?v=3.10.1',
+  './js/strings.js?v=3.10.1',
+  './js/mala.js?v=3.10.1',
+  './js/world.js?v=3.10.1',
+  './js/avatar.js?v=3.10.1',
+  './js/deco.js?v=3.10.1',
+  './js/devotees.js?v=3.10.1',
+  './js/live.js?v=3.10.1',
+  './js/audio.js?v=3.10.1',
+  './js/data.js?v=3.10.1',
+  './js/store.js?v=3.10.1',
+  './js/auth.js?v=3.10.1',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -119,10 +125,13 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.10.0',
-  './assets/recline-v382-normal.webp?v=3.10.0',
-  './assets/recline-v382-height.png?v=3.10.0',
-  './assets/hall2-taenghwa.webp?v=3.10.0',
+  './assets/recline-v382.webp?v=3.10.1',
+  './assets/recline-v382-normal.webp?v=3.10.1',
+  './assets/recline-v382-height.png?v=3.10.1',
+  './assets/hall2-taenghwa.webp?v=3.10.1',
+  './assets/hotei-v3101.webp?v=3.10.1',
+  './assets/hotei-v3101-normal.webp?v=3.10.1',
+  './assets/hotei-v3101-height.png?v=3.10.1',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',

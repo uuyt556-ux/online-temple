@@ -11,35 +11,35 @@ import {
   POND_LUCK, POND_LUCK_EN, PHOTO_LINES, PHOTO_LINES_EN,
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.10.0';
+} from './data.js?v=3.10.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.10.0';
-import { Sfx } from './audio.js?v=3.10.0';
-import { createMonk } from './avatar.js?v=3.10.0';
+} from './store.js?v=3.10.1';
+import { Sfx } from './audio.js?v=3.10.1';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR } from './avatar.js?v=3.10.1';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.10.0';
-import { createDevotees } from './devotees.js?v=3.10.0';
+} from './deco.js?v=3.10.1';
+import { createDevotees } from './devotees.js?v=3.10.1';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
-  ALTAR, REST, REST_AREA, VOW_SPOT
-} from './world.js?v=3.10.0';
+  ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS
+} from './world.js?v=3.10.1';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.10.0';
-import { createLive } from './live.js?v=3.10.0';
+} from './strings.js?v=3.10.1';
+import { createLive } from './live.js?v=3.10.1';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.10.0';
+} from './mala.js?v=3.10.1';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.10.0';
+} from './auth.js?v=3.10.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -204,7 +204,8 @@ const __temple = {
         world: world && world.altar ? { ...world.altar.state } : null
       };
     },
-    info: { x: ALTAR.x, z: ALTAR.z, sign: ALTAR.sign, promptR: ALTAR.promptR }
+    info: { x: ALTAR.x, z: ALTAR.z, sign: ALTAR.sign, promptR: ALTAR.promptR },
+    spots: ALTAR_SHOW_SPOTS
   },
   rest: {
     open: () => openRestModal(),
@@ -213,8 +214,30 @@ const __temple = {
       const r = restToday();
       return { day: r.day, tea: todayCount(r, 'tea'), bowl: todayCount(r, 'bowl'), rest: todayCount(r, 'rest') };
     },
-    info: { x: REST.x, z: REST.z, door: REST.door, sign: REST.sign, area: REST_AREA, attendee: REST.attendee, promptR: REST.promptR }
+    info: { x: REST.x, z: REST.z, door: REST.door, sign: REST.sign, area: REST_AREA, attendee: REST.attendee, promptR: REST.promptR },
+    seats: () => (world && world.rest ? world.rest.seats : null)
   },
+  /* v3.10.1 — 공양간 · 야외 공양단 3D 연출 (검증 · 디버그용) */
+  get hotei() {
+    const h = world && world.hotei;
+    return h ? { x: h.x, z: h.z, width: h.width, height: h.height, thickness: h.thickness, relief: !!h.relief, dais: h.dais, halo: h.halo, group: !!h.group } : null;
+  },
+  get scene() {
+    const rs = document.querySelector('#restSpeech');
+    return {
+      active: sceneShow.active, venue: sceneShow.venue, kind: sceneShow.kind, phase: sceneShow.phase,
+      t: Number(sceneShow.t.toFixed(3)), dur: sceneShow.dur, camMix: Number(sceneShow.camMix.toFixed(3)),
+      bubble: sceneShow.bubbleOn, bubbleOn: sceneShow.bubbleOn, bubbleText: rs ? (rs.textContent || '') : '', bubbleVisible: !!(rs && !rs.hidden && rs.classList.contains('is-on')),
+      canceled: sceneShow.canceled || 0, done: sceneShow.done || 0, returning: !!sceneShow.returning,
+      events: sceneShow.events.slice(), keys: input.keys.size, joy: [Number(input.joy.x.toFixed(2)), Number(input.joy.y.toFixed(2))],
+      look: sceneShow.look ? { x: Number(sceneShow.look.x.toFixed(2)), y: Number(sceneShow.look.y.toFixed(2)), z: Number(sceneShow.look.z.toFixed(2)) } : null,
+      cam: { yaw: Number(cam.yaw.toFixed(3)), pitch: Number(cam.pitch.toFixed(3)), dist: Number(cam.dist.toFixed(3)), curDist: Number(cam.curDist.toFixed(3)) },
+      monk: monk && monk.restState ? monk.restState() : null,
+      fx: world && world.rest ? world.rest.action : null,
+      altarFx: world && world.altar ? { ...world.altar.state } : null
+    };
+  },
+  sceneCancel: () => cancelSceneShow(),
   vow: {
     open: () => openVowModal(),
     submit: (text) => submitVow(text),
@@ -246,7 +269,7 @@ function startLive() {
     isModalOpen, toast, groundHeightAt,
     devotees: () => devotees,
     getAvatar: () => state.avatar,
-    getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : 'hapjang') : null),
+    getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : (monk.action === 'hapjang' ? 'hapjang' : null)) : null),
     onEvent: (e, me) => onLiveEvent(e, me)
   });
   live.start();
@@ -336,6 +359,7 @@ let travelBusy = false;
 function travelTo(key) {
   const s = TRAVEL_SPOTS[key];
   if (!s || !introDone || travelBusy) return false;
+  if (sceneShow.active || sceneShow.returning) abortSceneShow();
   if (monk && monk.busy) stopBow();
   travelBusy = true;
   const fade = $('#fade');
@@ -374,6 +398,7 @@ function goViewOffering(hall, kind, id) {
   const h = hall === 2 ? 2 : (hall === 3 ? 3 : 1);
   const s = HALL_VIEW[h];
   if (!s || !introDone || viewBusy) return false;
+  if (sceneShow.active || sceneShow.returning) abortSceneShow();
   if (monk && monk.busy) stopBow();
   viewBusy = true;
   const spot = { ...s };
@@ -501,7 +526,7 @@ function setChant(track, opts = {}) {
 
 /* ───────────── 동자승 행동 ───────────── */
 function doHapjang() {
-  if (MENU_OPEN || !monk || monk.busy || isModalOpen()) return;
+  if (MENU_OPEN || !monk || monk.busy || isModalOpen() || sceneShow.active) return;
   Sfx.wake();
   const ok = monk.playHapjang(() => {
     state.hapjang += 1;
@@ -548,7 +573,7 @@ function stopBow() {
 }
 
 function doBow() {
-  if (MENU_OPEN || !monk || isModalOpen()) return;
+  if (MENU_OPEN || !monk || isModalOpen() || sceneShow.active) return;
   if (monk.busy) { stopBow(); return; }
   Sfx.wake();
 
@@ -1065,7 +1090,7 @@ function restoreAltar3D() {
 
 /* ── 야외 공양단 ── */
 function openAltarModal() {
-  if (isModalOpen()) return;
+  if (isModalOpen() || sceneShow.active) return;
   hideWishPop();
   paintAltarModal();
   openModal('altarModal');
@@ -1113,23 +1138,28 @@ function offerAltar(kind) {
   a[kind + 'Day'] = a.day;
   const gain = ALTAR_MERIT + (first ? ALTAR_DAILY_BONUS : 0);
   addMerit(gain); save(); updateHud();
-  if (world && world.altar) world.altar.setOffering(kind, a[kind]);
-  try {
-    if (kind === 'tea') Sfx.bowl(0.1, 587.33, true);
-    else if (kind === 'flower') Sfx.chime(0.14);
-    else Sfx.woodblock(0.16);
-  } catch (e) { /* 무시 */ }
   vibrate(14);
   const it = tr().altar.items[kind];
-  showFloater(t('{ico} {label} +{n} 공덕', { ico: it.ico, label: it.label, n: gain }), { small: true, dy: 1.7 });
-  toast(t('{ico} {done} (공덕 +{n})', { ico: it.ico, done: it.done, n: gain }), 2800);
-  paintAltarModal();
-  return { kind, count: a[kind], gain, first };
+  const finish = () => {
+    if (world && world.altar) world.altar.setOffering(kind, a[kind]);
+    try {
+      if (kind === 'tea') Sfx.bowl(0.1, 587.33, true);
+      else if (kind === 'flower') Sfx.chime(0.14);
+      else Sfx.woodblock(0.16);
+    } catch (e) { /* 무시 */ }
+    showFloater(t('{ico} {label} +{n} 공덕', { ico: it.ico, label: it.label, n: gain }), { small: true, dy: 1.7 });
+    toast(t('{ico} {done} (공덕 +{n})', { ico: it.ico, done: it.done, n: gain }), 2800);
+  };
+  // v3.10.1: 모달을 닫고 내 아바타가 야외 공양단 앞으로 걸어가 향·꽃·차를 올리는 3D 연출
+  // (제단 3D 공양 반영·효과음·토스트는 아바타가 올려놓는 'place' 단계에 맞춰 실행)
+  const started = startSceneShow('altar', kind, { finish });
+  if (!started) { finish(); paintAltarModal(); }
+  return { kind, count: a[kind], gain, first, show: !!started };
 }
 
 /* ── 사찰 공양간(쉼터) ── */
 function openRestModal() {
-  if (isModalOpen()) return;
+  if (isModalOpen() || sceneShow.active) return;
   hideWishPop();
   paintRestModal();
   openModal('restModal');
@@ -1178,23 +1208,297 @@ function restAction(kind) {
   const gain = (REST_MERIT[kind] || 10) + (first ? REST_DAILY_BONUS : 0);
   addMerit(gain); save(); updateHud();
   const Tx = tr().rest;
-  try {
-    if (kind === 'tea') Sfx.bowl(0.1, 587.33, true);
-    else if (kind === 'bowl') Sfx.woodblock(0.18);
-    else Sfx.chime(0.12);
-  } catch (e) { /* 무시 */ }
-  if (monk && !monk.busy) { try { monk.playHapjang(() => {}); } catch (e) { /* 무시 */ } }
   vibrate(14);
-  if (kind === 'rest') {
-    const peace = pick(Tx.peace);
-    showFloater(t('🌿 {peace} +{n} 공덕', { peace, n: gain }), { small: true, dy: 1.8 });
-    toast(t('🌿 {peace} (공덕 +{n})', { peace, n: gain }), 3600);
-  } else {
-    showFloater(t('{ico} {label} +{n} 공덕', { ico: Tx.items[kind].ico, label: Tx.items[kind].label, n: gain }), { small: true, dy: 1.7 });
-    toast(t('{ico} {done} (공덕 +{n})', { ico: Tx.items[kind].ico, done: Tx.items[kind].done, n: gain }), 3200);
+  const finish = () => {
+    try {
+      if (kind === 'tea') Sfx.bowl(0.1, 587.33, true);
+      else if (kind === 'bowl') Sfx.woodblock(0.18);
+      else Sfx.chime(0.12);
+    } catch (e) { /* 무시 */ }
+    if (kind === 'rest') {
+      const peace = pick(Tx.peace);
+      showFloater(t('🌿 {peace} +{n} 공덕', { peace, n: gain }), { small: true, dy: 1.8 });
+      toast(t('🌿 {peace} (공덕 +{n})', { peace, n: gain }), 3600);
+    } else {
+      showFloater(t('{ico} {label} +{n} 공덕', { ico: Tx.items[kind].ico, label: Tx.items[kind].label, n: gain }), { small: true, dy: 1.7 });
+      toast(t('{ico} {done} (공덕 +{n})', { ico: Tx.items[kind].ico, done: Tx.items[kind].done, n: gain }), 3200);
+    }
+  };
+  // v3.10.1: 모달을 닫고 내 아바타가 다과상 앞 방석/툇마루 자리로 걸어가 앉아 실제로 행동하는 3D 연출
+  const started = startSceneShow('rest', kind, { finish });
+  if (!started) { finish(); paintRestModal(); }
+  return { kind, count: r[kind], gain, first, show: !!started };
+}
+
+/* ───────────── v3.10.1 — 사찰 공양간 · 야외 공양단 3D 연출 ─────────────
+   버튼을 누르면 모달이 닫히고, 내 아바타가 공양간 방석/툇마루(또는 야외 공양단 정면)로 걸어가
+   앉아서/서서 실제로 행동한 뒤 돌아온다. 이동 키·조이스틱을 움직이면 즉시 중단되고 정상 보행으로 복귀. */
+const sceneShow = {
+  active: false, venue: null, kind: null, phase: 'idle', t: 0, dur: 0,
+  from: null, seat: null, cam0: null, camTo: null, camMix: 0, look: null,
+  walkDur: 0.7, backDur: 0.6, bubbleOn: false,
+  pending: null, returning: null, canceled: 0, done: 0, events: []
+};
+const sClamp01 = (x) => Math.max(0, Math.min(1, x));
+const sLerp = (a, b, k) => a + (b - a) * k;
+const sSmooth = (a, b, x) => { const k = sClamp01((x - a) / Math.max(0.0001, b - a)); return k * k * (3 - 2 * k); };
+const sEase = (x) => { const k = sClamp01(x); return k * k * (3 - 2 * k); };
+const sAngDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+const sLerpAng = (a, b, k) => a + sAngDiff(a, b) * k;
+function sSfx(fn) { try { fn(); } catch (e) { /* 무시 */ } }
+
+/* 야외 공양단 연출 설정 — 향·꽃·차 3종 (서는 자리 · 카메라 · 바라보는 점) */
+const ALTAR_SCENES = {
+  incense: { seat: { x: ALTAR_SHOW_SPOTS.stand.x, z: ALTAR_SHOW_SPOTS.stand.z, facing: -Math.PI / 2 },
+             look: { x: -4.46, y: 1.22, z: 9.58 }, cam: { yaw: Math.PI / 2, pitch: 0.31, dist: 3.80 } },
+  flower:  { seat: { x: ALTAR_SHOW_SPOTS.stand.x, z: ALTAR_SHOW_SPOTS.stand.z, facing: -Math.PI / 2 },
+             look: { x: -4.46, y: 1.24, z: 9.52 }, cam: { yaw: Math.PI / 2, pitch: 0.30, dist: 4.35 } },
+  tea:     { seat: { x: ALTAR_SHOW_SPOTS.stand.x, z: ALTAR_SHOW_SPOTS.stand.z - 0.16, facing: -Math.PI / 2 },
+             look: { x: -4.82, y: 1.04, z: 8.74 }, cam: { yaw: Math.PI / 2 + 0.42, pitch: 0.28, dist: 3.25 } }
+};
+
+function sceneConfig(venue, kind) {
+  if (venue === 'rest') {
+    if (!world || !world.rest || !world.rest.seats) return null;
+    const seat = world.rest.seats[kind];
+    if (!seat || !REST_ACTION_DUR[kind]) return null;
+    const cam = kind === 'rest'
+      ? { yaw: -1.79, pitch: 0.26, dist: 3.05 }
+      : { yaw: 0.95, pitch: 0.46, dist: 3.15 };
+    return { seat: { x: seat.x, z: seat.z, y: seat.y, facing: seat.facing }, look: null, cam, dur: REST_ACTION_DUR[kind] };
   }
-  paintRestModal();
-  return { kind, count: r[kind], gain, first };
+  if (venue === 'altar') {
+    const cfg = ALTAR_SCENES[kind];
+    if (!cfg) return null;
+    return { seat: { ...cfg.seat }, look: { ...cfg.look }, cam: { ...cfg.cam }, dur: OFFER_ACTION_DUR };
+  }
+  return null;
+}
+
+function sceneSpeechText(venue, kind) {
+  const T = tr();
+  if (venue === 'altar') return (T.altar && T.altar.speech && T.altar.speech[kind]) || '';
+  return (T.rest && T.rest.speech && T.rest.speech[kind]) || '';
+}
+
+function applySceneCam(m) {
+  const c0 = sceneShow.cam0, c1 = sceneShow.camTo;
+  if (!c0 || !c1) return;
+  const k = sClamp01(m);
+  sceneShow.camMix = k;
+  cam.yaw = c0.yaw + sAngDiff(c0.yaw, c1.yaw) * k;
+  cam.pitch = c0.pitch + (c1.pitch - c0.pitch) * k;
+  cam.dist = c0.dist + (c1.dist - c0.dist) * k;
+}
+
+function hideRestSpeech() {
+  const rs = document.querySelector('#restSpeech');
+  if (!rs) return;
+  rs.classList.remove('is-on');
+  rs.hidden = true;
+}
+
+function applyScenePending() {
+  const p = sceneShow.pending;
+  if (!p || p.applied) return;
+  p.applied = true;
+  sSfx(() => p.finish());
+}
+
+function startSceneShow(venue, kind, opts = {}) {
+  if (!introDone || !world || !monk) return false;
+  const cfg = sceneConfig(venue, kind);
+  if (!cfg) return false;
+  if (sceneShow.active) abortSceneShow();
+  if (sceneShow.returning) { sceneShow.returning = null; }
+  if (monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
+  if (venue === 'rest') closeModal('restModal'); else closeModal('altarModal');
+  resetInput();
+  hideWishPop();
+  const from = { x: player.x, z: player.z, y: player.y, rot: player.rot };
+  const seat = { x: cfg.seat.x, z: cfg.seat.z, y: cfg.seat.y != null ? cfg.seat.y : groundHeightAt(cfg.seat.x, cfg.seat.z), facing: cfg.seat.facing };
+  sceneShow.from = from; sceneShow.seat = seat;
+  sceneShow.venue = venue; sceneShow.kind = kind; sceneShow.dur = cfg.dur;
+  sceneShow.look = cfg.look ? { ...cfg.look } : null;
+  sceneShow.cam0 = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist };
+  sceneShow.camTo = { yaw: cfg.cam.yaw, pitch: cfg.cam.pitch, dist: cfg.cam.dist };
+  sceneShow.camMix = 0; sceneShow.bubbleOn = false;
+  sceneShow.phase = 'move'; sceneShow.t = 0; sceneShow.active = true;
+  const dist = Math.hypot(seat.x - from.x, seat.z - from.z);
+  sceneShow.walkDur = sClamp01(dist / 5.2); sceneShow.walkDur = Math.max(0.45, Math.min(1.05, sceneShow.walkDur));
+  sceneShow.backDur = Math.max(0.40, Math.min(0.85, dist / 5.6));
+  sceneShow.pending = opts.finish ? { finish: opts.finish, applied: false } : null;
+  sceneShow.events = [];
+  sceneShow.returning = null;
+  hideRestSpeech();
+  try { document.body.classList.add('is-scene'); } catch (e) { /* 무시 */ }
+  applySceneCam(0);
+  if (venue === 'rest' && world.rest) world.rest.hideAction();
+  return true;
+}
+
+function beginScenePerform() {
+  const s = sceneShow;
+  s.phase = 'perform'; s.t = 0;
+  player.x = s.seat.x; player.z = s.seat.z; player.y = s.seat.y; player.rot = s.seat.facing; player.speed = 0;
+  if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+  let ok = false;
+  if (s.venue === 'rest') {
+    ok = monk.playRest(s.kind, { onStage: onSceneStage, onDone: onSceneActionDone });
+    if (ok && world && world.rest) world.rest.showAction(s.kind);
+    applyScenePending();
+  } else {
+    ok = monk.playOffer(s.kind, { onStage: onSceneStage, onDone: onSceneActionDone });
+  }
+  if (!ok) {
+    // 애니메이션이 막혔으면 안전하게 마무리
+    applyScenePending();
+    finishSceneShow(false);
+  }
+}
+
+function onSceneStage(ev) {
+  const s = sceneShow;
+  if (!s.active) return;
+  s.events.push(ev);
+  if (s.venue === 'rest') {
+    if (ev === 'pickup') {
+      if (s.kind === 'tea' && world && world.rest) world.rest.setHandCup(false);
+      else if (s.kind === 'bowl' && world && world.rest) world.rest.setHandSpoon(false);
+      if (s.kind === 'bowl') sSfx(() => Sfx.woodblock(0.1));
+    } else if (ev === 'sip') {
+      sSfx(() => Sfx.bowl(0.07, 587.33, true));
+    } else if (ev === 'eat') {
+      sSfx(() => Sfx.bowl(0.07, 523.25, true));
+    } else if (ev === 'greet') {
+      sSfx(() => Sfx.hapjang());
+    } else if (ev === 'putdown') {
+      if (s.kind === 'tea' && world && world.rest) world.rest.setHandCup(true);
+      else if (s.kind === 'bowl' && world && world.rest) world.rest.setHandSpoon(true);
+    } else if (ev === 'breathe') {
+      if (world && world.rest) world.rest.pulsePeace();
+      sSfx(() => Sfx.chime(0.05));
+    }
+  } else if (s.venue === 'altar') {
+    if (ev === 'item') {
+      sSfx(() => Sfx.chime(0.06));
+    } else if (ev === 'place') {
+      applyScenePending();
+    } else if (ev === 'hapjang') {
+      sSfx(() => Sfx.hapjang());
+      vibrate(12);
+    }
+  }
+}
+
+function onSceneActionDone() {
+  const s = sceneShow;
+  if (!s.active) return;
+  applyScenePending();
+  if (world && world.rest) world.rest.hideAction();
+  hideRestSpeech();
+  s.bubbleOn = false;
+  s.phase = 'back'; s.t = 0;
+  s.done += 1;
+}
+
+function restoreSceneFrom() {
+  const s = sceneShow;
+  if (s.from) {
+    player.x = s.from.x; player.z = s.from.z; player.y = s.from.y; player.rot = s.from.rot;
+  }
+  player.speed = 0;
+  if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+}
+
+/* 연출 완료(정상 복귀) 또는 강제 종료 */
+function finishSceneShow(instant) {
+  const s = sceneShow;
+  applyScenePending();
+  if (monk && monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
+  if (world && world.rest) world.rest.hideAction();
+  hideRestSpeech();
+  restoreSceneFrom();
+  if (s.cam0) { cam.yaw = s.cam0.yaw; cam.pitch = s.cam0.pitch; cam.dist = s.cam0.dist; }
+  s.active = false; s.phase = 'idle'; s.t = 0; s.camMix = 0; s.bubbleOn = false;
+  s.look = null; s.returning = null; s.pending = null;
+  try { document.body.classList.remove('is-scene'); } catch (e) { /* 무시 */ }
+  if (!instant) s.done = (s.done || 0);
+}
+
+/* 사용자가 이동 키/조이스틱을 움직이면 즉시 일어나 정상 보행으로 복귀 */
+function cancelSceneShow() {
+  const s = sceneShow;
+  if (!s.active) return false;
+  applyScenePending();
+  if (monk && monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
+  if (world && world.rest) world.rest.hideAction();
+  hideRestSpeech();
+  restoreSceneFrom();
+  s.returning = { t: 0, dur: 0.38, fromMix: s.camMix };
+  s.active = false; s.phase = 'idle'; s.t = 0; s.bubbleOn = false; s.look = null; s.pending = null;
+  s.canceled += 1;
+  try { document.body.classList.remove('is-scene'); } catch (e) { /* 무시 */ }
+  return true;
+}
+
+/* 이동 등으로 연출이 끼어들면 즉시 정리 (페이드 이동 전에 호출) */
+function abortSceneShow() {
+  if (sceneShow.active) finishSceneShow(true);
+  if (sceneShow.returning) {
+    sceneShow.returning = null;
+    if (sceneShow.cam0) { cam.yaw = sceneShow.cam0.yaw; cam.pitch = sceneShow.cam0.pitch; cam.dist = sceneShow.cam0.dist; }
+    sceneShow.camMix = 0;
+  }
+}
+
+function updateSceneCamReturn(dt) {
+  const r = sceneShow.returning;
+  if (!r) return;
+  r.t += dt;
+  const k = sClamp01(r.t / r.dur);
+  applySceneCam(r.fromMix * (1 - sEase(k)));
+  if (k >= 1) {
+    sceneShow.returning = null;
+    sceneShow.camMix = 0;
+    if (sceneShow.cam0) { cam.yaw = sceneShow.cam0.yaw; cam.pitch = sceneShow.cam0.pitch; cam.dist = sceneShow.cam0.dist; }
+  }
+}
+
+function updateSceneShow(dt) {
+  const s = sceneShow;
+  s.t += dt;
+  const seat = s.seat, from = s.from;
+  if (s.phase === 'move') {
+    const u = sClamp01(s.t / s.walkDur);
+    const e = u * 0.68 + sEase(u) * 0.32;
+    player.x = from.x + (seat.x - from.x) * e;
+    player.z = from.z + (seat.z - from.z) * e;
+    const destY = s.venue === 'rest' ? seat.y - 0.06 : seat.y;
+    player.y = from.y + (destY - from.y) * sSmooth(0.08, 0.72, e);
+    const dir = Math.atan2(seat.x - from.x, seat.z - from.z);
+    player.rot = sLerpAng(dir, seat.facing, sSmooth(0.55, 1.0, u));
+    player.speed = 4.5 * (u < 0.86 ? 1 : Math.max(0.25, 1 - (u - 0.86) / 0.14 * 0.75));
+    applySceneCam(sEase(sClamp01(s.t / 0.85)));
+    if (u >= 1) beginScenePerform();
+  } else if (s.phase === 'perform') {
+    player.x = seat.x; player.z = seat.z; player.y = seat.y; player.rot = seat.facing; player.speed = 0;
+    applySceneCam(1);
+    s.bubbleOn = s.t > 0.45 && s.t < s.dur - 0.35;
+  } else if (s.phase === 'back') {
+    const u = sClamp01(s.t / s.backDur);
+    const e = sEase(u);
+    player.x = seat.x + (from.x - seat.x) * e;
+    player.z = seat.z + (from.z - seat.z) * e;
+    const startY = s.venue === 'rest' ? seat.y - 0.08 : seat.y;
+    player.y = startY + (from.y - startY) * sSmooth(0.0, 0.6, e);
+    const dir = Math.atan2(from.x - seat.x, from.z - seat.z);
+    player.rot = sLerpAng(seat.facing, dir, sSmooth(0.0, 0.45, u));
+    player.speed = 4.6 * (u > 0.12 ? 1 : 0.55);
+    applySceneCam(1 - sEase(u));
+    s.bubbleOn = false;
+    if (u >= 1) finishSceneShow(false);
+  }
 }
 
 /* ── 광장 공동 발원 ── */
@@ -2152,7 +2456,7 @@ function updateNameLabels() {
   labelTick++;
   const pb = $('#playerBubble');
   if (pb) {
-    const show = introDone && !isModalOpen();
+    const show = introDone && !isModalOpen() && !sceneShow.active;
     pb.hidden = !show;
     if (show) {
       projV.set(player.x, player.y + 1.62, player.z).project(camera);
@@ -2160,6 +2464,29 @@ function updateNameLabels() {
         pb.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
         pb.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
       }
+    }
+  }
+  // v3.10.1: 공양간 · 야외 공양단 3D 연출 — 아바타 머리 위 말풍선
+  const rs = $('#restSpeech');
+  if (rs) {
+    if (sceneShow.active && sceneShow.bubbleOn) {
+      const by = player.y + (sceneShow.venue === 'altar' ? 1.66 : 1.46);
+      projV.set(player.x, by, player.z).project(camera);
+      if (projV.z < 1) {
+        const bw = window.innerWidth, bh = window.innerHeight;
+        let bx = (projV.x * 0.5 + 0.5) * bw, byPx = (-projV.y * 0.5 + 0.5) * bh;
+        bx = clamp(bx, 104, bw - 104);
+        byPx = clamp(byPx, 108, bh - 230);
+        rs.style.left = bx + 'px';
+        rs.style.top = byPx + 'px';
+      }
+      const txt = sceneSpeechText(sceneShow.venue, sceneShow.kind);
+      if (txt && rs.textContent !== txt) rs.textContent = txt;
+      if (rs.hidden) rs.hidden = false;
+      rs.classList.add('is-on');
+    } else if (!rs.hidden || rs.classList.contains('is-on')) {
+      rs.classList.remove('is-on');
+      rs.hidden = true;
     }
   }
   if (labelTick % 2 || !devotees) return;
@@ -2922,17 +3249,23 @@ function updateCamera(dt, snap) {
   const inside2 = hInside === 2;
   const inside3 = hInside === 3;
   const inside = inside1 || inside2 || inside3;
+  const sceneCam = sceneShow.active || !!sceneShow.returning;
   const maxDist = inside ? 13.2 : 12.0;
-  const minDist = inside ? 3.0 : 3.4;
+  // v3.10.1: 공양간 · 야외 공양단 연출 동안에는 카메라를 가까이 붙여 아바타와 공양상을 비춘다
+  const minDist = sceneCam ? 1.85 : (inside ? 3.0 : 3.4);
   if (cam.dist < minDist) cam.dist = minDist;
   if (cam.dist > 13.2) cam.dist = 13.2;
   const targetDist = Math.min(cam.dist, maxDist);
-  cam.curDist += (targetDist - cam.curDist) * (snap ? 1 : (1 - Math.exp(-dt * 5)));
+  cam.curDist += (targetDist - cam.curDist) * (snap ? 1 : (1 - Math.exp(-dt * (sceneCam ? 9 : 5))));
 
-  // 큰절 중에는 시선을 방석 쪽으로 낮춰 자세가 잘 보이게
-  const eyeY = monk && monk.busy ? 0.62 : (inside ? 1.62 : 1.45);
+  // 큰절 중에는 시선을 방석 쪽으로 낮춰 자세가 잘 보이게 (서서 하는 야외 공양단 연출은 가슴 높이)
+  const eyeY = monk && monk.busy
+    ? ((sceneShow.active && sceneShow.venue === 'altar') ? 1.18 : 0.62)
+    : (inside ? 1.62 : 1.45);
   _tmpTarget.set(player.x, player.y + eyeY, player.z);
-  cam.target.lerp(_tmpTarget, snap ? 1 : (1 - Math.exp(-dt * 9)));
+  // 야외 공양단 연출 — 제단과 아바타 사이 지점을 바라보게 해 제단 위 공양물이 한눈에 들어오게
+  if (sceneShow.active && sceneShow.look) _tmpTarget.set(sceneShow.look.x, sceneShow.look.y, sceneShow.look.z);
+  cam.target.lerp(_tmpTarget, snap ? 1 : (1 - Math.exp(-dt * (sceneShow.active ? 5.5 : 9))));
 
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   let cx = cam.target.x + Math.sin(cam.yaw) * cp * cam.curDist;
@@ -2965,6 +3298,7 @@ function updateCamera(dt, snap) {
 }
 
 function updatePlayer(dt) {
+  updateSceneCamReturn(dt);
   let ix = 0, iz = 0;
   if (input.keys.has('KeyW') || input.keys.has('ArrowUp')) iz += 1;
   if (input.keys.has('KeyS') || input.keys.has('ArrowDown')) iz -= 1;
@@ -2974,6 +3308,17 @@ function updatePlayer(dt) {
   iz += input.joy.y;
   let mag = Math.hypot(ix, iz);
   if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
+
+  // v3.10.1: 공양간 · 야외 공양단 3D 연출 중 — 이동 입력이 들어오면 즉시 일어나 정상 보행으로 복귀
+  if (sceneShow.active) {
+    const moveInput = mag > 0.18 || input.keys.size > 0;
+    if (moveInput) cancelSceneShow();
+    else {
+      updateSceneShow(dt);
+      if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+      return;
+    }
+  }
 
   const actionLock = !!(monk && monk.busy);
   if (!introDone || MENU_OPEN || isModalOpen() || actionLock || cine.active) { ix = 0; iz = 0; mag = 0; }
@@ -3025,7 +3370,7 @@ let promptAuto = { key: '', shownAt: 0, expired: false };
 function updatePrompt() {
   const el = $('#prompt');
   if (!el) return;
-  if (!introDone || isModalOpen() || MENU_OPEN || cine.active) { el.hidden = true; promptAction = null; return; }
+  if (!introDone || isModalOpen() || MENU_OPEN || cine.active || sceneShow.active) { el.hidden = true; promptAction = null; return; }
   let text = null, autoKey = null;
   const hNow = hallAt(player.x, player.z);
   if (hNow === 1) {
@@ -3216,11 +3561,11 @@ function bindStageControls() {
     p.x = e.clientX; p.y = e.clientY;
     if (pointers.size === 2) {
       const d = twoDist();
-      if (pinchPrev > 0 && d > 0) cam.dist = clamp(cam.dist * (pinchPrev / d), 3.2, 11.5);
+      if (pinchPrev > 0 && d > 0 && !sceneShow.active) cam.dist = clamp(cam.dist * (pinchPrev / d), 3.2, 11.5);
       pinchPrev = d;
       return;
     }
-    if (dragId === e.pointerId && isModalOpen() === false) {
+    if (dragId === e.pointerId && isModalOpen() === false && !sceneShow.active) {
       cam.yaw -= dx * 0.0056;
       cam.pitch = clamp(cam.pitch - dy * 0.0042, -0.3, 1.12);
     }
@@ -3252,6 +3597,7 @@ function bindStageControls() {
 
   stage.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (sceneShow.active) return;
     cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.0012), 3.2, 11.5);
   }, { passive: false });
 
@@ -3261,6 +3607,7 @@ function bindStageControls() {
 
 function onTap(clientX, clientY) {
   if (!renderer || !camera || !world) return;
+  if (sceneShow.active) return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointerV.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   pointerV.y = -((clientY - rect.top) / rect.height) * 2 + 1;

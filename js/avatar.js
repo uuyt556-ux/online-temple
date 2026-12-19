@@ -4,7 +4,7 @@
    v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
 
-import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.10.0';
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.10.1';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -23,6 +23,10 @@ export const LOOKS = {
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+
+/* v3.10.1 — 공양간 · 야외 공양단 3D 연출 길이(초) — 게임 루프(game.js)와 공유 */
+export const REST_ACTION_DUR = { tea: 3.30, bowl: 3.45, rest: 3.25 };
+export const OFFER_ACTION_DUR = 3.40;
 
 /**
  * SD 체형 인물을 만든다. (플레이어 · 도반 공용)
@@ -409,6 +413,79 @@ export function createMonk(THREE, opts = {}) {
   const BOW_SEG = 3.1;              // 한 배에 3.1초
   const BOW_DUR = BOW_SEG * 3;      // 삼배 = 9.3초
 
+  /* ── v3.10.1: 사찰 공양간(연잎차 · 공양 한 그릇 · 쉼) · 야외 공양단(향 · 꽃 · 차) 3D 연출 소품 ── */
+  const propMat = {
+    porcelain: new THREE.MeshStandardMaterial({ color: 0xf2ecdd, roughness: 0.35, emissive: 0x3a2c12, emissiveIntensity: 0.16 }),
+    tea: new THREE.MeshStandardMaterial({ color: 0xa9c45e, roughness: 0.25, emissive: 0x4a6a1a, emissiveIntensity: 0.5 }),
+    leaf: new THREE.MeshStandardMaterial({ color: 0x4f9a5e, roughness: 0.6, emissive: 0x123a1c, emissiveIntensity: 0.25, side: THREE.DoubleSide }),
+    wood: new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.55 }),
+    stick: new THREE.MeshStandardMaterial({ color: 0x7c5a34, roughness: 0.85 }),
+    ember: new THREE.MeshBasicMaterial({ color: 0xff7a2a, toneMapped: false }),
+    petal: new THREE.MeshStandardMaterial({ color: 0xff9ec6, roughness: 0.55, emissive: 0x5a2038, emissiveIntensity: 0.35 }),
+    petal2: new THREE.MeshStandardMaterial({ color: 0xf7c4d8, roughness: 0.6, emissive: 0x4a1a2c, emissiveIntensity: 0.3 }),
+    stem: new THREE.MeshStandardMaterial({ color: 0x3f8d5a, roughness: 0.8 }),
+    center: new THREE.MeshStandardMaterial({ color: 0xffd85e, roughness: 0.5, emissive: 0x6b4a10, emissiveIntensity: 0.4 })
+  };
+  const addP = (parent, geo, m, x = 0, y = 0, z = 0) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  };
+  // ① 연잎찻잔 (오른손 · 손 위치에 붙어 팔을 따라 움직인다)
+  const handCup = new THREE.Group(); handCup.name = 'rest-hand-cup';
+  handCup.position.set(0, -0.415, 0); handCup.visible = false; armR.add(handCup);
+  addP(handCup, new THREE.CylinderGeometry(0.066, 0.046, 0.085, 16), propMat.porcelain, 0, 0.052, 0);
+  const hcRim = addP(handCup, new THREE.TorusGeometry(0.064, 0.007, 6, 18), propMat.porcelain, 0, 0.095, 0); hcRim.rotation.x = Math.PI / 2;
+  const hcTea = addP(handCup, new THREE.CircleGeometry(0.057, 16), propMat.tea, 0, 0.087, 0); hcTea.rotation.x = -Math.PI / 2;
+  const hcLeaf = addP(handCup, new THREE.SphereGeometry(0.026, 8, 6), propMat.leaf, 0.046, 0.092, 0.024); hcLeaf.scale.set(1.2, 0.22, 0.8);
+  // ② 나무 숟가락 (오른손)
+  const handSpoon = new THREE.Group(); handSpoon.name = 'rest-hand-spoon';
+  handSpoon.position.set(0, -0.415, 0.02); handSpoon.visible = false; armR.add(handSpoon);
+  addP(handSpoon, new THREE.CylinderGeometry(0.008, 0.011, 0.15, 6), propMat.wood, 0, 0.07, 0);
+  const hsBowl = addP(handSpoon, new THREE.SphereGeometry(0.036, 10, 8), propMat.wood, 0, 0.155, 0.004); hsBowl.scale.set(0.92, 0.34, 1.2);
+  // ③ 야외 공양단 — 두 손으로 드는 소품 (몸통 기준 · 양손이 모이는 자리)
+  const carryBox = new THREE.Group(); carryBox.name = 'offer-carry'; body.add(carryBox);
+  const carryIncense = new THREE.Group(); carryBox.add(carryIncense);
+  [-0.052, 0, 0.052].forEach((sx, i) => {
+    const st = addP(carryIncense, new THREE.CylinderGeometry(0.007, 0.009, 0.36, 6), propMat.stick, sx, 0.16, (i - 1) * 0.024);
+    st.rotation.z = -sx * 0.5;
+    addP(carryIncense, new THREE.SphereGeometry(0.017, 8, 6), propMat.ember, sx * 0.9, 0.345, (i - 1) * 0.024);
+  });
+  carryIncense.visible = false;
+  const carryFlower = new THREE.Group(); carryBox.add(carryFlower);
+  {
+    addP(carryFlower, new THREE.CylinderGeometry(0.011, 0.013, 0.24, 6), propMat.stem, 0, 0.07, 0);
+    const bloom = new THREE.Group(); bloom.position.set(0, 0.215, 0); carryFlower.add(bloom);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const pt = addP(bloom, new THREE.ConeGeometry(0.042, 0.15, 5), i % 2 ? propMat.petal2 : propMat.petal, Math.cos(a) * 0.04, 0.05, Math.sin(a) * 0.04);
+      pt.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+    }
+    addP(bloom, new THREE.SphereGeometry(0.036, 10, 8), propMat.center, 0, 0.075, 0);
+    const lf = addP(carryFlower, new THREE.CircleGeometry(0.085, 12), propMat.leaf, 0.085, 0.115, 0.02); lf.rotation.set(-0.9, 0.4, 0.6);
+  }
+  carryFlower.visible = false;
+  const carryTea = new THREE.Group(); carryBox.add(carryTea);
+  {
+    addP(carryTea, new THREE.CylinderGeometry(0.03, 0.022, 0.012, 12), propMat.wood, 0, 0.006, 0);
+    addP(carryTea, new THREE.CylinderGeometry(0.068, 0.048, 0.088, 16), propMat.porcelain, 0, 0.058, 0);
+    const rim = addP(carryTea, new THREE.TorusGeometry(0.066, 0.007, 6, 18), propMat.porcelain, 0, 0.102, 0); rim.rotation.x = Math.PI / 2;
+    const tea = addP(carryTea, new THREE.CircleGeometry(0.059, 16), propMat.tea, 0, 0.094, 0); tea.rotation.x = -Math.PI / 2;
+  }
+  carryTea.visible = false;
+  function resetProps() {
+    handCup.visible = false; handSpoon.visible = false;
+    carryIncense.visible = false; carryFlower.visible = false; carryTea.visible = false;
+  }
+
+  const REST_STAGES = {
+    tea: [[0.95, 'pickup'], [1.72, 'sip'], [2.68, 'putdown']],
+    bowl: [[0.80, 'greet'], [1.72, 'pickup'], [2.18, 'eat'], [2.82, 'putdown']],
+    rest: [[0.85, 'breathe'], [1.65, 'breathe'], [2.45, 'breathe']]
+  };
+  const OFFER_STAGES = [[0.30, 'item'], [1.66, 'place'], [2.28, 'hapjang']];
+
   function canAct() { return !act.type; }
 
   function playHapjang(onPeak) {
@@ -425,10 +502,38 @@ export function createMonk(THREE, opts = {}) {
     return true;
   }
 
+  /* v3.10.1 — 공양간 행동(앉아서): tea 연잎차 · bowl 공양 한 그릇 · rest 잠시 쉬어가기 */
+  function playRest(kind, opts = {}) {
+    if (act.type) return false;
+    if (!REST_ACTION_DUR[kind]) return false;
+    resetProps();
+    act.type = 'rest'; act.restKind = kind; act.t = 0; act.dur = REST_ACTION_DUR[kind];
+    act.stageI = 0; act.stages = REST_STAGES[kind] || [];
+    act.cb = opts.onStage || null; act.done = opts.onDone || null;
+    ringT = 0; ringKind = kind === 'rest' ? 'peace' : 'soft';
+    ringMat.color.setHex(kind === 'rest' ? 0xb4f2c0 : 0xffe08a);
+    return true;
+  }
+
+  /* v3.10.1 — 야외 공양단 행동(서서): incense 향 · flower 꽃 · tea 차 — 두 손으로 올린 뒤 합장 인사 */
+  function playOffer(kind, opts = {}) {
+    if (act.type) return false;
+    if (kind !== 'incense' && kind !== 'flower' && kind !== 'tea') return false;
+    resetProps();
+    act.type = 'offer'; act.offerKind = kind; act.t = 0; act.dur = OFFER_ACTION_DUR;
+    act.stageI = 0; act.stages = OFFER_STAGES;
+    act.cb = opts.onStage || null; act.done = opts.onDone || null;
+    ringT = 0; ringKind = 'soft';
+    ringMat.color.setHex(0xffe08a);
+    return true;
+  }
+
   function cancel() {
     if (!act.type) return null;
     const was = act.type;
     act.type = null;
+    resetProps();
+    ringMat.color.setHex(0xffe08a); ringKind = 'soft';
     return was;
   }
 
@@ -499,6 +604,108 @@ export function createMonk(THREE, opts = {}) {
 
   let elapsedTime = 0;
 
+  /* v3.10.1 — 키프레임 트랙 보간(구간별 smoothstep) · 0~1 범위 자르기 */
+  const seg01 = (x) => Math.max(0, Math.min(1, x));
+  function track(t, keys) {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) {
+      if (t <= keys[i][0]) {
+        const a = keys[i - 1], b = keys[i];
+        const k = easeInOut(seg01((t - a[0]) / Math.max(0.0001, b[0] - a[0])));
+        return a[1] + (b[1] - a[1]) * k;
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+
+  /* 공양간 — 방석에 앉아(큰절 자세와 같은 무릎 꿇은 다리) 연잎차 · 공양 · 쉼을 행한다 */
+  function applyRestPose(kind, t, dur) {
+    const sit = easeInOut(seg01(t / 0.40)) * easeInOut(seg01((dur - t) / 0.30));
+    legL.rotation.x = 1.15 * sit; legR.rotation.x = 1.15 * sit;
+    legL.rotation.z = 0.28 * sit; legR.rotation.z = -0.28 * sit;
+    rig.position.y = -0.155 * sit;
+    body.position.z = -0.06 * sit;
+    body.rotation.z = 0;
+
+    let aLx = -0.55, aLz = -0.10, aRx = -0.55, aRz = 0.10, headX = 0.08, lean = 0.05;
+    let drink = 0, spTilt = 0, breatheY = 0, cupOn = false, spoonOn = false;
+
+    if (kind === 'tea') {
+      // 무릎 위 → 다과상의 연잎찻잔 집기 → 입가로 들어 올려 기울여 마시기 → 내려놓기 → 무릎 위
+      aRx = track(t, [[0, -0.55], [0.50, -0.55], [0.95, -1.12], [1.50, -2.15], [2.25, -2.15], [2.68, -1.12], [3.10, -0.55]]);
+      aRz = track(t, [[0, 0.10], [0.50, 0.10], [0.95, 0.16], [1.50, 0.52], [2.25, 0.52], [2.68, 0.16], [3.10, 0.10]]);
+      headX = track(t, [[0, 0.08], [0.95, 0.14], [1.50, 0.02], [1.70, -0.10], [2.05, -0.10], [2.28, 0.06], [2.68, 0.10], [3.10, 0.08]]);
+      lean = track(t, [[0, 0.05], [0.95, 0.08], [1.50, 0.0], [2.25, 0.0], [2.68, 0.06], [3.10, 0.05]]);
+      drink = track(t, [[1.58, 0], [1.86, 0.85], [2.06, 0.85], [2.24, 0]]);
+      cupOn = t >= 0.95 && t < 2.68;
+    } else if (kind === 'bowl') {
+      // 무릎 위 → 합장 인사 → 왼손으로 그릇 받치고 오른손 숟가락 → 고개 끄덕이며 공양 → 내려놓기 → 무릎 위
+      aRx = track(t, [[0, -0.55], [0.45, -0.55], [0.85, -1.29], [1.15, -1.29], [1.45, -0.75], [1.72, -1.05], [2.10, -2.02], [2.45, -2.02], [2.80, -1.05], [3.15, -0.55]]);
+      aRz = track(t, [[0, 0.10], [0.45, 0.10], [0.85, 0.49], [1.15, 0.49], [1.45, 0.14], [1.72, 0.16], [2.10, 0.50], [2.45, 0.50], [2.80, 0.16], [3.15, 0.10]]);
+      aLx = track(t, [[0, -0.55], [0.45, -0.55], [0.85, -1.29], [1.15, -1.29], [1.58, -0.98], [2.68, -0.98], [3.05, -0.55]]);
+      aLz = track(t, [[0, -0.10], [0.45, -0.10], [0.85, -0.49], [1.15, -0.49], [1.58, -0.06], [2.68, -0.06], [3.05, -0.10]]);
+      headX = track(t, [[0, 0.08], [0.45, 0.08], [0.85, 0.34], [1.15, 0.34], [1.45, 0.10], [2.10, 0.20], [2.45, 0.20], [2.80, 0.14], [3.15, 0.12]]);
+      if (t > 2.12 && t < 2.60) headX += 0.14 * Math.sin((t - 2.12) / 0.45 * Math.PI * 2) * (1 - (t - 2.12) / 0.62);
+      lean = track(t, [[0, 0.05], [0.45, 0.05], [0.85, 0.12], [1.15, 0.12], [1.45, 0.06], [2.10, 0.09], [2.80, 0.06], [3.15, 0.05]]);
+      spTilt = track(t, [[1.86, 0], [2.08, 0.55], [2.36, 0.55], [2.58, 0]]);
+      spoonOn = t >= 1.72 && t < 2.80;
+    } else {
+      // 잠시 쉬어가기 — 두 손을 무릎에 올리고 조용히 숨을 고른다 (명상 자세)
+      const br = Math.sin(t * 1.55);
+      aLx = -0.70; aRx = -0.70;
+      aLz = track(t, [[0, -0.10], [0.50, 0.26], [2.95, 0.26]]);
+      aRz = -aLz;
+      headX = 0.20 + 0.04 * br;
+      lean = 0.08 + 0.018 * br;
+      breatheY = 0.012 * br * sit;
+    }
+
+    armL.rotation.x = lerp(0.13, aLx, sit);
+    armL.rotation.z = lerp(0.13, aLz, sit);
+    armR.rotation.x = lerp(0.13, aRx, sit);
+    armR.rotation.z = lerp(-0.13, aRz, sit);
+    head.rotation.x = lerp(0, headX, sit);
+    head.rotation.y = 0;
+    body.position.y = 0.46 - 0.02 * sit + breatheY;
+    body.rotation.x = lean * sit;
+    if (kind === 'rest') body.rotation.z = 0.012 * Math.sin(t * 0.8) * sit;
+
+    handCup.visible = cupOn && sit > 0.5;
+    if (handCup.visible) {
+      handCup.rotation.x = -(armR.rotation.x + body.rotation.x) - drink;
+      handCup.rotation.z = -armR.rotation.z;
+    }
+    handSpoon.visible = spoonOn && sit > 0.5;
+    if (handSpoon.visible) {
+      handSpoon.rotation.x = -(armR.rotation.x + body.rotation.x) - spTilt;
+      handSpoon.rotation.z = -armR.rotation.z;
+    }
+  }
+
+  /* 야외 공양단 — 서서 두 손으로 공양을 올리고(가슴 → 이마 → 제단에 올림) 합장 인사 */
+  function applyOfferPose(kind, t, dur) {
+    const ax = track(t, [[0, 0.13], [0.42, -1.15], [0.95, -2.28], [1.25, -2.28], [1.66, -1.25], [1.95, -1.25], [2.25, -1.29], [2.95, -1.29], [dur, 0.13]]);
+    const az = track(t, [[0, 0.13], [0.42, 0.62], [0.95, 0.74], [1.25, 0.74], [1.66, 0.60], [1.95, 0.56], [2.25, 0.49], [2.95, 0.49], [dur, 0.13]]);
+    const lean = track(t, [[0, 0], [0.42, 0.04], [0.95, 0.0], [1.25, 0.02], [1.66, 0.34], [1.95, 0.32], [2.25, 0.10], [2.95, 0.09], [dur, 0]]);
+    let headX = track(t, [[0, 0], [0.42, 0.08], [0.95, 0.20], [1.25, 0.20], [1.66, 0.04], [1.95, 0.06], [2.25, 0.32], [2.95, 0.30], [dur, 0]]);
+    if (t > 2.30 && t < 2.95) headX += 0.10 * Math.sin((t - 2.30) * 5.2) * seg01((2.95 - t) / 0.5);
+    armL.rotation.x = ax; armR.rotation.x = ax;
+    armL.rotation.z = -az; armR.rotation.z = az;
+    body.position.set(0, 0.46, 0);
+    body.rotation.x = lean; body.rotation.z = 0;
+    head.rotation.x = headX; head.rotation.y = 0;
+    rig.position.y = 0;
+    legL.rotation.set(0, 0, 0); legR.rotation.set(0, 0, 0);
+    // 두 손이 모이는 자리에 공양 소품을 들고 있는다
+    const hy = 0.475 - 0.415 * Math.cos(az) * Math.cos(ax);
+    const hz = -0.415 * Math.cos(az) * Math.sin(ax);
+    carryBox.position.set(0, hy - 0.02, hz + 0.03);
+    const hold = t >= 0.30 && t < 1.66;
+    carryIncense.visible = kind === 'incense' && hold;
+    carryFlower.visible = kind === 'flower' && hold;
+    carryTea.visible = kind === 'tea' && hold;
+  }
+
   function update(dt, time, speed) {
     elapsedTime = time;
     const out = { step: null, done: null };
@@ -557,13 +764,34 @@ export function createMonk(THREE, opts = {}) {
           out.done = 'bow';
           if (act.done) act.done();
         }
+      } else if (act.type === 'rest' || act.type === 'offer') {
+        if (act.type === 'rest') {
+          applyRestPose(act.restKind, act.t, act.dur);
+          if (act.restKind === 'rest' && ringKind === 'peace' && ringT >= 1.35) ringT = 0;   // 쉼 — 평온 파동 반복
+        } else {
+          applyOfferPose(act.offerKind, act.t, act.dur);
+        }
+        const stages = act.stages || [];
+        while (act.stageI < stages.length && act.t >= stages[act.stageI][0]) {
+          const ev = stages[act.stageI][1];
+          act.stageI += 1;
+          if (act.cb) act.cb(ev);
+        }
+        if (act.t >= act.dur) {
+          const was = act.type;
+          out.done = was;
+          act.type = null;
+          resetProps();
+          ringMat.color.setHex(0xffe08a); ringKind = 'soft';
+          if (act.done) act.done();
+        }
       }
     }
 
     // 이펙트 링
     if (ringT < 1.8) {
       ringT += dt;
-      const p = ringT / (ringKind === 'bow' ? 1.6 : 1.0);
+      const p = ringT / (ringKind === 'bow' ? 1.6 : (ringKind === 'peace' ? 1.35 : 1.0));
       const pr = clamp01(p);
       ring.scale.setScalar(0.6 + pr * 1.4);
       ringMat.opacity = Math.max(0, 1 - pr) * 0.7;
@@ -574,12 +802,22 @@ export function createMonk(THREE, opts = {}) {
     return out;
   }
 
+  function restState() {
+    return {
+      action: act.type, kind: act.type === 'rest' ? act.restKind : (act.type === 'offer' ? act.offerKind : null),
+      t: Number(act.t.toFixed(2)), dur: act.dur,
+      cup: handCup.visible, spoon: handSpoon.visible,
+      incense: carryIncense.visible, flower: carryFlower.visible, tea: carryTea.visible,
+      armR: Number(armR.rotation.x.toFixed(2)), head: Number(head.rotation.x.toFixed(2)), ring: Number(ringMat.opacity.toFixed(2))
+    };
+  }
+
   return {
     group: root,
     ring,
     figure: fig,
     dispose: fig.dispose,
-    update, playHapjang, playBow, cancel, canAct,
+    update, playHapjang, playBow, playRest, playOffer, cancel, canAct, restState,
     get busy() { return !!act.type; },
     get action() { return act.type; },
     get progress() { return act.type === 'bow' ? act.t / act.dur : 0; }

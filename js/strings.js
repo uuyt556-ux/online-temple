@@ -32,7 +32,12 @@ export const STRINGS = {
       todayTitle: '오늘 올린 공양',
       todayLine: '향 {incense}번 · 꽃 {flower}번 · 차 {tea}번',
       note: '공양은 무료로 올릴 수 있으며, 하루 첫 공양에 보너스 공덕이 더해집니다',
-      floorNote: '가까이 다가가면 공양단을 여는 버튼이 나타납니다'
+      floorNote: '가까이 다가가면 공양단을 여는 버튼이 나타납니다',
+      speech: {
+        incense: '🪔 향을 올려 마음을 맑힙니다',
+        flower: '🪷 꽃 한 송이를 올립니다',
+        tea: '🍵 따뜻한 차 한 잔을 올립니다'
+      }
     },
     rest: {
       name: '사찰 공양간',
@@ -57,7 +62,12 @@ export const STRINGS = {
         '마음을 비우면 그 자리에 평안이 스며듭니다.',
         '따뜻한 차처럼, 마음도 따뜻하게 식혀 보세요.'
       ],
-      floorNote: '가까이 다가가면 공양간을 여는 버튼이 나타납니다'
+      floorNote: '가까이 다가가면 공양간을 여는 버튼이 나타납니다',
+      speech: {
+        tea: '🍵 연잎차 한 잔',
+        bowl: '🍚 감사히 공양합니다',
+        rest: '🌿 마음이 고요해집니다'
+      }
     },
     vow: {
       name: '광장 공동 발원',
@@ -118,7 +128,12 @@ export const STRINGS = {
       todayTitle: 'Offerings made today',
       todayLine: 'Incense ×{incense} · Flowers ×{flower} · Tea ×{tea}',
       note: 'Offerings are free of charge, and the first offering of each kind today earns bonus merit',
-      floorNote: 'Approach the altar to see the button that opens it'
+      floorNote: 'Approach the altar to see the button that opens it',
+      speech: {
+        incense: '🪔 Offering incense to clear the mind',
+        flower: '🪷 Offering a flower',
+        tea: '🍵 Offering a warm cup of tea'
+      }
     },
     rest: {
       name: 'Temple Tea House',
@@ -143,7 +158,12 @@ export const STRINGS = {
         'Empty the mind, and peace settles into its place.',
         'Like warm tea, let your heart settle warmly too.'
       ],
-      floorNote: 'Approach the tea house to see the button that opens it'
+      floorNote: 'Approach the tea house to see the button that opens it',
+      speech: {
+        tea: '🍵 A cup of lotus-leaf tea',
+        bowl: '🍚 I receive this meal with gratitude',
+        rest: '🌿 My mind grows still'
+      }
     },
     vow: {
       name: 'Plaza Group Vow',
@@ -696,6 +716,13 @@ export const EN_PHRASES = {
   '🏮 소원등 띄우기 · 연못 위로 소원을 띄워요 (공덕 +15)': '🏮 Float a Wish Lantern · send a wish over the pond (Merit +15)',
   '🌿 야외 공양단': '🌿 Outdoor Offering Altar',
   '🍵 사찰 공양간': '🍵 Temple Tea House',
+  /* v3.10.1 — 공양간 · 야외 공양단 3D 연출 머리 위 말풍선 */
+  '🪔 향을 올려 마음을 맑힙니다': '🪔 Offering incense to clear the mind',
+  '🪷 꽃 한 송이를 올립니다': '🪷 Offering a flower',
+  '🍵 따뜻한 차 한 잔을 올립니다': '🍵 Offering a warm cup of tea',
+  '🍵 연잎차 한 잔': '🍵 A cup of lotus-leaf tea',
+  '🍚 감사히 공양합니다': '🍚 I receive this meal with gratitude',
+  '🌿 마음이 고요해집니다': '🌿 My mind grows still',
   '🪷 광장 공동 발원': '🪷 Plaza Group Vow',
   '야외 공양단 · 향 · 꽃 · 차': 'Outdoor Offering Altar · Incense · Flowers · Tea',
   '사찰 공양간 · 다실 · 쉼터': 'Temple Tea House · Tea Room · Rest',

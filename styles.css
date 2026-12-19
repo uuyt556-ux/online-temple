@@ -1978,3 +1978,50 @@ html.is-play .pay-note { color: #7a5a1e; font-weight: 700; }
   box-shadow: inset 0 0 0 1px rgba(63, 154, 114, 0.25);
 }
 .lang-pick:active { transform: scale(0.98); }
+
+/* ══════════ v3.10.1 사찰 공양간 · 야외 공양단 3D 연출 머리 위 말풍선 ══════════ */
+.rest-speech {
+  position: absolute;
+  z-index: 12;
+  left: 50%; top: 40%;
+  transform: translate(-50%, -100%) scale(0.86);
+  max-width: min(78vw, 250px);
+  padding: 8px 14px 9px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #fffaf0, #fbe8bd);
+  border: 1.5px solid rgba(196, 152, 76, 0.6);
+  color: #3c2a12;
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.34;
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  box-shadow: 0 10px 22px rgba(20, 36, 24, 0.38), 0 0 0 4px rgba(255, 232, 170, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  will-change: left, top, transform, opacity;
+}
+.rest-speech::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: #fbe8bd;
+  border-right: 1.5px solid rgba(196, 152, 76, 0.6);
+  border-bottom: 1.5px solid rgba(196, 152, 76, 0.6);
+  transform: rotate(45deg);
+  border-bottom-right-radius: 3px;
+}
+.rest-speech.is-on { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+/* v3.10.1: 공양간·야외 공양단 3D 연출 중에는 마주침·실시간 채팅 버튼을 잠시 숨겨 화면을 가리지 않는다 */
+body.is-scene #liveMeet, body.is-scene #liveChat { display: none !important; }
+@media (max-width: 380px) {
+  .rest-speech { font-size: 13px; padding: 7px 11px 8px; max-width: 84vw; }
+}
