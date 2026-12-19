@@ -36,6 +36,7 @@ export function defaultState() {
     quote: { day: '', idx: 0 },
     goldInterest: false,
     profile: { gender: 'male', nickname: '느긋한 구름', chosen: false },
+    avatar: { robe: 'basic', sash: 'basic', hat: 'none', item: 'none', owned: [] },
     chant: { track: 'banya', volume: 0.55 },
     zodiac: { day: '', done: {}, fortuneDay: '' },
     heal: { day: '', worship: false, worshipAt: 0, wordDay: '', wordIdx: -1, lotus: 0 }
@@ -52,6 +53,8 @@ function loadState() {
     merged.mala = Object.assign(base.mala, saved.mala || {});
     merged.quote = Object.assign(base.quote, saved.quote || {});
     merged.profile = Object.assign(base.profile, saved.profile || {});
+    merged.avatar = Object.assign(base.avatar, saved.avatar || {});
+    if (!Array.isArray(merged.avatar.owned)) merged.avatar.owned = [];
     merged.chant = Object.assign(base.chant, saved.chant || {});
     merged.zodiac = Object.assign(base.zodiac, saved.zodiac || {});
     if (!merged.zodiac.done || typeof merged.zodiac.done !== 'object') merged.zodiac.done = {};

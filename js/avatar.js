@@ -1,7 +1,10 @@
 /* ============================================================
    용궁사 — 3D SD 아바타 (남자 · 여자 / 관절 애니메이션)
    걷기 · 합장 · 삼배(오체투지 큰절) · 방석 자세 · 이펙트 링
+   v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
+
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.7.0';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -30,6 +33,7 @@ export function createFigure(THREE, opts = {}) {
   const gender = opts.gender === 'female' ? 'female' : 'male';
   const low = opts.detail === 'low';
   const C = LOOKS[gender];
+  const av = normalizeAvatar(opts.avatar);
 
   const root = new THREE.Group();
   root.name = 'figure-' + gender;
@@ -53,6 +57,21 @@ export function createFigure(THREE, opts = {}) {
     gold: new THREE.MeshStandardMaterial({ color: C.accent, roughness: 0.32, metalness: 0.55, emissive: 0x6a4408, emissiveIntensity: 0.35 }),
     beads: new THREE.MeshStandardMaterial({ color: 0x6b3f1d, roughness: 0.6 })
   };
+
+  /* v3.7.0 — 꾸미기: 법복 색 · 가사/띠 색 (basic 은 성별 기본 팔레트 그대로) */
+  if (av.robe !== 'basic' && ROBE_COLORS[av.robe]) {
+    const rc = ROBE_COLORS[av.robe];
+    mat.robe.color.setHex(rc.robe);
+    mat.robeDark.color.setHex(rc.dark);
+    mat.robeLight.color.setHex(rc.light);
+  }
+  if (av.sash !== 'basic' && SASH_COLORS[av.sash]) {
+    const sc = SASH_COLORS[av.sash];
+    mat.sash.color.setHex(sc.sash);
+    mat.sash.emissive.setHex(sc.emissive);
+    mat.sash.emissiveIntensity = 0.2;
+    mat.belt.color.setHex(sc.belt);
+  }
 
   function add(parent, geo, m, x = 0, y = 0, z = 0) {
     const mesh = new THREE.Mesh(geo, m);
@@ -236,6 +255,123 @@ export function createFigure(THREE, opts = {}) {
   // 이마 점 (백호) — 눈썹 사이 이마 표면 위에 작게
   add(head, new THREE.SphereGeometry(0.009, 8, 6), mat.gold, 0, 0.278, faceZ(0, 0.278) + 0.005);
 
+  /* ── v3.7.0 꾸미기: 머리·모자 · 염주·소품 ── */
+  const decoNames = [];
+  if (av.hat === 'satgat') {
+    // 스님 삿갓 — 대나무로 엮은 넓은 원뿔 삿갓
+    const straw = new THREE.MeshStandardMaterial({ color: 0xd9c08a, roughness: 0.92, side: THREE.DoubleSide });
+    const strawDark = new THREE.MeshStandardMaterial({ color: 0xb08e55, roughness: 0.95 });
+    const hg = new THREE.Group();
+    hg.name = 'deco-hat-satgat';
+    add(hg, new THREE.ConeGeometry(0.54, 0.2, low ? 16 : 28, 1, true), straw, 0, 0.5, 0);
+    const brim = add(hg, new THREE.TorusGeometry(0.54, 0.016, 6, low ? 16 : 28), strawDark, 0, 0.4, 0);
+    brim.rotation.x = Math.PI / 2;
+    add(hg, new THREE.SphereGeometry(0.036, 8, 6), strawDark, 0, 0.605, 0);
+    // 삿갓 아래로 내려오는 턱끈 두 줄
+    [-1, 1].forEach((sx) => {
+      const cord = add(hg, new THREE.CylinderGeometry(0.009, 0.009, 0.26, 5), strawDark, sx * 0.2, 0.29, 0.02);
+      cord.rotation.z = sx * 0.32;
+    });
+    head.add(hg);
+    decoNames.push(hg.name);
+  } else if (av.hat === 'lotus') {
+    // 연꽃 머리장식 — 머리 위에 핀 작은 연꽃
+    const pink = new THREE.MeshStandardMaterial({ color: 0xf7b6c6, roughness: 0.65, emissive: 0x5a2333, emissiveIntensity: 0.25 });
+    const pinkDeep = new THREE.MeshStandardMaterial({ color: 0xec8fa8, roughness: 0.7, emissive: 0x4a1a28, emissiveIntensity: 0.25 });
+    const lg = new THREE.Group();
+    lg.name = 'deco-hat-lotus';
+    lg.position.set(0, 0.43, 0.03);
+    const petalGeo = new THREE.SphereGeometry(0.062, low ? 8 : 12, low ? 6 : 10);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const petal = add(lg, petalGeo, i % 2 ? pinkDeep : pink, Math.cos(a) * 0.115, 0.055, Math.sin(a) * 0.115);
+      petal.scale.set(0.55, 1.05, 0.32);
+      petal.rotation.set(0.55, Math.PI / 2 - a, 0, 'YXZ');
+    }
+    const innerGeo = new THREE.SphereGeometry(0.045, low ? 6 : 10, low ? 5 : 8);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.3;
+      const petal = add(lg, innerGeo, pink, Math.cos(a) * 0.06, 0.075, Math.sin(a) * 0.06);
+      petal.scale.set(0.55, 1, 0.32);
+      petal.rotation.set(0.24, Math.PI / 2 - a, 0, 'YXZ');
+    }
+    add(lg, new THREE.SphereGeometry(0.042, 10, 8), mat.gold, 0, 0.085, 0);
+    head.add(lg);
+    decoNames.push(lg.name);
+  } else if (av.hat === 'beadband') {
+    // 염주 머리띠 — 이마 위로 두른 둥근 염주 띠
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.5 });
+    const bg = new THREE.Group();
+    bg.name = 'deco-hat-beadband';
+    const beadGeo = new THREE.SphereGeometry(0.03, low ? 7 : 12, low ? 5 : 9);
+    const N = low ? 14 : 20;
+    const y0 = 0.36;
+    const k = Math.sqrt(Math.max(0.05, 1 - ((y0 - HEAD_Y) / SK_Y) ** 2));
+    const rx = SK_X * k + 0.022, rz = SK_Z * k + 0.022;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      add(bg, beadGeo, i === 0 ? mat.gold : wood, Math.cos(a) * rx, y0, Math.sin(a) * rz);
+    }
+    head.add(bg);
+    decoNames.push(bg.name);
+  }
+
+  if (av.item === 'wrist') {
+    // 손목 108염주 — 오른팔 손목에 두른 원목 염주
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.5 });
+    const wg = new THREE.Group();
+    wg.name = 'deco-item-wrist';
+    const beadGeo = new THREE.SphereGeometry(0.021, low ? 6 : 10, low ? 4 : 8);
+    const N = low ? 8 : 12;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      add(wg, beadGeo, i === 0 ? mat.gold : wood, Math.cos(a) * 0.086, 0, Math.sin(a) * 0.086);
+    }
+    wg.position.y = -0.345;
+    armR.add(wg);
+    decoNames.push(wg.name);
+  } else if (av.item === 'lotuslamp') {
+    // 작은 연꽃등 — 손에 든 은은한 연꽃등
+    const lg = new THREE.Group();
+    lg.name = 'deco-item-lotuslamp';
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x9a7a3c, roughness: 0.7 });
+    add(lg, new THREE.CylinderGeometry(0.008, 0.008, 0.16, 5), stemMat, 0, -0.5, 0);
+    const glow = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffa94d, emissiveIntensity: 0.95, roughness: 0.4 });
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xffa9c0, emissive: 0x8a2f4a, emissiveIntensity: 0.4, roughness: 0.6 });
+    const bud = new THREE.Group();
+    bud.position.y = -0.6;
+    add(bud, new THREE.SphereGeometry(0.05, low ? 8 : 12, low ? 6 : 10), glow, 0, 0, 0);
+    const pg = new THREE.SphereGeometry(0.045, low ? 6 : 10, low ? 5 : 8);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const p = add(bud, pg, petalMat, Math.cos(a) * 0.045, -0.01, Math.sin(a) * 0.045);
+      p.scale.set(0.55, 0.95, 0.3);
+      p.rotation.set(0.5, Math.PI / 2 - a, 0, 'YXZ');
+    }
+    lg.add(bud);
+    lg.position.set(0.02, 0, 0.05);
+    armL.add(lg);
+    decoNames.push(lg.name);
+  } else if (av.item === 'moktak') {
+    // 목탁 — 손에 든 나무 목탁과 작은 망치
+    const woodM = new THREE.MeshStandardMaterial({ color: 0x7a4a22, roughness: 0.45 });
+    const darkM = new THREE.MeshStandardMaterial({ color: 0x3a2614, roughness: 0.7 });
+    const mg = new THREE.Group();
+    mg.name = 'deco-item-moktak';
+    mg.position.set(0.02, -0.53, 0.04);
+    const bodyM = add(mg, new THREE.SphereGeometry(0.085, low ? 10 : 16, low ? 8 : 12), woodM, 0, 0, 0);
+    bodyM.scale.set(1.2, 0.95, 0.95);
+    add(mg, new THREE.BoxGeometry(0.17, 0.02, 0.05), darkM, 0, -0.01, 0.07);
+    const mal = new THREE.Group();
+    add(mal, new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5), woodM, 0, 0.1, 0);
+    add(mal, new THREE.SphereGeometry(0.032, 8, 6), woodM, 0, 0.21, 0);
+    mal.position.set(0.07, -0.02, 0.06);
+    mal.rotation.z = -0.5;
+    mg.add(mal);
+    armL.add(mg);
+    decoNames.push(mg.name);
+  }
+
   /* ── 바닥 이펙트 링 ── */
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 40), ringMat);
@@ -245,14 +381,23 @@ export function createFigure(THREE, opts = {}) {
 
   root.traverse((o) => { if (o.isMesh && !low) o.castShadow = true; });
 
-  return { group: root, rig, body, head, armL, armR, legL, legR, ring, ringMat, mat, gender, low };
+  function dispose() {
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => { if (m && m.dispose) m.dispose(); });
+    });
+  }
+
+  return { group: root, rig, body, head, armL, armR, legL, legR, ring, ringMat, mat, gender, low, avatar: av, decoNames, dispose };
 }
 
 /**
  * 플레이어 아바타 — 걷기 · 합장 · 큰절(오체투지 삼배) 애니메이션
  */
 export function createMonk(THREE, opts = {}) {
-  const fig = createFigure(THREE, { gender: opts.gender || 'male', detail: 'full' });
+  const fig = createFigure(THREE, { gender: opts.gender || 'male', detail: 'full', avatar: opts.avatar });
   const { group: root, rig, body, head, armL, armR, legL, legR, ring, ringMat } = fig;
 
   const act = { type: null, t: 0, dur: 0, fired: 0, cb: null, done: null };
@@ -433,6 +578,7 @@ export function createMonk(THREE, opts = {}) {
     group: root,
     ring,
     figure: fig,
+    dispose: fig.dispose,
     update, playHapjang, playBow, cancel, canAct,
     get busy() { return !!act.type; },
     get action() { return act.type; },
@@ -444,7 +590,7 @@ export function createMonk(THREE, opts = {}) {
  * 도반(참배객) — 가벼운 SD 캐릭터. 자세는 게임 루프가 직접 제어한다.
  */
 export function createDevotee(THREE, opts = {}) {
-  const fig = createFigure(THREE, { gender: opts.gender || 'male', detail: 'low' });
+  const fig = createFigure(THREE, { gender: opts.gender || 'male', detail: 'low', avatar: opts.avatar });
   const { rig, armL, armR, legL, legR, body, head } = fig;
 
   /** @param {object} p {kneel, fold, hapj, extend, walkPhase, walkAmt, time} */
@@ -467,5 +613,5 @@ export function createDevotee(THREE, opts = {}) {
     armR.rotation.set(armX + sw * 0.8, 0, -armZ);
   }
 
-  return { group: fig.group, pose, figure: fig };
+  return { group: fig.group, pose, figure: fig, dispose: fig.dispose };
 }

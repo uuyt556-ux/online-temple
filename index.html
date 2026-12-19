@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.6.0">
-<link rel="stylesheet" href="./styles-live.css?v=3.6.0">
+<link rel="stylesheet" href="./styles.css?v=3.7.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.7.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -143,6 +143,7 @@
           <span class="profile-gear" aria-hidden="true">⚙</span>
         </button>
         <div class="top-btns">
+          <button type="button" id="btnDeco" class="icon-btn" aria-label="아바타 꾸미기" title="아바타 꾸미기">🎨</button>
           <button type="button" id="btnQuote" class="icon-btn" aria-label="오늘의 법문">📜</button>
           <button type="button" id="btnSound" class="icon-btn" aria-label="소리 끄기" aria-pressed="true"><span id="soundIcon">🔊</span></button>
         </div>
@@ -253,6 +254,7 @@
           <a class="account-privacy" href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침 보기</a>
         </div>
         <p class="field-label">캐릭터 성별</p>
+        <button type="button" id="btnOpenDeco" class="btn btn-gold btn-block btn-open-deco">🎨 아바타 꾸미기 <small>법복 · 가사 · 모자 · 소품</small></button>
         <div class="gender-picker gender-picker--sheet" id="setGender" role="radiogroup" aria-label="성별">
           <button type="button" class="gender-opt" data-gender="male" role="radio" aria-checked="false">
             <span class="gender-name">남자</span><span class="gender-desc">회색 승복 · 황금 가사</span>
@@ -456,6 +458,31 @@
     </div>
   </div>
 
+  <!-- ───────── 🎨 아바타 꾸미기 시트 (v3.7.0) ───────── -->
+  <div id="decoModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="decoModal"></div>
+    <div class="sheet sheet--deco" role="dialog" aria-modal="true" aria-labelledby="decoTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">아바타 꾸미기 · 공덕으로 해금</p>
+          <h2 id="decoTitle">🎨 나의 아바타 꾸미기</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="decoModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="decoBody">
+        <div class="deco-wallet">
+          <span class="deco-wallet-label">내 공덕</span>
+          <b id="decoMerit">0</b>
+          <span class="deco-wallet-hint">참배 · 절 · 108염주로 모은 공덕으로 새 꾸밈을 열 수 있어요</span>
+        </div>
+        <div class="deco-tabs" id="decoTabs" role="tablist" aria-label="꾸미기 부위"></div>
+        <div class="deco-grid" id="decoGrid"></div>
+        <p class="pay-note">선택하면 3D 캐릭터에 바로 반영되고, 함께 수행하는 참배객에게도 그대로 보입니다</p>
+        <button type="button" class="btn btn-gold btn-block" data-close="decoModal">꾸미기 완료</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ───────── 천왕문 · 사천왕 · 치유의 공원 안내 시트 (v3.5.0) ───────── -->
   <div id="parkModal" class="modal" hidden>
     <div class="modal-backdrop" data-close="parkModal"></div>
@@ -623,6 +650,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.6.0"></script>
+<script type="module" src="./js/game.js?v=3.7.0"></script>
 </body>
 </html>

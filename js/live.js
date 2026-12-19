@@ -7,7 +7,8 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.6.0';
+import { createDevotee } from './avatar.js?v=3.7.0';
+import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.7.0';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';
@@ -17,7 +18,9 @@ const CHAT_MAX = 80;
 const COOLDOWN_MS = 1000;
 const SEND_MS = 200;          // 위치 전송 주기
 const HOLD_MS = 2600;         // 이동이 없을 때 살아있음 신호
-const ACTIVE_MS = 15000;      // 서버와 같은 활성 판정
+const ACTIVE_MS = 30000;      // v3.7.0: 서버 활성 판정(30초) — welcome.activeMs 로 실제 값 동기화
+const PEER_GRACE_MS = 12000;  // 서버 활성 시간이 지나고도 한 번 더 여유를 둔 뒤 사라짐으로 본다
+const HB_MS = 4000;           // 화면이 꺼져 있거나 프레임이 멈춰도 4초마다 보내는 생존 신호
 const BUBBLE_MS = 4600;       // 말풍선 유지 시간
 const LOG_MAX = 60;
 
@@ -97,6 +100,7 @@ export function createLive(ctx) {
   let devoteeReplyTimer = 0;
   let ownCids = new Set();
   let lastWsTry = 0;
+  let serverActiveMs = 0;        // 서버가 알려 준 활성 판정 시간(welcome.activeMs)
   const _vec = new THREE.Vector3();
   let urlNick = null;            // ?nick= 로 이 화면만 바꾼 접속 이름
   let urlGender = null;
@@ -105,6 +109,14 @@ export function createLive(ctx) {
     nick: urlNick || (state && state.profile && state.profile.nickname) || '참배객',
     gender: (urlGender || (state && state.profile && state.profile.gender)) === 'female' ? 'female' : 'male'
   });
+
+  /* v3.7.0 — 내 아바타 꾸미기(착용 중인 4가지). 없으면 기본 모습 */
+  function myAvatar() {
+    try { return avatarPayload(ctx.getAvatar ? ctx.getAvatar() : null); } catch (e) { return avatarPayload(null); }
+  }
+  function peerTtl() {
+    return Math.max(ACTIVE_MS, serverActiveMs || 0) + PEER_GRACE_MS;
+  }
 
   /* ───────── 말풍선 · 라벨 ───────── */
   function makeBubbleEl(text, opts = {}) {
@@ -161,11 +173,28 @@ export function createLive(ctx) {
   }
 
   /* ───────── 참배객 아바타 ───────── */
+  /* v3.7.0 — 상대가 꾸민 아바타(법복·가사 색·모자·소품)를 그대로 다시 그린다 */
+  function swapPeerFigure(p, avatar) {
+    const g = p.group;
+    const pos = g.position.clone();
+    const rot = g.rotation.y;
+    if (scene) scene.remove(g);
+    if (p.dev && p.dev.dispose) { try { p.dev.dispose(); } catch (e) { /* 무시 */ } }
+    const dev = createDevotee(THREE, { gender: p.gender, avatar });
+    dev.group.name = 'peer-' + p.id;
+    dev.group.position.copy(pos);
+    dev.group.rotation.y = rot;
+    if (scene) scene.add(dev.group);
+    p.dev = dev; p.group = dev.group;
+    p.avatar = normalizeAvatar(avatar);
+    p.avatarSig = avatarSig(p.avatar);
+  }
+
   function addPeer(u) {
     if (!u || !u.id || (me && u.id === me.id)) return null;
     let p = peers.get(u.id);
     if (!p) {
-      const dev = createDevotee(THREE, { gender: u.gender === 'female' ? 'female' : 'male' });
+      const dev = createDevotee(THREE, { gender: u.gender === 'female' ? 'female' : 'male', avatar: u.avatar });
       dev.group.name = 'peer-' + u.id;
       const x = Number(u.x) || 0, z = Number(u.z) || 5.4;
       dev.group.position.set(x, groundHeightAt ? groundHeightAt(x, z) : 0, z);
@@ -179,6 +208,7 @@ export function createLive(ctx) {
 
       p = {
         id: u.id, nick: u.nick || '참배객', gender: u.gender === 'female' ? 'female' : 'male',
+        avatar: normalizeAvatar(u.avatar), avatarSig: avatarSig(u.avatar),
         dev, group: dev.group, labelEl: label,
         x, z, rot: Number(u.rot) || 0,
         tx: x, tz: z, trot: Number(u.rot) || 0,
@@ -191,10 +221,15 @@ export function createLive(ctx) {
         p.nick = u.nick;
         if (p.labelEl) p.labelEl.textContent = u.nick;
       }
+      if (u.gender === 'female' || u.gender === 'male') p.gender = u.gender;
+      if (u.avatar) {
+        const sig = avatarSig(u.avatar);
+        if (sig !== p.avatarSig) swapPeerFigure(p, u.avatar);
+      }
       if (u.x != null) { p.tx = Number(u.x) || 0; p.tz = Number(u.z) || 0; }
       if (u.rot != null) p.trot = Number(u.rot) || 0;
       if (u.action !== undefined) p.action = u.action || null;
-      // 순간이동(입장 직후 등) 보정
+      // 순간이동(입장 직후 · 구역 이동 · 12지신 광장 등) 보정
       if (Math.hypot(p.tx - p.x, p.tz - p.z) > 6) {
         p.x = p.tx; p.z = p.tz;
         p.group.position.set(p.x, groundHeightAt ? groundHeightAt(p.x, p.z) : 0, p.z);
@@ -266,7 +301,8 @@ export function createLive(ctx) {
     const host = LIVE_API.replace(/^https?:\/\//, '');
     const qs = new URLSearchParams({
       room: LIVE_ROOM, nick: p.nick, gender: p.gender,
-      x: rpt(player.x, 10), z: rpt(player.z, 10)
+      x: rpt(player.x, 10), z: rpt(player.z, 10),
+      av: avatarQuery(ctx.getAvatar ? ctx.getAvatar() : null)
     });
     return `${proto}://${host}/ws?${qs.toString()}`;
   }
@@ -328,7 +364,7 @@ export function createLive(ctx) {
       await fetch(`${LIVE_API}/pos?room=${LIVE_ROOM}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: me && me.id, nick: p.nick, gender: p.gender, x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: currentAction() })
+        body: JSON.stringify({ id: me && me.id, nick: p.nick, gender: p.gender, x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: currentAction(), avatar: myAvatar() })
       }).catch(() => {});
       const res = await fetch(`${LIVE_API}/state?room=${LIVE_ROOM}`, { cache: 'no-store' });
       const js = await res.json();
@@ -366,6 +402,7 @@ export function createLive(ctx) {
     if (!m || !m.t) return;
     if (m.t === 'welcome') {
       me = m.you || null;
+      if (m.activeMs) serverActiveMs = Number(m.activeMs) || 0;
       (m.users || []).forEach((u) => addPeer(u));
       if (els.log) els.log.textContent = '';
       (m.chat || []).slice(-14).forEach((c) => {
@@ -400,7 +437,11 @@ export function createLive(ctx) {
     }
     if (m.t === 'rename') {
       const p = peers.get(m.id);
-      if (p) { p.nick = m.nick; if (p.labelEl) p.labelEl.textContent = m.nick; }
+      if (p) {
+        p.nick = m.nick; if (p.labelEl) p.labelEl.textContent = m.nick;
+        if (m.gender === 'female' || m.gender === 'male') p.gender = m.gender;
+        if (m.avatar) { const sig = avatarSig(m.avatar); if (sig !== p.avatarSig) swapPeerFigure(p, m.avatar); }
+      }
       return;
     }
     if (m.t === 'leave') { dropPeer(m.id); return; }
@@ -527,14 +568,15 @@ export function createLive(ctx) {
     if (!started) return;
     const ts = now();
 
-    // 위치 전송 (WebSocket)
+    // 위치 · 자세 · 아바타 전송 (WebSocket)
     if (connected && ts - lastNet >= SEND_MS) {
       lastNet = ts;
       const action = currentAction();
-      const cur = { x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: action || null };
-      const changed = !lastSent || cur.x !== lastSent.x || cur.z !== lastSent.z || cur.rot !== lastSent.rot || cur.action !== lastSent.action;
+      const av = myAvatar();
+      const cur = { x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: action || null, av: avatarSig(av) };
+      const changed = !lastSent || cur.x !== lastSent.x || cur.z !== lastSent.z || cur.rot !== lastSent.rot || cur.action !== lastSent.action || cur.av !== lastSent.av;
       if (changed) {
-        wsSend({ t: 'pos', x: cur.x, z: cur.z, rot: cur.rot, action: cur.action });
+        wsSend({ t: 'pos', x: cur.x, z: cur.z, rot: cur.rot, action: cur.action, avatar: av });
         lastSent = cur;
       } else if (ts - (lastHb || 0) > HOLD_MS) {
         wsSend({ t: 'hb' });
@@ -567,8 +609,8 @@ export function createLive(ctx) {
       else if (p.action === 'bow') { pose.kneel = 1; pose.fold = 0.9; pose.extend = 0.8; pose.hapj = 0.2; pose.walkAmt = 0; }
       if (p.dev && p.dev.pose) p.dev.pose(pose);
 
-      // 15초 넘게 소식이 없으면 사라진 것으로 본다
-      if (ts - p.lastSeen > ACTIVE_MS + 3000) dropPeer(p.id);
+      // v3.7.0: 서버의 활성 판정(30초)이 지나고 여유 시간이 더 지나야 사라진 것으로 본다
+      if (ts - p.lastSeen > peerTtl()) dropPeer(p.id);
     });
 
     // 라벨 · 말풍선 위치
@@ -643,8 +685,12 @@ export function createLive(ctx) {
       }
     }, 2000);
 
-    // 다른 탭·앱으로 가 있거나 화면이 꺼져도 서버에는 서 있는 참배객으로 남긴다
-    setInterval(() => { if (document.hidden) wsSend({ t: 'hb' }); }, 4000);
+    // v3.7.0 — 화면이 꺼져 있거나 앱이 뒤로 가 있어 프레임이 멈춰도, 모달을 열어 가만히 있어도
+    // 4초마다 생존 신호(hb)를 꾸준히 보낸다(예전에는 document.hidden 일 때만 보내서 끊길 수 있었다)
+    setInterval(() => {
+      if (!started || !connected) return;
+      if (wsSend({ t: 'hb' })) lastHb = now();
+    }, HB_MS);
 
     // 휴대폰 키보드가 올라오면 채팅 바·패널을 키보드 위로 올려 입력창이 가려지지 않게
     if (window.visualViewport && els.chat) {
@@ -696,12 +742,26 @@ export function createLive(ctx) {
     connected = false;
   }
 
+  /* v3.7.0 — 꾸미기를 바꾼 즉시 상대 화면에도 반영되도록 아바타를 다시 보낸다 */
+  function refreshAvatar() {
+    lastSent = null;
+    lastHb = 0;
+    if (!connected) return;
+    const action = currentAction();
+    const av = myAvatar();
+    wsSend({ t: 'pos', x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: action || null, avatar: av });
+    lastSent = { x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: action || null, av: avatarSig(av) };
+  }
+
   function debug() {
     return {
       started, connected, pollMode, me,
+      avatar: myAvatar(),
+      serverActiveMs,
       peers: Array.from(peers.values()).map((p) => ({
-        id: p.id, nick: p.nick, gender: p.gender,
-        x: rpt(p.x, 100), z: rpt(p.z, 100), rot: rpt(p.rot, 100), action: p.action, lastSeen: p.lastSeen
+        id: p.id, nick: p.nick, gender: p.gender, avatar: p.avatar,
+        x: rpt(p.x, 100), z: rpt(p.z, 100), rot: rpt(p.rot, 100), action: p.action, lastSeen: p.lastSeen,
+        deco: (p.dev && p.dev.figure) ? p.dev.figure.decoNames.slice() : []
       })),
       bubbles: bubbles.map((b) => ({ kind: b.kind, key: b.key, text: b.text })),
       meet: meetEl && !meetEl.hidden ? meetEl.textContent : null,
@@ -710,7 +770,7 @@ export function createLive(ctx) {
   }
 
   return {
-    start, resume, stop, update, debug,
+    start, resume, stop, update, debug, refreshAvatar,
     sendChat, setPanel,
     openChat: () => setPanel(true),
     send: (text) => sendChat(text),

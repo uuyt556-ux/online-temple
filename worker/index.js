@@ -9,7 +9,58 @@ const MAX_TEXT = 80;          // 채팅 80자 제한
 const MAX_NICK = 12;
 const RATE_MS = 950;          // 도배 방지 1초 쿨다운
 const HISTORY_MAX = 30;       // 최근 30개 히스토리
-const ACTIVE_MS = 15000;      // 15초 안에 신호가 있는 참배객만 표시
+const ACTIVE_MS = 30000;      // v3.7.0: 30초 안에 신호가 있는 참배객만 표시(15초 → 30초)
+const BOUND = 150;            // v3.7.0: 월드 좌표 범위(±150) — 12지신 광장(91,36)·치유의 공원(−83)까지 포함(예전 ±60 은퇴)
+
+/* ── v3.7.0 아바타 꾸미기 (js/deco.js 와 같은 목록) ── */
+const AVATAR_DEFAULT = { robe: 'basic', sash: 'basic', hat: 'none', item: 'none' };
+const AVATAR_IDS = {
+  robe: ['basic', 'navy', 'pink', 'mugwort', 'ochre', 'white'],
+  sash: ['basic', 'red', 'celadon', 'jade', 'violet'],
+  hat: ['none', 'satgat', 'lotus', 'beadband'],
+  item: ['none', 'wrist', 'lotuslamp', 'moktak']
+};
+const AVATAR_PAID = {
+  robe: ['pink', 'mugwort', 'ochre', 'white'],
+  sash: ['celadon', 'jade', 'violet'],
+  hat: ['lotus', 'beadband'],
+  item: ['lotuslamp', 'moktak']
+};
+function pickAvatarId(slot, v) {
+  const s = String(v == null ? '' : v);
+  return AVATAR_IDS[slot].indexOf(s) >= 0 ? s : AVATAR_DEFAULT[slot];
+}
+function cleanAvatar(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return { robe: pickAvatarId('robe', raw.robe), sash: pickAvatarId('sash', raw.sash), hat: pickAvatarId('hat', raw.hat), item: pickAvatarId('item', raw.item) };
+}
+function cleanAvatarStr(str) {
+  const parts = String(str == null ? '' : str).split(',');
+  return { robe: pickAvatarId('robe', parts[0]), sash: pickAvatarId('sash', parts[1]), hat: pickAvatarId('hat', parts[2]), item: pickAvatarId('item', parts[3]) };
+}
+function cleanAvatarFull(raw) {
+  const av = cleanAvatar(raw) || { ...AVATAR_DEFAULT };
+  const owned = [];
+  if (raw && Array.isArray(raw.owned)) {
+    for (const k of raw.owned.slice(0, 40)) {
+      const s = String(k == null ? '' : k);
+      const i = s.indexOf(':');
+      if (i < 0) continue;
+      const slot = s.slice(0, i), id = s.slice(i + 1);
+      if (AVATAR_PAID[slot] && AVATAR_PAID[slot].indexOf(id) >= 0 && owned.indexOf(s) < 0) owned.push(s);
+    }
+  }
+  return { ...av, owned };
+}
+
+/* 회전값은 −π~π 로 정규화 */
+function normRot(v) {
+  let r = Number(v);
+  if (!Number.isFinite(r)) return 0;
+  r = ((r % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  if (r > Math.PI) r -= Math.PI * 2;
+  return Math.round(r * 1000) / 1000;
+}
 
 /* ── 욕설 마스킹 ── */
 const BAD_WORDS = [
@@ -96,6 +147,7 @@ export class Room {
     this.state = state;
     this.env = env;
     this.history = [];
+    this.httpPeers = new Map();   // v3.7.0: WebSocket 없이 /pos 폴링으로 접속한 참배객
     // v3.5.3 — Durable Object SQLite: 회원(users) · 세션(sessions) 테이블
     this.sql = (this.state.storage && this.state.storage.sql) ? this.state.storage.sql : null;
     if (this.sql) {
@@ -103,6 +155,8 @@ export class Room {
         this.sql.exec('CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, username_key TEXT NOT NULL UNIQUE, nickname TEXT NOT NULL, gender TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, merit INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)');
         this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)');
       } catch (e) { /* 이미 있거나 SQLite 미지원 */ }
+      // v3.7.0 — 아바타 꾸미기 저장 열 (이미 있으면 무시)
+      try { this.sql.exec('ALTER TABLE users ADD COLUMN avatar TEXT'); } catch (e) { /* 이미 있음 */ }
     }
     this.ready = this.state.blockConcurrencyWhile(async () => {
       try {
@@ -121,6 +175,7 @@ export class Room {
       nick: info.nick,
       gender: info.gender === 'female' ? 'female' : 'male',
       x: 0, z: 5.4, rot: Math.PI, action: null,
+      avatar: { ...AVATAR_DEFAULT },
       joined: Date.now(),
       last: Date.now(),
       lastBcast: 0,
@@ -148,8 +203,14 @@ export class Room {
       if (now - (a.last || 0) > ACTIVE_MS) continue;
       out.push({
         id: a.id, nick: a.nick, gender: a.gender,
-        x: a.x, z: a.z, rot: a.rot, action: a.action || null
+        x: a.x, z: a.z, rot: a.rot, action: a.action || null,
+        avatar: a.avatar || null
       });
+    }
+    // v3.7.0 — HTTP /pos 폴링 접속자도 함께 보인다
+    for (const [id, p] of this.httpPeers) {
+      if (now - (p.last || 0) > ACTIVE_MS) { this.httpPeers.delete(id); continue; }
+      out.push({ id: p.id, nick: p.nick, gender: p.gender, x: p.x, z: p.z, rot: p.rot, action: p.action || null, avatar: p.avatar || null });
     }
     return out;
   }
@@ -175,7 +236,10 @@ export class Room {
   }
 
   authUserView(row) {
-    return row ? { id: row.id, username: row.username, nickname: row.nickname, gender: row.gender, merit: row.merit || 0 } : null;
+    if (!row) return null;
+    let avatar = null;
+    try { avatar = row.avatar ? cleanAvatarFull(JSON.parse(row.avatar)) : null; } catch (e) { avatar = null; }
+    return { id: row.id, username: row.username, nickname: row.nickname, gender: row.gender, merit: row.merit || 0, avatar };
   }
 
   async createSession(userId) {
@@ -197,7 +261,7 @@ export class Room {
   sessionUser(request) {
     const token = this.bearerToken(request);
     if (!token) return null;
-    const rows = this.sqlRows('SELECT u.id, u.username, u.nickname, u.gender, u.merit, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', token);
+    const rows = this.sqlRows('SELECT u.id, u.username, u.nickname, u.gender, u.merit, u.avatar, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', token);
     const row = rows[0];
     if (!row || (row.expires_at || 0) < Date.now()) return null;
     return { user: this.authUserView(row), token };
@@ -229,7 +293,7 @@ export class Room {
       } catch (e) {
         return json({ ok: false, error: 'taken' }, 409, origin);
       }
-      const row = this.sqlRows('SELECT id, username, nickname, gender, merit FROM users WHERE username_key = ?', key)[0];
+      const row = this.sqlRows('SELECT id, username, nickname, gender, merit, avatar FROM users WHERE username_key = ?', key)[0];
       const token = await this.createSession(row.id);
       return json({ ok: true, token, user: this.authUserView(row) }, 200, origin);
     }
@@ -276,6 +340,22 @@ export class Room {
       return json({ ok: true, deleted: true, user: { id: userId, username: s.user.username } }, 200, origin);
     }
 
+    /* v3.7.0 — 아바타 꾸미기 저장: 로그인 회원의 착용·해금 목록을 users.avatar(JSON) 에 보관 */
+    if (path === '/api/auth/avatar' && request.method === 'POST') {
+      const s = this.sessionUser(request);
+      if (!s) return json({ ok: false, error: 'unauthorized' }, 401, origin);
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      const av = cleanAvatarFull(body && body.avatar ? body.avatar : body);
+      try {
+        this.sql.exec('UPDATE users SET avatar = ? WHERE id = ?', JSON.stringify(av), s.user.id);
+      } catch (e) {
+        return json({ ok: false, error: 'server_error' }, 500, origin);
+      }
+      const row = this.sqlRows('SELECT id, username, nickname, gender, merit, avatar FROM users WHERE id = ?', s.user.id)[0];
+      return json({ ok: true, user: this.authUserView(row) }, 200, origin);
+    }
+
     return json({ ok: false, error: 'not_found' }, 404, origin);
   }
 
@@ -305,15 +385,16 @@ export class Room {
         nick: cleanNick(url.searchParams.get('nick')),
         gender: url.searchParams.get('gender')
       });
-      info.x = num(url.searchParams.get('x'), -60, 60);
-      info.z = num(url.searchParams.get('z'), -60, 60);
+      info.x = num(url.searchParams.get('x'), -BOUND, BOUND);
+      info.z = num(url.searchParams.get('z'), -BOUND, BOUND);
+      info.avatar = cleanAvatarStr(url.searchParams.get('av') || url.searchParams.get('avatar'));
 
       this.state.acceptWebSocket(server);
       this.save(server, info);
 
       const welcome = {
         t: 'welcome',
-        you: { id: info.id, nick: info.nick, gender: info.gender },
+        you: { id: info.id, nick: info.nick, gender: info.gender, avatar: info.avatar },
         users: this.peerList(now).filter((p) => p.id !== info.id),
         chat: this.history,
         activeMs: ACTIVE_MS
@@ -322,7 +403,7 @@ export class Room {
 
       this.broadcast({
         t: 'join',
-        u: { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot }
+        u: { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, avatar: info.avatar }
       }, info.id);
 
       return new Response(null, { status: 101, webSocket: client });
@@ -357,8 +438,8 @@ export class Room {
         nick,
         gender: body.gender === 'female' ? 'female' : 'male',
         text,
-        x: num(body.x, -60, 60),
-        z: num(body.z, -60, 60),
+        x: num(body.x, -BOUND, BOUND),
+        z: num(body.z, -BOUND, BOUND),
         ts: now
       };
       await this.addChat(entry);
@@ -366,27 +447,45 @@ export class Room {
       return json({ ok: true, m: entry, chat: this.history }, 200, origin);
     }
 
-    /* ── HTTP 위치 신호 (WebSocket 폴백) ── */
+    /* ── HTTP 위치 신호 (WebSocket 폴백 · v3.7.0: 폴링 접속자도 방에 남는다) ── */
     if (url.pathname === '/pos' && request.method === 'POST') {
       const now = Date.now();
       let body = null;
       try { body = await request.json(); } catch (e) { body = null; }
       if (body && body.id) {
         const id = String(body.id).slice(0, 24);
+        const x = num(body.x, -BOUND, BOUND);
+        const z = num(body.z, -BOUND, BOUND);
+        const rot = normRot(body.rot);
+        const action = body.action ? String(body.action).slice(0, 12) : null;
+        const av = body.avatar ? cleanAvatar(body.avatar) : null;
+        let nick = body.nick ? cleanNick(body.nick) : null;
+        let gender = body.gender === 'female' ? 'female' : 'male';
+        let matched = false;
+        let outAv = av;
         for (const ws of this.sockets()) {
           const a = this.infoOf(ws);
           if (!a || a.id !== id) continue;
-          a.x = num(body.x, -60, 60);
-          a.z = num(body.z, -60, 60);
-          a.rot = num(body.rot, -10, 10);
-          a.action = body.action ? String(body.action).slice(0, 12) : null;
+          a.x = x; a.z = z; a.rot = rot; a.action = action;
+          if (av) a.avatar = av;
           a.last = now;
           this.save(ws, a);
+          nick = a.nick; gender = a.gender; outAv = a.avatar || null;
+          matched = true;
           break;
+        }
+        if (!matched) {
+          const hp = this.httpPeers.get(id) || { id, nick: '참배객', gender: 'male', avatar: null };
+          if (nick) hp.nick = nick;
+          hp.gender = gender;
+          if (av) hp.avatar = av;
+          hp.x = x; hp.z = z; hp.rot = rot; hp.action = action; hp.last = now;
+          this.httpPeers.set(id, hp);
+          nick = hp.nick; gender = hp.gender; outAv = hp.avatar || null;
         }
         this.broadcast({
           t: 'pos',
-          u: { id, nick: body.nick ? cleanNick(body.nick) : null, x: num(body.x, -60, 60), z: num(body.z, -60, 60), rot: num(body.rot, -10, 10), action: body.action ? String(body.action).slice(0, 12) : null }
+          u: { id, nick, gender, x, z, rot, action, avatar: outAv || null }
         }, id);
       }
       return json({ ok: true, users: this.peerList(now) }, 200, origin);
@@ -409,25 +508,21 @@ export class Room {
 
     if (m.t === 'pos' || m.t === 'hb') {
       if (m.t === 'pos') {
-        info.x = num(m.x, -60, 60);
-        info.z = num(m.z, -60, 60);
-        info.rot = num(m.rot, -10, 10);
+        info.x = num(m.x, -BOUND, BOUND);
+        info.z = num(m.z, -BOUND, BOUND);
+        info.rot = normRot(m.rot);
         info.action = m.action ? String(m.action).slice(0, 12) : null;
+        if (m.avatar) { const av = cleanAvatar(m.avatar); if (av) info.avatar = av; }
       }
       info.last = now;
       this.save(ws, info);
+      const uInfo = { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, action: info.action || null, avatar: info.avatar || null };
       // 살아 있음 알림 — 3초에 한 번만
       if (now - (info.lastBcast || 0) >= 3000) {
         info.lastBcast = now;
-        this.broadcast({
-          t: m.t === 'pos' ? 'pos' : 'hb',
-          u: { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, action: info.action || null }
-        }, info.id);
+        this.broadcast({ t: m.t === 'pos' ? 'pos' : 'hb', u: uInfo }, info.id);
       } else if (m.t === 'pos') {
-        this.broadcast({
-          t: 'pos',
-          u: { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, action: info.action || null }
-        }, info.id);
+        this.broadcast({ t: 'pos', u: uInfo }, info.id);
       }
       return;
     }
@@ -462,7 +557,7 @@ export class Room {
     if (m.t === 'rename') {
       info.nick = cleanNick(m.nick);
       this.save(ws, info);
-      this.broadcast({ t: 'rename', id: info.id, nick: info.nick, gender: info.gender });
+      this.broadcast({ t: 'rename', id: info.id, nick: info.nick, gender: info.gender, avatar: info.avatar || null });
     }
   }
 
@@ -506,7 +601,7 @@ export default {
       return json({
         ok: true,
         service: 'online-temple-chat',
-        version: '1.1.0',
+        version: '1.2.0',
         room: roomRaw,
         now: Date.now()
       }, 200, origin);

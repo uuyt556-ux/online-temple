@@ -1,9 +1,10 @@
 /* ============================================================
-   용궁사 — 회원가입 · 로그인 (v3.6.0)
+   용궁사 — 회원가입 · 로그인 (v3.6.0 · v3.7.0 아바타 저장 추가)
    서버: Cloudflare Worker + Durable Object(SQLite) online-temple-chat
    - POST /api/auth/register · /api/auth/login · /api/auth/logout
    - GET  /api/auth/me   (Authorization: Bearer <token>)
    - POST /api/auth/delete  회원 탈퇴 (Bearer 토큰 → 해당 회원의 sessions·users 삭제)
+   - POST /api/auth/avatar  아바타 꾸미기 저장 (Bearer 토큰 → users.avatar)
    세션 토큰은 localStorage('temple.auth.v1') 에 보관한다.
    ============================================================ */
 
@@ -52,6 +53,7 @@ export const authLogin = (p) => call('POST', '/api/auth/login', p);
 export const authMe = (token) => call('GET', '/api/auth/me', null, token);
 export const authLogout = (token) => call('POST', '/api/auth/logout', {}, token);
 export const authDelete = (token) => call('POST', '/api/auth/delete', {}, token);
+export const authSetAvatar = (token, avatar) => call('POST', '/api/auth/avatar', { avatar }, token);
 
 /** 서버 오류 코드 → 화면에 보여 줄 한국어 문구 */
 export function authErrorText(r) {

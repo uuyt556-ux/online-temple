@@ -9,31 +9,35 @@ import {
   BADGE_LABEL, WEIGHT_MESSAGES, TEMPLE_NAME, TEMPLE_TAGLINE, CHANT_TRACKS, CHANT_ORDER,
   NICKNAME_PRESETS, GENDER_LABEL, DEVOTEE_NAMES, DEVOTEE_GREETINGS, POND_LUCK, PHOTO_LINES,
   ZODIAC_SIGNS, HEAL_PRAY_LINES, WISH_LOTUS_LINES, HEALING_WORDS
-} from './data.js?v=3.6.0';
+} from './data.js?v=3.7.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.6.0';
-import { Sfx } from './audio.js?v=3.6.0';
-import { createMonk } from './avatar.js?v=3.6.0';
-import { createDevotees } from './devotees.js?v=3.6.0';
+} from './store.js?v=3.7.0';
+import { Sfx } from './audio.js?v=3.7.0';
+import { createMonk } from './avatar.js?v=3.7.0';
+import {
+  DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
+} from './deco.js?v=3.7.0';
+import { createDevotees } from './devotees.js?v=3.7.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4
-} from './world.js?v=3.6.0';
-import { createLive } from './live.js?v=3.6.0';
+} from './world.js?v=3.7.0';
+import { createLive } from './live.js?v=3.7.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.6.0';
+} from './mala.js?v=3.7.0';
 import {
-  loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authErrorText
-} from './auth.js?v=3.6.0';
+  loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
+} from './auth.js?v=3.7.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 const state = store.state;
+state.avatar = normalizeAvatar(state.avatar);
 const num = (n) => Number(n || 0).toLocaleString('ko-KR');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -127,6 +131,25 @@ const __temple = {
     statuePos: ZODIAC_STATUES.map((s) => ({ key: s.key, hanja: s.hanja, label: s.label, x: +s.x.toFixed(2), z: +s.z.toFixed(2) })),
     altar: { x: ZODIAC.cx, z: ZODIAC.cz }
   },
+  /* v3.7.0 아바타 꾸미기 (검증 · 디버그용) */
+  deco: {
+    slots: () => JSON.parse(JSON.stringify(DECO_SLOTS)),
+    catalog: () => JSON.parse(JSON.stringify(DECO_ITEMS)),
+    open: (slot) => openDecoModal(slot),
+    close: () => closeModal('decoModal'),
+    state: () => ({ ...normalizeAvatar(state.avatar), merit: state.merit || 0 }),
+    choose: (slot, id) => chooseDeco(slot, id),
+    grant: (n) => { addMerit(Number(n) || 0); save(); updateHud(); paintDecoModal(); return state.merit; },
+    sig: () => avatarSig(state.avatar),
+    look: () => {
+      const fig = monk && monk.figure;
+      if (!fig) return null;
+      return {
+        robe: fig.mat.robe.color.getHexString(), sash: fig.mat.sash.color.getHexString(),
+        belt: fig.mat.belt.color.getHexString(), parts: fig.decoNames.slice(), avatar: fig.avatar
+      };
+    }
+  },
   hallAt: (x, z) => hallAt(x, z),
   park: {
     openGuide: () => openParkGuide(),
@@ -161,6 +184,7 @@ function startLive() {
     THREE, scene, camera, player, state,
     isModalOpen, toast, groundHeightAt,
     devotees: () => devotees,
+    getAvatar: () => state.avatar,
     getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : 'hapjang') : null)
   });
   live.start();
@@ -214,7 +238,7 @@ function closeModal(id) {
   if (el) el.hidden = true;
 }
 function isModalOpen() {
-  return ['settingsModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
+  return ['settingsModal', 'decoModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -345,7 +369,8 @@ function rebuildMonk() {
   const pos = monk.group.position.clone();
   const rot = monk.group.rotation.y;
   scene.remove(monk.group);
-  monk = createMonk(THREE, { gender: state.profile.gender });
+  if (monk.dispose) { try { monk.dispose(); } catch (e) { /* 무시 */ } }
+  monk = createMonk(THREE, { gender: state.profile.gender, avatar: state.avatar });
   monk.group.position.copy(pos);
   monk.group.rotation.y = rot;
   scene.add(monk.group);
@@ -1326,6 +1351,93 @@ function openSettings() {
   Sfx.uiClick();
 }
 
+/* ───────────── v3.7.0 아바타 꾸미기 (법복 색 · 가사 색 · 머리/모자 · 염주/소품) ───────────── */
+let decoSlot = 'robe';
+
+function openDecoModal(slot) {
+  if (isModalOpen()) return;
+  if (slot && DECO_ITEMS[slot]) decoSlot = slot;
+  paintDecoModal();
+  openModal('decoModal');
+  Sfx.uiClick();
+}
+
+function paintDecoModal() {
+  const av = normalizeAvatar(state.avatar);
+  const meritEl = $('#decoMerit'); if (meritEl) meritEl.textContent = num(state.merit || 0);
+  const tabs = $('#decoTabs');
+  if (tabs) {
+    tabs.innerHTML = DECO_SLOTS.map((s) => `<button type="button" class="deco-tab${s.key === decoSlot ? ' is-on' : ''}" role="tab" aria-selected="${s.key === decoSlot ? 'true' : 'false'}" data-deco-tab="${s.key}"><span aria-hidden="true">${s.icon}</span>${esc(s.label)}</button>`).join('');
+    tabs.querySelectorAll('[data-deco-tab]').forEach((b) => b.addEventListener('click', () => { decoSlot = b.dataset.decoTab; paintDecoModal(); Sfx.uiClick(); }));
+  }
+  const grid = $('#decoGrid');
+  if (grid) {
+    grid.innerHTML = (DECO_ITEMS[decoSlot] || []).map((it) => {
+      const owned = isDecoOwned(av, decoSlot, it.id);
+      const on = av[decoSlot] === it.id;
+      const sw = (it.swatch || []).map((c) => `<i style="background:${c}"></i>`).join('');
+      const tag = on ? '<em class="deco-tag is-on">착용 중</em>' : owned ? '<em class="deco-tag">보유</em>' : `<em class="deco-tag is-lock">🔒 공덕 ${num(it.cost)}</em>`;
+      return `<button type="button" class="deco-item${on ? ' is-on' : ''}${owned ? '' : ' is-locked'}" data-deco-item="${it.id}" aria-pressed="${on ? 'true' : 'false'}">
+        <span class="deco-swatch${it.swatch && it.swatch.length > 1 ? ' is-duo' : ''}">${sw}</span>
+        <b>${esc(it.name)}</b>
+        <small>${esc(it.desc || '')}</small>
+        ${tag}
+      </button>`;
+    }).join('');
+    grid.querySelectorAll('[data-deco-item]').forEach((b) => b.addEventListener('click', () => chooseDeco(decoSlot, b.dataset.decoItem)));
+  }
+}
+
+/** 꾸미기 항목 선택 — 무료/보유 항목은 바로 착용, 잠긴 항목은 공덕을 내고 해금 */
+function chooseDeco(slot, id) {
+  const av = normalizeAvatar(state.avatar);
+  const it = findDecoItem(slot, id);
+  if (!it) return false;
+  if (!isDecoOwned(av, slot, id)) {
+    const merit = state.merit || 0;
+    if (merit < it.cost) {
+      toast(`공덕이 ${num(it.cost - merit)} 부족해요 — 참배·절·108염주로 공덕을 모아 보세요`);
+      Sfx.uiClick();
+      return false;
+    }
+    addMerit(-it.cost);
+    av.owned.push(slot + ':' + id);
+    av[slot] = id;
+    state.avatar = av;
+    save(); updateHud();
+    Sfx.unlock(); Sfx.chime(0.14); Sfx.woodblock(0.16); vibrate([12, 24, 12]);
+    showFloater(`🎨 ${it.name} 해금`, { small: true, dy: 1.6 });
+    toast(`🎨 ${it.name} 공덕 ${num(it.cost)}으로 열었어요!`, 2200);
+  } else if (av[slot] === id) {
+    Sfx.uiClick();
+    return true;
+  } else {
+    av[slot] = id;
+    state.avatar = av;
+    save();
+    Sfx.uiClick(); Sfx.chime(0.06);
+    toast(`🎨 ${it.name} 착용`, 1500);
+  }
+  rebuildMonk();
+  paintDecoModal();
+  if (live && live.refreshAvatar) live.refreshAvatar();
+  pushAvatarToServer();
+  return true;
+}
+
+/** 꾸미기 상태를 서버(users.avatar)에도 저장해 다른 기기 로그인에서도 유지 */
+function pushAvatarToServer() {
+  if (!authUser) return;
+  const sess = loadSession();
+  if (!sess || !sess.token) return;
+  authSetAvatar(sess.token, normalizeAvatar(state.avatar)).then((r) => {
+    if (r && r.ok && r.user) {
+      authUser = r.user;
+      saveSession(sess.token, r.user);
+    }
+  }).catch(() => { /* 네트워크 실패는 조용히 — 로컬에는 이미 저장됨 */ });
+}
+
 /* ───────────── 불전함 (시주) ───────────── */
 const DONATION_PRESETS = [1000, 2000, 3000, 5000, 10000, 30000, 50000, 100000, 500000, 1000000];
 const DONATION_MIN = 1000;
@@ -1900,9 +2012,18 @@ function applyAuthUser(user) {
   const n = String(user.nickname || '').trim().slice(0, 10);
   if (n) state.profile.nickname = n;
   state.profile.chosen = true;
+  // v3.7.0 — 서버에 저장된 아바타가 있으면 그 착용 상태를 쓰고, 해금 목록은 이 기기의 것과 합칩니다
+  if (user.avatar) {
+    const srv = normalizeAvatar(user.avatar);
+    const local = normalizeAvatar(state.avatar);
+    srv.owned = Array.from(new Set([...srv.owned, ...local.owned]));
+    state.avatar = normalizeAvatar(srv);
+  }
   save();
   paintProfile();
   if (world) rebuildMonk();
+  // 서버에 아바타 기록이 없으면(처음 가입 · 이전에 안 보낸 계정) 이 기기 상태를 올려 둔다
+  if (!user.avatar) { try { pushAvatarToServer(); } catch (e) { /* 무시 */ } }
 }
 
 async function submitAuth() {
@@ -2100,7 +2221,7 @@ async function boot() {
   setIntro(84, '캐릭터와 도반을 법당에 모시는 중');
   await nextFrame();
 
-  monk = createMonk(THREE, { gender: state.profile.gender });
+  monk = createMonk(THREE, { gender: state.profile.gender, avatar: state.avatar });
   scene.add(monk.group);
   monk.group.position.set(player.x, 0, player.z);
   monk.group.rotation.y = player.rot;
@@ -2530,7 +2651,7 @@ function onTap(clientX, clientY) {
 function bindKeyboard() {
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
-      const order = ['wishPop', 'deleteModal', 'payModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
+      const order = ['wishPop', 'deleteModal', 'payModal', 'decoModal', 'donateModal', 'settingsModal', 'lanternModal', 'candleModal', 'quoteModal', 'zodiacModal', 'parkModal'];
       let closed = false;
       for (const id of order) {
         const el = document.getElementById(id);
@@ -2668,6 +2789,8 @@ function bindUI() {
 
   // 프로필 · 설정 · 염블 · 불전함
   on('#btnProfile', () => { Sfx.wake(); openSettings(); });
+  on('#btnDeco', () => { Sfx.wake(); openDecoModal(); });
+  on('#btnOpenDeco', () => { closeModal('settingsModal'); openDecoModal(); });
   on('#btnOpenDonate', () => { setTimeout(openDonateModal, 220); });
   on('#btnDonate', () => { Sfx.wake(); openDonateModal(); });
   on('#btnChant', () => {
