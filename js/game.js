@@ -304,7 +304,7 @@ const TRAVEL_SPOTS = {
   statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' },
   pond: { x: 50.0, z: 7.6, yaw: 0.0, pitch: 0.34, dist: 7.0, rot: Math.PI, name: '행운의 소원 연못' },
   hill3: { x: 86.2, z: -1.0, yaw: -Math.PI / 2, pitch: 0.14, dist: 11.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
-  bell3: { x: 82.3, z: 4.7, yaw: -Math.PI / 2, pitch: 0.08, dist: 6.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
+  bell3: { x: 81.35, z: 4.7, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
   lookout: { x: 80.0, z: -4.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
   tower: { x: 84.77, z: -1.36, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
   zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' },
@@ -3024,7 +3024,7 @@ function updatePrompt() {
       const nT = (state.stoneTower || 0);
       text = nT >= STONE_TOWER.max ? '\u{1FAA8} 완성된 소원 돌탑 · 새 탑 쌓기' : `\u{1FAA8} 소원 돌탑 · 돌 하나 올리기 (${Math.min(nT + 1, STONE_TOWER.max)}/${STONE_TOWER.max}층)`;
       promptAction = stackStoneByUser;
-    } else if (Math.hypot(player.x - BELL3.x, player.z - BELL3.z) < 4.2) {
+    } else if (Math.hypot(player.x - BELL3.x, player.z - BELL3.z) < 4.4) {
       text = '\u{1F514} 산언덕 큰 범종 울리기 (타종)';
       promptAction = ringBigBellByUser;
     } else if (Math.hypot(player.x - COIN_POND.x, player.z - COIN_POND.z) < 4.4) {
