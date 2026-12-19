@@ -5006,12 +5006,15 @@ export function createWorld(THREE, renderer) {
       });
     }
 
-    // 6) 현판 「공양품점」 (앞면 처마 아래)
+    // 6) 현판 「공양품점」 — 처마 앞쪽에 매달아 밖에서 올려다봐도 잘 보이게
     {
-      put(g, new THREE.BoxGeometry(2.1, 0.78, 0.08), M.woodRedDark, 0, 2.93, 1.28);
+      const pg = new THREE.Group();
+      pg.position.set(0, 2.45, 2.0); pg.rotation.x = 0.1; g.add(pg);
+      put(pg, new THREE.BoxGeometry(2.12, 0.78, 0.08), M.woodRedDark, 0, 0, -0.04);
       const plqMat = new THREE.MeshStandardMaterial({ map: texPlaque('공양품점'), roughness: 0.42, metalness: 0.45, emissive: 0x2a1a04, emissiveIntensity: 0.42 });
-      const plq = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.6, 0.1), plqMat);
-      plq.position.set(0, 2.93, 1.34); g.add(plq);
+      const plq = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.6, 0.1), plqMat);
+      plq.position.set(0, 0, 0.03); pg.add(plq);
+      [-0.86, 0.86].forEach((hx) => put(pg, new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), M.woodDark, hx, 0.5, -0.02));
     }
 
     // 7) 처마 밑 장식 연등 2기 (터치 판정 없는 기본 연등)
@@ -5079,8 +5082,8 @@ export function createWorld(THREE, renderer) {
         c.font = '700 74px "TempleSerif", "Noto Serif KR", serif';
         c.fillText('소원 연등 · 수능 촛불 3,000원', w / 2, h / 2 + 4);
       });
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.47, 0.05), new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.7, emissive: 0x2a1a06, emissiveIntensity: 0.22 }));
-      tag.position.set(0, 2.62, 1.29); tag.rotation.x = 0.12; g.add(tag);
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.05), new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.7, emissive: 0x2a1a06, emissiveIntensity: 0.22 }));
+      tag.position.set(0, 0.8, 1.235); g.add(tag);
     }
 
     // 9) 상점 안내판 — drawBoardText 로 글자 자동 맞춤 (1024px 캔버스)
