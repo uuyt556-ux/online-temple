@@ -721,7 +721,7 @@ export function canStand(x, z) {
           }
           const dnx = HALL3.donate.x, dnz = HALL3.donate.z;
           if ((x - dnx) ** 2 + (z - dnz) ** 2 < 0.95 * 0.95) return false;
-          if (Math.abs(h3.lx) <= 7.35 && h3.lz <= -1.70) return false;   // 불단(수미단)+아래 단 앞선(−1.69) 안으로는 들어가지 않는다 (v3.11.0)
+          if (Math.abs(h3.lx) <= 7.35 && h3.lz <= -2.28) return false;   // 불단(수미단)+촛불 아래 단 앞선(−2.32) 안으로는 들어가지 않는다 (v3.11.0)
           return true;
         }
         // 기단 앞뜰 + 기단 밖으로 삐져나온 계단 (v3.4.1 — v3.4.0의 진입 불가 틈 제거)
@@ -2879,11 +2879,11 @@ export function createWorld(THREE, renderer) {
   {
     const sym = (arr) => arr.flatMap((v) => [v, -v]);
     [0, ...sym([1.1, 2.2, 3.3, 4.4])].forEach((lx) => {
-      const w = hall3World(lx, -2.03);
+      const w = hall3World(lx, -2.62);
       CANDLE_SLOTS3.push({ x: w.x, y: HILL.H + 1.242, z: w.z, hall: 3 });
     });
     sym([0.55, 1.65, 2.75, 3.85]).forEach((lx) => {
-      const w = hall3World(lx, -2.64);
+      const w = hall3World(lx, -3.30);
       CANDLE_SLOTS3.push({ x: w.x, y: HILL.H + 1.47, z: w.z, hall: 3 });
     });
   }
@@ -7633,37 +7633,37 @@ export function createWorld(THREE, renderer) {
     const medInfo = { main: null, relief: false, width: 0, height: 0, thickness: 0, dais: null, halo: null, taenghwa: hall3TaenghwaInfo };
     {
       const altar3 = new THREE.Group(); hall3.add(altar3);
-      // 수미단 — 폭 14.8m · 깊이 5.7m (뒤벽 −7.5 ~ 앞 −1.8) · 상판 y 2.08
-      put(altar3, new THREE.BoxGeometry(14.8, 1.1, 5.7), M.woodDark, 0, 1.45, -4.65);
-      put(altar3, new THREE.BoxGeometry(14.3, 0.82, 0.06), M.dancheong, 0, 1.45, -1.77);
-      put(altar3, new THREE.BoxGeometry(14.95, 0.12, 5.85), M.gold, 0, 2.02, -4.65);
-      // 촛불 아래 단 (앞선 −1.69) · 한 단 위 (앞선 −2.31)
-      put(altar3, new THREE.BoxGeometry(12.6, 0.34, 0.78), M.woodRedDark, 0, 1.07, -2.08);
-      put(altar3, new THREE.BoxGeometry(11.4, 0.3, 0.62), M.woodRedDark, 0, 1.32, -2.62);
+      // 수미단 — 폭 14.8m · 깊이 4.3m (뒤벽 −7.5 ~ 앞 −3.2) · 상판 y 2.08
+      put(altar3, new THREE.BoxGeometry(14.8, 1.1, 4.3), M.woodDark, 0, 1.45, -5.35);
+      put(altar3, new THREE.BoxGeometry(14.3, 0.82, 0.06), M.dancheong, 0, 1.45, -3.17);
+      put(altar3, new THREE.BoxGeometry(14.95, 0.12, 4.35), M.gold, 0, 2.02, -5.33);
+      // 촛불 2단 — 수미단 앞으로 돌출 (아래 단 앞선 −2.32 · 위 단 앞선 −2.92) — 촛불·명패가 수미단 앞 패널에 가리지 않는다
+      put(altar3, new THREE.BoxGeometry(12.6, 0.34, 0.60), M.woodRedDark, 0, 1.07, -2.62);
+      put(altar3, new THREE.BoxGeometry(11.4, 0.30, 0.60), M.woodRedDark, 0, 1.32, -3.22);
       // 앞단 금빛 테 · 연화 무늬 띠
       makeInst(UNIT_BOX, M.gold, [
-        { p: [0, 1.242, -1.69], s: [12.64, 0.035, 0.05] },
-        { p: [0, 1.472, -2.31], s: [11.44, 0.035, 0.05] },
-        { p: [0, 2.08, -1.725], s: [14.96, 0.04, 0.06] }
+        { p: [0, 1.242, -2.32], s: [12.64, 0.035, 0.05] },
+        { p: [0, 1.472, -2.92], s: [11.44, 0.035, 0.05] },
+        { p: [0, 2.08, -3.14], s: [14.96, 0.04, 0.06] }
       ], altar3);
       const stepPetals = [];
       for (let i = 0; i < 15; i++) {
         const x = -5.4 + i * (10.8 / 14);
-        stepPetals.push({ p: [x, 1.2, -1.685], r: [0.25, 0, 0], s: [0.62, 0.3, 0.16] });
+        stepPetals.push({ p: [x, 1.2, -2.315], r: [0.25, 0, 0], s: [0.62, 0.3, 0.16] });
       }
       makeInst(new THREE.SphereGeometry(0.5, 10, 8), lotusPetal, stepPetals, altar3);
 
-      // 3D 팔각 연화 좌대 (2단 화강암 팔각대 + 금빛 테 + 3겹 연꽃잎) — 사진 속 팔각 석조 대좌를 받치는 3D 받침
+      // 3D 팔각 연화 좌대 (2단 화강암 팔각대 + 금빛 테 + 3겹 연꽃잎) — 수미단 상판(−7.5~−3.2m) 안에 맞게 조정
       const octaMat = new THREE.MeshStandardMaterial({ map: texStone.clone(), roughness: 0.9, color: 0xd8cfb8 });
       octaMat.map.wrapS = octaMat.map.wrapT = THREE.RepeatWrapping; octaMat.map.repeat.set(3, 1); octaMat.map.needsUpdate = true;
       const octaDark = new THREE.MeshStandardMaterial({ map: texRock, color: 0xbfb39a, roughness: 0.92 });
-      const DZ3 = -4.75;
-      const lowOct = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.45, 0.42, 8), octaMat);
+      const DZ3 = -5.35;
+      const lowOct = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.15, 0.42, 8), octaMat);
       lowOct.rotation.y = Math.PI / 8; lowOct.position.set(0, 2.08 + 0.21, DZ3); lowOct.castShadow = true; lowOct.receiveShadow = true; altar3.add(lowOct);
-      const upOct = new THREE.Mesh(new THREE.CylinderGeometry(2.95, 3.1, 0.46, 8), octaDark);
+      const upOct = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.95, 0.46, 8), octaDark);
       upOct.rotation.y = Math.PI / 8; upOct.position.set(0, 2.5 + 0.23, DZ3); upOct.castShadow = true; upOct.receiveShadow = true; altar3.add(upOct);
       const trim3 = [];
-      [[3.42, 2.12, 3.25], [3.08, 2.50, 2.95], [2.94, 2.96, 2.95]].forEach(([R, y, Rf], ti) => {
+      [[2.12, 2.12, 2.05], [1.93, 2.50, 1.85], [1.83, 2.96, 1.85]].forEach(([R, y, Rf], ti) => {
         const apo = Rf * Math.cos(Math.PI / 8), side = 2 * Rf * Math.sin(Math.PI / 8);
         for (let k = 0; k < 8; k++) {
           const th = k * Math.PI / 4;
@@ -7671,7 +7671,7 @@ export function createWorld(THREE, renderer) {
         }
       });
       makeInst(UNIT_BOX, M.gold, trim3, altar3);
-      // 3겹 연꽃잎 띠 (아래 → 위)
+      // 3겹 연꽃잎 띠 (아래 → 위) — 팔각대 둘레에 맞춘 작은 연꽃잎
       const daisPetals = [];
       const ringP = (n, rr, y, rot, s) => {
         for (let i = 0; i < n; i++) {
@@ -7679,18 +7679,18 @@ export function createWorld(THREE, renderer) {
           daisPetals.push({ p: [Math.cos(a) * rr, y, DZ3 + Math.sin(a) * rr], r: [rot, -a + Math.PI / 2, 0], s });
         }
       };
-      ringP(30, 3.18, 2.40, -0.32, [0.88, 0.44, 0.28]);
-      ringP(26, 2.92, 2.72, -0.38, [0.74, 0.38, 0.24]);
-      ringP(22, 2.66, 2.98, -0.42, [0.62, 0.32, 0.2]);
+      ringP(26, 1.98, 2.38, -0.32, [0.52, 0.28, 0.18]);
+      ringP(20, 1.80, 2.70, -0.38, [0.44, 0.24, 0.16]);
+      ringP(16, 1.62, 2.96, -0.42, [0.38, 0.2, 0.14]);
       makeInst(new THREE.SphereGeometry(0.5, 10, 8), lotusPetal, daisPetals, altar3);
-      medInfo.dais = { top: 2.96, width: 6.0, z0: DZ3 - 3.0, z1: DZ3 + 3.0, octagon: true };
+      medInfo.dais = { top: 2.96, width: 3.8, z0: DZ3 - 2.15, z1: DZ3 + 2.15, octagon: true };
 
       // 약사여래 좌상 — 대표님 사진(불꽃 광배 · 약호 · 연화대좌 · 팔각 석조 대좌) 입체 릴리프
       const MED = {
         w: 5.95, h: 5.95 * 1967 / 1382,      // 5.95 × 8.47m
         depthFront: 0.62, depthBack: 1.15,
         headU: 0.50, headV: 0.70, haloR: 2.35,
-        x: 0, y: 2.96, z: DZ3 - 0.05
+        x: 0, y: 2.96, z: DZ3 + 0.35
       };
       medInfo.width = MED.w; medInfo.height = +MED.h.toFixed(3); medInfo.thickness = +(MED.depthFront + MED.depthBack).toFixed(2);
       const medAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
