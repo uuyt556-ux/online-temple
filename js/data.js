@@ -119,13 +119,15 @@ export const DEVOTEE_NAMES = [
   '푸른 솔잎', '느린 발걸음', '연꽃마음', '고요한 물결', '맑은 하늘',
   '은은한 향', '달빛소리', '새벽이슬', '한낮햇살', '조용한 바람', '산그늘', '연잎바람',
   '산새소리', '솔바람', '맑은 연못', '해질녘',
-  '연꽃바람', '바다마음', '노을빛', '등대지기', '동해바람'
+  '연꽃바람', '바다마음', '노을빛', '등대지기', '동해바람',
+  '산언덕 바람', '약사광명', '맑은 샘물', '해넘이', '법당지기', '보리수 그늘'
 ];
 export const DEVOTEE_NAMES_EN = [
   'Blue Pine Needle', 'Slow Steps', 'Lotus Heart', 'Still Ripple', 'Clear Sky',
   'Faint Incense', 'Moonlight Sound', 'Dawn Dew', 'Midday Sun', 'Quiet Wind', 'Mountain Shade', 'Lotus Leaf Breeze',
   'Mountain Birdsong', 'Pine Breeze', 'Clear Pond', 'Dusk Light',
-  'Lotus Breeze', 'Ocean Heart', 'Sunset Glow', 'Lighthouse Keeper', 'East Sea Wind'
+  'Lotus Breeze', 'Ocean Heart', 'Sunset Glow', 'Lighthouse Keeper', 'East Sea Wind',
+  'Hilltop Breeze', 'Medicine Light', 'Clear Spring', 'Sunset Ridge', 'Hall Keeper', 'Bodhi Shade'
 ];
 
 export const DEVOTEE_GREETINGS = [

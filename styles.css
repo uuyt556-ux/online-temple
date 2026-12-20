@@ -260,16 +260,16 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .icon-btn:active { transform: scale(0.92); }
 .icon-btn[aria-pressed="false"] { opacity: 0.72; }
 
-/* ───────── 조이스틱 ───────── */
+/* ───────── 조이스틱 (v3.11.0: 1.29배 확대 — 132 → 170px · 노브 56 → 72px · 터치 영역 포함) ───────── */
 .joy {
   position: absolute;
-  left: calc(env(safe-area-inset-left, 0px) + 18px);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
-  width: 132px; height: 132px;
+  left: calc(env(safe-area-inset-left, 0px) + 16px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  width: 170px; height: 170px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 45%, rgba(20, 52, 40, 0.42), rgba(10, 32, 25, 0.62));
-  border: 1.5px solid rgba(255, 236, 190, 0.38);
-  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.28), 0 8px 22px rgba(8, 26, 20, 0.3);
+  border: 2px solid rgba(255, 236, 190, 0.42);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.28), 0 8px 22px rgba(8, 26, 20, 0.3);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   touch-action: none;
@@ -277,18 +277,18 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   -webkit-user-select: none;
 }
 .joy-arrow {
-  position: absolute; font-size: 9px; color: rgba(255, 240, 205, 0.5);
+  position: absolute; font-size: 11px; color: rgba(255, 240, 205, 0.5);
   pointer-events: none;
 }
-.joy-arrow--u { top: 7px; left: 50%; transform: translateX(-50%); }
-.joy-arrow--d { bottom: 7px; left: 50%; transform: translateX(-50%); }
-.joy-arrow--l { left: 7px; top: 50%; transform: translateY(-50%); }
-.joy-arrow--r { right: 7px; top: 50%; transform: translateY(-50%); }
+.joy-arrow--u { top: 11px; left: 50%; transform: translateX(-50%); }
+.joy-arrow--d { bottom: 11px; left: 50%; transform: translateX(-50%); }
+.joy-arrow--l { left: 11px; top: 50%; transform: translateY(-50%); }
+.joy-arrow--r { right: 11px; top: 50%; transform: translateY(-50%); }
 .joy-knob {
   position: absolute;
   left: 50%; top: 50%;
-  width: 56px; height: 56px;
-  margin: -28px 0 0 -28px;
+  width: 72px; height: 72px;
+  margin: -36px 0 0 -36px;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 32%, #ffe9ab 0%, #f2c25a 55%, #b47b22 100%);
   border: 2px solid rgba(255, 250, 230, 0.75);
@@ -297,6 +297,12 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   pointer-events: none;
 }
 .joy.is-active .joy-knob { box-shadow: 0 0 0 6px rgba(255, 220, 130, 0.22), 0 6px 16px rgba(30, 18, 4, 0.45); }
+/* 좁은 폰 화면: 행동 버튼과 겹치지 않게 조금만 줄여 1.17배(154px) 유지 */
+@media (max-width: 420px) {
+  .joy { left: calc(env(safe-area-inset-left, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); width: 154px; height: 154px; }
+  .joy-knob { width: 66px; height: 66px; margin: -33px 0 0 -33px; }
+  .joy-arrow--u { top: 9px; } .joy-arrow--d { bottom: 9px; } .joy-arrow--l { left: 9px; } .joy-arrow--r { right: 9px; }
+}
 
 /* ───────── 행동 버튼 ───────── */
 .actions {
@@ -1043,8 +1049,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* ───────── 짧은 화면 대응 ───────── */
 @media (max-height: 700px) {
-  .joy { width: 112px; height: 112px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
-  .joy-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+  .joy { width: 140px; height: 140px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+  .joy-knob { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
   .actions { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: 182px; }
   .act-btn { height: 56px; border-radius: 16px; }
   .act-btn--gold { height: 52px; }

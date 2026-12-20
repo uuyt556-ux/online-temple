@@ -4,7 +4,7 @@
    v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
 
-import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.10.1';
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.11.0';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -27,6 +27,8 @@ const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2)
 /* v3.10.1 — 공양간 · 야외 공양단 3D 연출 길이(초) — 게임 루프(game.js)와 공유 */
 export const REST_ACTION_DUR = { tea: 3.30, bowl: 3.45, rest: 3.25 };
 export const OFFER_ACTION_DUR = 3.40;
+/* v3.11.0 — 광장 공동 발원: 두 손 모아 합장 발원 (서서 하는 발원 동작) */
+export const VOW_ACTION_DUR = 3.40;
 
 /**
  * SD 체형 인물을 만든다. (플레이어 · 도반 공용)
@@ -485,6 +487,7 @@ export function createMonk(THREE, opts = {}) {
     rest: [[0.85, 'breathe'], [1.65, 'breathe'], [2.45, 'breathe']]
   };
   const OFFER_STAGES = [[0.30, 'item'], [1.66, 'place'], [2.28, 'hapjang']];
+  const VOW_STAGES = [[0.32, 'item'], [1.35, 'place'], [2.25, 'hapjang']];
 
   function canAct() { return !act.type; }
 
@@ -525,6 +528,18 @@ export function createMonk(THREE, opts = {}) {
     act.cb = opts.onStage || null; act.done = opts.onDone || null;
     ringT = 0; ringKind = 'soft';
     ringMat.color.setHex(0xffe08a);
+    return true;
+  }
+
+  /* v3.11.0 — 광장 공동 발원(서서): 두 손을 가슴→이마로 모아 발원하고 합장 인사 (소품 없음) */
+  function playVow(opts = {}) {
+    if (act.type) return false;
+    resetProps();
+    act.type = 'offer'; act.offerKind = 'vow'; act.t = 0; act.dur = VOW_ACTION_DUR;
+    act.stageI = 0; act.stages = VOW_STAGES;
+    act.cb = opts.onStage || null; act.done = opts.onDone || null;
+    ringT = 0; ringKind = 'soft';
+    ringMat.color.setHex(0xffd27a);
     return true;
   }
 
@@ -817,7 +832,7 @@ export function createMonk(THREE, opts = {}) {
     ring,
     figure: fig,
     dispose: fig.dispose,
-    update, playHapjang, playBow, playRest, playOffer, cancel, canAct, restState,
+    update, playHapjang, playBow, playRest, playOffer, playVow, cancel, canAct, restState,
     get busy() { return !!act.type; },
     get action() { return act.type; },
     get progress() { return act.type === 'bow' ? act.t / act.dur : 0; }

@@ -11,16 +11,16 @@ import {
   POND_LUCK, POND_LUCK_EN, PHOTO_LINES, PHOTO_LINES_EN,
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.10.1';
+} from './data.js?v=3.11.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.10.1';
-import { Sfx } from './audio.js?v=3.10.1';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR } from './avatar.js?v=3.10.1';
+} from './store.js?v=3.11.0';
+import { Sfx } from './audio.js?v=3.11.0';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR } from './avatar.js?v=3.11.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.10.1';
-import { createDevotees } from './devotees.js?v=3.10.1';
+} from './deco.js?v=3.11.0';
+import { createDevotees } from './devotees.js?v=3.11.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -28,18 +28,18 @@ import {
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS
-} from './world.js?v=3.10.1';
+} from './world.js?v=3.11.0';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.10.1';
-import { createLive } from './live.js?v=3.10.1';
+} from './strings.js?v=3.11.0';
+import { createLive } from './live.js?v=3.11.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.10.1';
+} from './mala.js?v=3.11.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.10.1';
+} from './auth.js?v=3.11.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -231,6 +231,7 @@ const __temple = {
       canceled: sceneShow.canceled || 0, done: sceneShow.done || 0, returning: !!sceneShow.returning,
       events: sceneShow.events.slice(), keys: input.keys.size, joy: [Number(input.joy.x.toFixed(2)), Number(input.joy.y.toFixed(2))],
       look: sceneShow.look ? { x: Number(sceneShow.look.x.toFixed(2)), y: Number(sceneShow.look.y.toFixed(2)), z: Number(sceneShow.look.z.toFixed(2)) } : null,
+      speech: sceneShow.speech || '',
       cam: { yaw: Number(cam.yaw.toFixed(3)), pitch: Number(cam.pitch.toFixed(3)), dist: Number(cam.dist.toFixed(3)), curDist: Number(cam.curDist.toFixed(3)) },
       monk: monk && monk.restState ? monk.restState() : null,
       fx: world && world.rest ? world.rest.action : null,
@@ -344,10 +345,10 @@ const TRAVEL_SPOTS = {
   hall2: { x: 39, z: 2.0, yaw: 0, pitch: 0.22, dist: 11.6, rot: Math.PI, name: '제2대웅전 와불상' },
   statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' },
   pond: { x: 50.0, z: 7.6, yaw: 0.0, pitch: 0.34, dist: 7.0, rot: Math.PI, name: '행운의 소원 연못' },
-  hill3: { x: 86.2, z: -1.0, yaw: -Math.PI / 2, pitch: 0.14, dist: 11.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
-  bell3: { x: 81.35, z: 4.7, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
-  lookout: { x: 80.0, z: -4.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
-  tower: { x: 84.77, z: -1.36, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
+  hill3: { x: 86.5, z: 1.5, yaw: -Math.PI / 2, pitch: -0.1, dist: 12.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
+  bell3: { x: 80.4, z: 7.6, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
+  lookout: { x: 80.6, z: -8.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
+  tower: { x: 85.0, z: -7.5, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
   zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' },
   healpark: { x: -47.6, z: 1.6, yaw: Math.PI / 2, pitch: 0.16, dist: 9.5, rot: -Math.PI / 2, name: '치유의 공원' },
   // v3.9.0 — 야외 공양단 · 사찰 공양간
@@ -390,7 +391,7 @@ function travelTo(key) {
 const HALL_VIEW = {
   1: { x: 0, z: -6.5, yaw: 0, pitch: -0.3, dist: 8.6, rot: Math.PI },
   2: { x: 39, z: -3.4, yaw: 0, pitch: -0.3, dist: 8.6, rot: Math.PI },
-  3: { x: 89.0, z: -1.0, yaw: -Math.PI / 2, pitch: 0.05, dist: 6.6, rot: Math.PI / 2 }
+  3: { x: 95.3, z: -2.5, yaw: -Math.PI / 2, pitch: 0.02, dist: 7.4, rot: Math.PI / 2 }
 };
 let viewBusy = false;
 
@@ -1272,11 +1273,21 @@ function sceneConfig(venue, kind) {
     if (!cfg) return null;
     return { seat: { ...cfg.seat }, look: { ...cfg.look }, cam: { ...cfg.cam }, dur: OFFER_ACTION_DUR };
   }
+  // v3.11.0 — 광장 공동 발원: 연꽃 발원석 정면에 서서 두 손 모아 합장 발원
+  if (venue === 'vow') {
+    return {
+      seat: { x: VOW_SPOT.x, z: VOW_SPOT.z + 1.72, facing: Math.PI },
+      look: { x: VOW_SPOT.x, y: 1.5, z: VOW_SPOT.z + 0.1 },
+      cam: { yaw: 0.06, pitch: 0.24, dist: 4.9 },
+      dur: VOW_ACTION_DUR
+    };
+  }
   return null;
 }
 
 function sceneSpeechText(venue, kind) {
   const T = tr();
+  if (venue === 'vow') return sceneShow.speech || (T.vow && T.vow.speech) || '';
   if (venue === 'altar') return (T.altar && T.altar.speech && T.altar.speech[kind]) || '';
   return (T.rest && T.rest.speech && T.rest.speech[kind]) || '';
 }
@@ -1312,7 +1323,9 @@ function startSceneShow(venue, kind, opts = {}) {
   if (sceneShow.active) abortSceneShow();
   if (sceneShow.returning) { sceneShow.returning = null; }
   if (monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
-  if (venue === 'rest') closeModal('restModal'); else closeModal('altarModal');
+  if (venue === 'rest') closeModal('restModal');
+  else if (venue === 'altar') closeModal('altarModal');
+  else if (venue === 'vow') closeModal('vowModal');
   resetInput();
   hideWishPop();
   const from = { x: player.x, z: player.z, y: player.y, rot: player.rot };
@@ -1323,6 +1336,7 @@ function startSceneShow(venue, kind, opts = {}) {
   sceneShow.cam0 = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist };
   sceneShow.camTo = { yaw: cfg.cam.yaw, pitch: cfg.cam.pitch, dist: cfg.cam.dist };
   sceneShow.camMix = 0; sceneShow.bubbleOn = false;
+  sceneShow.speech = opts.speech || '';
   sceneShow.phase = 'move'; sceneShow.t = 0; sceneShow.active = true;
   const dist = Math.hypot(seat.x - from.x, seat.z - from.z);
   sceneShow.walkDur = sClamp01(dist / 5.2); sceneShow.walkDur = Math.max(0.45, Math.min(1.05, sceneShow.walkDur));
@@ -1347,6 +1361,8 @@ function beginScenePerform() {
     ok = monk.playRest(s.kind, { onStage: onSceneStage, onDone: onSceneActionDone });
     if (ok && world && world.rest) world.rest.showAction(s.kind);
     applyScenePending();
+  } else if (s.venue === 'vow') {
+    ok = monk.playVow({ onStage: onSceneStage, onDone: onSceneActionDone });
   } else {
     ok = monk.playOffer(s.kind, { onStage: onSceneStage, onDone: onSceneActionDone });
   }
@@ -1388,6 +1404,16 @@ function onSceneStage(ev) {
       sSfx(() => Sfx.hapjang());
       vibrate(12);
     }
+  } else if (s.venue === 'vow') {
+    if (ev === 'item') {
+      sSfx(() => Sfx.chime(0.08));
+    } else if (ev === 'place') {
+      sSfx(() => Sfx.bowl(0.08, 523.25, true));
+      applyScenePending();
+    } else if (ev === 'hapjang') {
+      sSfx(() => Sfx.hapjang());
+      vibrate(12);
+    }
   }
 }
 
@@ -1421,7 +1447,7 @@ function finishSceneShow(instant) {
   restoreSceneFrom();
   if (s.cam0) { cam.yaw = s.cam0.yaw; cam.pitch = s.cam0.pitch; cam.dist = s.cam0.dist; }
   s.active = false; s.phase = 'idle'; s.t = 0; s.camMix = 0; s.bubbleOn = false;
-  s.look = null; s.returning = null; s.pending = null;
+  s.look = null; s.returning = null; s.pending = null; s.speech = '';
   try { document.body.classList.remove('is-scene'); } catch (e) { /* 무시 */ }
   if (!instant) s.done = (s.done || 0);
 }
@@ -1436,7 +1462,7 @@ function cancelSceneShow() {
   hideRestSpeech();
   restoreSceneFrom();
   s.returning = { t: 0, dur: 0.38, fromMix: s.camMix };
-  s.active = false; s.phase = 'idle'; s.t = 0; s.bubbleOn = false; s.look = null; s.pending = null;
+  s.active = false; s.phase = 'idle'; s.t = 0; s.bubbleOn = false; s.look = null; s.pending = null; s.speech = '';
   s.canceled += 1;
   try { document.body.classList.remove('is-scene'); } catch (e) { /* 무시 */ }
   return true;
@@ -1503,7 +1529,7 @@ function updateSceneShow(dt) {
 
 /* ── 광장 공동 발원 ── */
 function openVowModal() {
-  if (isModalOpen()) return;
+  if (isModalOpen() || sceneShow.active) return;
   hideWishPop();
   paintVowModal();
   openModal('vowModal');
@@ -1553,7 +1579,7 @@ function submitVow(rawText) {
   const text = String(rawText == null ? '' : rawText).replace(/\s+/g, ' ').trim().slice(0, 40);
   if (!text) { toast(t('발원 문구를 한 줄 적어 주세요')); const inp = $('#vowText'); if (inp) inp.focus(); return null; }
   lastOfferAt = nowMs;
-  Sfx.unlock(); Sfx.chime(0.14); Sfx.bowl(0.08, 523.25, true);
+  Sfx.unlock();
   vibrate([12, 24, 12]);
   const v = vowToday();
   const first = (v.count || 0) === 0;
@@ -1561,12 +1587,18 @@ function submitVow(rawText) {
   const gain = VOW_MERIT + (first ? VOW_DAILY_BONUS : 0);
   addMerit(gain); save(); updateHud();
   const nick = (state.profile.nickname || t('참배객')).slice(0, 10);
-  if (world && world.fx) world.fx.vowBurst(t(nick), text);
-  if (live && live.emitEvent) live.emitEvent('vow', { text, x: VOW_SPOT.x, z: VOW_SPOT.z });
-  showFloater(t('🪷 발원 올리기 +{n} 공덕', { n: gain }), { small: true, dy: 1.8 });
-  toast(t('🪷 “{text}” — 발원이 광장에 울려 퍼집니다 (공덕 +{n})', { text, n: gain }), 3200);
-  paintVowModal();
-  return { text, gain, first };
+  const finish = () => {
+    if (world && world.fx) world.fx.vowBurst(t(nick), text);
+    if (live && live.emitEvent) live.emitEvent('vow', { text, x: VOW_SPOT.x, z: VOW_SPOT.z });
+    showFloater(t('🪷 발원 올리기 +{n} 공덕', { n: gain }), { small: true, dy: 1.8 });
+    toast(t('🪷 “{text}” — 발원이 광장에 울려 퍼집니다 (공덕 +{n})', { text, n: gain }), 3200);
+  };
+  // v3.11.0: 모달을 닫고 내 아바타가 연꽃 발원석 앞으로 걸어가 두 손 모아 합장 발원하는 3D 연출
+  // (발원석 금빛 고리·문구·금빛 연꽃잎·빛기둥·토스트는 아바타가 발원을 올리는 'place' 단계에 맞춰 실행)
+  const speech = tfmt((tr().vow && tr().vow.speech) || '{text}', { text });
+  const started = startSceneShow('vow', 'vow', { finish, speech });
+  if (!started) { finish(); paintVowModal(); }
+  return { text, gain, first, show: !!started };
 }
 
 /* ── 소원등 함께 띄우기 (앞마당 연못) ── */
@@ -2470,7 +2502,7 @@ function updateNameLabels() {
   const rs = $('#restSpeech');
   if (rs) {
     if (sceneShow.active && sceneShow.bubbleOn) {
-      const by = player.y + (sceneShow.venue === 'altar' ? 1.66 : 1.46);
+      const by = player.y + (sceneShow.venue === 'altar' || sceneShow.venue === 'vow' ? 1.66 : 1.46);
       projV.set(player.x, by, player.z).project(camera);
       if (projV.z < 1) {
         const bw = window.innerWidth, bh = window.innerHeight;
@@ -3250,11 +3282,14 @@ function updateCamera(dt, snap) {
   const inside3 = hInside === 3;
   const inside = inside1 || inside2 || inside3;
   const sceneCam = sceneShow.active || !!sceneShow.returning;
-  const maxDist = inside ? 13.2 : 12.0;
+  // v3.11.0: 2층 중층 전각으로 커진 제3대웅전 앞마당(산언덕 꼭대기 광장)에서는 카메라를 좀 더 뒤로 물릴 수 있게 한다
+  const hillPlaza = !inside && player.x > 74 && player.x < 118 && player.z > -21 && player.z < 16;
+  const maxDist = inside ? 13.2 : (hillPlaza ? 16.0 : 12.0);
+  const hardCap = hillPlaza ? 16.0 : 13.2;
   // v3.10.1: 공양간 · 야외 공양단 연출 동안에는 카메라를 가까이 붙여 아바타와 공양상을 비춘다
   const minDist = sceneCam ? 1.85 : (inside ? 3.0 : 3.4);
   if (cam.dist < minDist) cam.dist = minDist;
-  if (cam.dist > 13.2) cam.dist = 13.2;
+  if (cam.dist > hardCap) cam.dist = hardCap;
   const targetDist = Math.min(cam.dist, maxDist);
   cam.curDist += (targetDist - cam.curDist) * (snap ? 1 : (1 - Math.exp(-dt * (sceneCam ? 9 : 5))));
 
@@ -3263,6 +3298,8 @@ function updateCamera(dt, snap) {
     ? ((sceneShow.active && sceneShow.venue === 'altar') ? 1.18 : 0.62)
     : (inside ? 1.62 : 1.45);
   _tmpTarget.set(player.x, player.y + eyeY, player.z);
+  // v3.11.0: 제3대웅전 안에서 카메라를 아래로 기울이면(음수 pitch) 시선을 위로 올려 거대한 약사여래 좌상을 올려다볼 수 있게
+  if (inside3 && cam.pitch < 0 && !sceneShow.active) _tmpTarget.y += Math.min(4.2, -cam.pitch * 7.2);
   // 야외 공양단 연출 — 제단과 아바타 사이 지점을 바라보게 해 제단 위 공양물이 한눈에 들어오게
   if (sceneShow.active && sceneShow.look) _tmpTarget.set(sceneShow.look.x, sceneShow.look.y, sceneShow.look.z);
   cam.target.lerp(_tmpTarget, snap ? 1 : (1 - Math.exp(-dt * (sceneShow.active ? 5.5 : 9))));
@@ -3281,17 +3318,17 @@ function updateCamera(dt, snap) {
     cz = clamp(cz, -14.3, 60);
     cy = clamp(cy, 2.3, 9.4);
   } else if (inside3) {
-    // 제3대웅전 안 — 회전된 법당 경계에 맞춰 카메라를 가둔다
-    cx = clamp(cx, 89.4, 100.6);
-    cz = clamp(cz, -7.3, 5.3);
-    cy = clamp(cy, HALL3.floorY + 1.35, HALL3.floorY + 7.8);
+    // 제3대웅전 안 — 넓어진 중층 법당(20×15m · 천장 12.2m)의 회전된 경계에 맞춰 카메라를 가둔다
+    cx = clamp(cx, 93.2, 106.8);
+    cz = clamp(cz, -11.7, 6.7);
+    cy = clamp(cy, HALL3.floorY + 1.35, HALL3.floorY + 9.9);
   } else {
     const g = groundHeightAt(cx, cz);
     if (cy < g + 0.55) cy = g + 0.55;
     if (cz < -4.55 && Math.abs(cx) < 11.8) cy = Math.min(cy, 10.9);
     if (cx > 28.6 && cx < 49.4 && cz > -16.2 && cz < -0.8) cy = Math.min(cy, 9.4);
-    // 제3대웅전 처마·지붕 아래로는 카메라가 지붕을 뚫지 않도록
-    if (cx > 88.6 && cx < 102.4 && cz > -9.4 && cz < 7.4) cy = Math.min(cy, HILL.H + 9.1);
+    // 제3대웅전 1층 처마·지붕 아래로는 카메라가 지붕을 뚫지 않도록
+    if (cx > 88.8 && cx < 109.6 && cz > -13.6 && cz < 8.6) cy = Math.min(cy, HILL.H + 12.6);
   }
   camera.position.set(cx, cy, cz);
   camera.lookAt(cam.target);
@@ -3394,7 +3431,7 @@ function updatePrompt() {
     if (dp3) {
       text = t('💰 불전함 · 불전 올리기 (1,000원 ~ 700,000원)');
       promptAction = openDonateModal;
-    } else if (l3.lz < 2.4) {
+    } else if (l3.lz < 1.8) {
       text = t('🕯️ 제3대웅전 불단 · 수능기원 촛불 올리기 (3,000원)');
       promptAction = openCandleModal;
       autoKey = 'hall3-candle';

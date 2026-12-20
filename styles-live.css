@@ -118,14 +118,14 @@
 
 /* 채팅 바가 생기면 안내 프롬프트는 위로 비켜준다 */
 .prompt--above-chat {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 288px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 324px) !important;
 }
 
-/* ───────── 미니 채팅 바 ───────── */
+/* ───────── 미니 채팅 바 · v3.11.0: 커진 조이스틱(170px) 위로 올려 겹치지 않게 ───────── */
 .live-chat {
   position: absolute;
   left: calc(env(safe-area-inset-left, 0px) + 14px);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 172px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 206px);
   z-index: 13;
   width: min(172px, 45vw);
 }
@@ -310,6 +310,10 @@
 .live-chat-send:active { transform: scale(0.94); }
 
 /* ───────── 좁은 화면 · 낮은 화면 보정 ───────── */
+@media (max-width: 420px) {
+  .live-chat { bottom: calc(env(safe-area-inset-bottom, 0px) + 190px); }
+}
+
 @media (max-width: 380px) {
   .live-chat { width: min(150px, 44vw); }
   .live-chat-toggle { font-size: 11px; padding: 7px 10px; }
@@ -318,9 +322,9 @@
 }
 
 @media (max-height: 700px) {
-  .live-chat { bottom: calc(env(safe-area-inset-bottom, 0px) + 156px); }
-  .live-meet { bottom: calc(env(safe-area-inset-bottom, 0px) + 214px); font-size: 12px; padding: 8px 13px; }
-  .prompt--above-chat { bottom: calc(env(safe-area-inset-bottom, 0px) + 258px) !important; }
+  .live-chat { bottom: calc(env(safe-area-inset-bottom, 0px) + 172px); }
+  .live-meet { bottom: calc(env(safe-area-inset-bottom, 0px) + 230px); font-size: 12px; padding: 8px 13px; }
+  .prompt--above-chat { bottom: calc(env(safe-area-inset-bottom, 0px) + 276px) !important; }
   .live-chat-log { max-height: min(30vh, 168px); }
 }
 

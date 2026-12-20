@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.10.1) 서비스 워커 · 캐시 online-temple-v3.10.1
+/* 용궁사 — 소원이 이루어지는 절 (v3.11.0) 서비스 워커 · 캐시 online-temple-v3.11.0
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -94,27 +94,33 @@
            잠시 쉬어가기(명상 호흡·평온 파동·연잎 페탈) · 야외 공양단 향/꽃/차 올리기(두 손으로 올려 합장 인사)를
            실제로 행하고 돌아온다 · 카메라가 아바타와 공양상/제단을 가까이 비추고 머리 위 말풍선(KO/EN) 표시 ·
            이동 키/조이스틱 입력 시 즉시 중단하고 정상 보행 복귀 · 🌟 야외 공양단 바로 뒤에 금빛 포대화상(미륵보살 좌상 — 사진 알파 매트 입체 릴리프
-           + 금빛 뒷면 볼륨 + 3D 화강암 연화 좌대 + 금빛 두광 · 주변 가장자리 바위를 뒤로 물림) 모심 · sw 캐시 online-temple-v3.10.1 */
-const CACHE = 'online-temple-v3.10.1';
+           + 금빛 뒷면 볼륨 + 3D 화강암 연화 좌대 + 금빛 두광 · 주변 가장자리 바위를 뒤로 물림) 모심 · sw 캐시 online-temple-v3.10.1
+   v3.11.0: 🏯 제3대웅전 전면 리뉴얼 — 산언덕 최고봉의 2층 중층 전각(2단 화강암 기단·돌난간·폭 9.2m 웅장한 계단 · 1층 20×15m 팔작 하층 지붕 ·
+           2층 13.6×8.8m 팔작 상층 지붕 · 용마루·치두·금빛 상륜 · 금빛 현판 「제3대웅전」) · 제3대웅전 불상을 대표님이 보내주신 불꽃 광배 청동
+           약사여래 좌상으로 교체(흰 배경 제거 WebP · 노멀맵 · 높이맵 입체 릴리프 · 청동 뒷면 볼륨 · 3D 팔각 연화 좌대 · 금빛 광휘) ·
+           뒷벽을 약사여래·연화 만다라·보리수·법륜·단청 장엄 후불탱화(18.6×9.3m · hall3-taenghwa.webp)로 개편 ·
+           산언덕 꼭대기 마당 42×35m(전 32×26.4m)·산기슭 72×51m로 확장 · 앞마당 화강암 광장·신도·석축 축대 · 큰 범종각·석등·소나무·
+           해탈문·12지신 다리 동선·장애물 재배치 · 방석 40석(도반 5명) · 연등 36자리·촛불 17자리 재조정 · sw 캐시 online-temple-v3.11.0 */
+const CACHE = 'online-temple-v3.11.0';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.10.1',
-  './styles-live.css?v=3.10.1',
+  './styles.css?v=3.11.0',
+  './styles-live.css?v=3.11.0',
   './manifest.json',
-  './js/game.js?v=3.10.1',
-  './js/strings.js?v=3.10.1',
-  './js/mala.js?v=3.10.1',
-  './js/world.js?v=3.10.1',
-  './js/avatar.js?v=3.10.1',
-  './js/deco.js?v=3.10.1',
-  './js/devotees.js?v=3.10.1',
-  './js/live.js?v=3.10.1',
-  './js/audio.js?v=3.10.1',
-  './js/data.js?v=3.10.1',
-  './js/store.js?v=3.10.1',
-  './js/auth.js?v=3.10.1',
+  './js/game.js?v=3.11.0',
+  './js/strings.js?v=3.11.0',
+  './js/mala.js?v=3.11.0',
+  './js/world.js?v=3.11.0',
+  './js/avatar.js?v=3.11.0',
+  './js/deco.js?v=3.11.0',
+  './js/devotees.js?v=3.11.0',
+  './js/live.js?v=3.11.0',
+  './js/audio.js?v=3.11.0',
+  './js/data.js?v=3.11.0',
+  './js/store.js?v=3.11.0',
+  './js/auth.js?v=3.11.0',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -125,13 +131,13 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.10.1',
-  './assets/recline-v382-normal.webp?v=3.10.1',
-  './assets/recline-v382-height.png?v=3.10.1',
-  './assets/hall2-taenghwa.webp?v=3.10.1',
-  './assets/hotei-v3101.webp?v=3.10.1',
-  './assets/hotei-v3101-normal.webp?v=3.10.1',
-  './assets/hotei-v3101-height.png?v=3.10.1',
+  './assets/recline-v382.webp?v=3.11.0',
+  './assets/recline-v382-normal.webp?v=3.11.0',
+  './assets/recline-v382-height.png?v=3.11.0',
+  './assets/hall2-taenghwa.webp?v=3.11.0',
+  './assets/hotei-v3101.webp?v=3.11.0',
+  './assets/hotei-v3101-normal.webp?v=3.11.0',
+  './assets/hotei-v3101-height.png?v=3.11.0',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',

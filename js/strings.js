@@ -88,7 +88,8 @@ export const STRINGS = {
       participantsTitle: '지금 함께 발원 중',
       participantsEmpty: '아직 혼자 발원 중입니다 — 다른 참배객이 함께하면 공동 공덕 +25',
       participantsLine: '함께 발원한 참배객 {n}명',
-      note: '광장에 모인 참배객이 같은 시간(20초) 안에 함께 발원하면 공동 공덕 보너스가 더해집니다'
+      note: '광장에 모인 참배객이 같은 시간(20초) 안에 함께 발원하면 공동 공덕 보너스가 더해집니다',
+      speech: '🪷 “{text}” — 마음을 모아 발원합니다'
     },
     joint: {
       bellToast: '🔔 {nick}님이 큰 범종을 울립니다 — 함께 타종해 보세요',
@@ -184,7 +185,8 @@ export const STRINGS = {
       participantsTitle: 'Vowing together right now',
       participantsEmpty: 'You are vowing alone so far — when another visitor joins, group merit +25',
       participantsLine: '{n} visitors vowing together',
-      note: 'When visitors gathered in the plaza make a vow together within the same 20 seconds, a group merit bonus is added'
+      note: 'When visitors gathered in the plaza make a vow together within the same 20 seconds, a group merit bonus is added',
+      speech: '🪷 “{text}” — joining my hands in this wish'
     },
     joint: {
       bellToast: '🔔 {nick} is ringing the great bell — ring it together',

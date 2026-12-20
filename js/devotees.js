@@ -5,7 +5,7 @@
    좌석(방석 슬롯) · 아바타 · 상태를 분리해 두었다.
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.10.1';
+import { createDevotee } from './avatar.js?v=3.11.0';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -182,6 +182,25 @@ export function createDevotees(THREE, world, opts = {}) {
     dev.group.position.set(path2.points[0][0], 0, path2.points[0][1]);
     list.push(person);
     root.add(dev.group);
+  }
+
+  /* ── v3.11.0: 제3대웅전(2층 중층 전각) 방석 도반 5명 — 부처님 계신 동쪽(+x)을 바라보고 앉는다 ── */
+  {
+    const seat3 = cushions.filter((c) => c.id.startsWith('cushion3'));
+    [2, 11, 20, 29, 34].forEach((idx) => {
+      const slot = seat3[idx];
+      if (!slot) return;
+      const name = nextName();
+      const gender = list.length % 2 === 0 ? 'male' : 'female';
+      const dev = createDevotee(THREE, { gender });
+      const person = { name, gender, obj: dev, kind: 'seated', state: 'idle', t: 0, seat: slot, group: dev.group };
+      dev.group.position.set(slot.x, slot.y + 0.1425, slot.z);
+      dev.group.rotation.y = Math.PI / 2;       // 제3대웅전은 서쪽을 향해 서 있어 동쪽(+x) 부처님을 바라본다
+      person.cycle = rand(12, 20); person.t = rand(0, person.cycle); person.tempo = rand(0.85, 1.15);
+      if (world.cushions.occupy) world.cushions.occupy(slot.id, { kind: 'ai', name });
+      list.push(person);
+      root.add(dev.group);
+    });
   }
 
   /* ── v3.8.0: 공양품점 안내 도반 — 상점 앞에 서서 손님을 맞는다 ── */

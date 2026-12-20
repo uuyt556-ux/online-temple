@@ -7,9 +7,9 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.10.1';
-import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.10.1';
-import { t, isEn } from './strings.js?v=3.10.1';
+import { createDevotee } from './avatar.js?v=3.11.0';
+import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.11.0';
+import { t, isEn } from './strings.js?v=3.11.0';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';
