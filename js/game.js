@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.14.0';
+} from './data.js?v=3.14.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.14.0';
-import { Sfx } from './audio.js?v=3.14.0';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.0';
+} from './store.js?v=3.14.1';
+import { Sfx } from './audio.js?v=3.14.1';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.1';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.14.0';
-import { createDevotees } from './devotees.js?v=3.14.0';
+} from './deco.js?v=3.14.1';
+import { createDevotees } from './devotees.js?v=3.14.1';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -29,18 +29,18 @@ import {
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES
-} from './world.js?v=3.14.0';
+} from './world.js?v=3.14.1';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.14.0';
-import { createLive } from './live.js?v=3.14.0';
+} from './strings.js?v=3.14.1';
+import { createLive } from './live.js?v=3.14.1';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.14.0';
+} from './mala.js?v=3.14.1';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.14.0';
+} from './auth.js?v=3.14.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -1371,12 +1371,12 @@ const SEEK_SCENES = {
     look: { x: HEAL_PRAY.x - 3.9, y: 2.6, z: HEAL_PRAY.z },
     cam: { yaw: -Math.PI / 2 + Math.PI + 0.34, pitch: 0.07, dist: 4.90 }
   },
-  // v3.14.0 — 치유의 정자 관불의식: 욕불단 앞에 서서 국자로 아기 부처님께 감로수를 붓는다
-  //   (카메라는 남동쪽 — 수반과 아기 부처님, 국자를 든 아바타가 한 화면에 들어온다)
+  // v3.14.1 — 치유의 정자 관불의식: 욕불단 앞에 서서 국자로 아기 부처님께 감로수를 붓는다
+  //   (카메라는 남동쪽 — 수반과 흰 코끼리 위 아기 부처님 입체 패널, 국자를 든 아바타가 한 화면에 들어온다)
   ablution: {
     seat: { x: HEAL_PAVILION.x + 1.78, z: HEAL_PAVILION.z, facing: -Math.PI / 2 },
-    look: { x: HEAL_PAVILION.x + 0.58, y: 1.24, z: HEAL_PAVILION.z - 0.02 },
-    cam: { yaw: Math.PI / 2 - 0.62, pitch: 0.15, dist: 4.90 }
+    look: { x: HEAL_PAVILION.x + 0.55, y: 1.34, z: HEAL_PAVILION.z - 0.02 },
+    cam: { yaw: Math.PI / 2 - 0.62, pitch: 0.15, dist: 4.95 }
   },
   wish: {
     seat: { x: MAP.pond.x - 3.4, z: MAP.pond.z, facing: Math.PI / 2 },

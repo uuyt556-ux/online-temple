@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.14.0) 서비스 워커 · 캐시 online-temple-v3.14.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.14.1) 서비스 워커 · 캐시 online-temple-v3.14.1
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -115,28 +115,29 @@
    v3.12.1: 🪨 제2대웅전 왼쪽 마루·기단을 뚫고 솟아 있던 해식암 제거 — 동쪽 섬(제2대웅전 구역)이 넓어지며 섬 안으로 들어와 버린 해식암 [30.0, -3.5] · [33.0, 11.5] 를 삭제하고,
            동쪽 섬 해안선 안에 드는 해식암은 놓지 않도록 필터 추가 · 제1·제2·제3대웅전 마루·기단 침범 바위 전수 점검 완료 · sw 캐시 online-temple-v3.12.1 
    v3.14.0: 🪷 치유의 정자 관불의식(욕불) — 옥빛 연꽃 수반 · 감로수 물결 위 금빛 아기 부처님(탄생불 · 한 손은 하늘 한 손은 땅 · 둥근 두광) · 감로수 국자 · 정자 처마·기둥 오색 연등 13기(낮 화사 · 밤 발광) · 💧 관불의식 3D 모션(국자 들어 감로수 붓기 → 물줄기·물방울·연꽃 빛 파티클·수반 물결 → 합장 인사 · 공덕 +15 · KO/EN) · 구역 이동 '치유의 정자 · 관불의식' · sw 캐시 online-temple-v3.14.0
+   v3.14.1: 🐘 치유의 정자 관불단 — 흰 코끼리 위 아기 부처님(탄생불) 교체 + 3D 보완(대표님 사진 투명 누끼 baby-buddha.webp · 노멀맵 · 실루엣 ExtrudeGeometry 금빛 입체 패널 두께 8.5cm·베벨 1.8cm · 머리 높이 3D 금빛 두광(원광·광선 16기·금테 2겹) · 빛망울 6기 · 감로수 물줄기·물방울·연꽃 파티클 좌표 보정) · sw 캐시 online-temple-v3.14.1
    v3.13.0: 💬 채팅 비공개 전환(공용 광장은 접속 이후 실시간 대화만 · 과거 저장 이력 삭제) · 👥 친구 추가(검색 · 접속자 · 요청/수락/거절) · 1:1·단체방(초대·나가기·실시간 폴링 · 참여자만 조회) · 🎨 공양품점/아바타 꾸미기 45종 대폭 확장(의상 11 · 가사 5 · 머리모양 8 · 모자 12 · 소품 10 — 머리모양 슬롯 추가) · sw 캐시 online-temple-v3.13.0 */
-const CACHE = 'online-temple-v3.14.0';
+const CACHE = 'online-temple-v3.14.1';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.14.0',
-  './styles-live.css?v=3.14.0',
+  './styles.css?v=3.14.1',
+  './styles-live.css?v=3.14.1',
   './manifest.json',
-  './js/game.js?v=3.14.0',
-  './js/strings.js?v=3.14.0',
-  './js/mala.js?v=3.14.0',
-  './js/world.js?v=3.14.0',
-  './js/avatar.js?v=3.14.0',
-  './js/deco.js?v=3.14.0',
-  './js/devotees.js?v=3.14.0',
-  './js/live.js?v=3.14.0',
-  './js/social.js?v=3.14.0',
-  './js/audio.js?v=3.14.0',
-  './js/data.js?v=3.14.0',
-  './js/store.js?v=3.14.0',
-  './js/auth.js?v=3.14.0',
+  './js/game.js?v=3.14.1',
+  './js/strings.js?v=3.14.1',
+  './js/mala.js?v=3.14.1',
+  './js/world.js?v=3.14.1',
+  './js/avatar.js?v=3.14.1',
+  './js/deco.js?v=3.14.1',
+  './js/devotees.js?v=3.14.1',
+  './js/live.js?v=3.14.1',
+  './js/social.js?v=3.14.1',
+  './js/audio.js?v=3.14.1',
+  './js/data.js?v=3.14.1',
+  './js/store.js?v=3.14.1',
+  './js/auth.js?v=3.14.1',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -147,13 +148,15 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.14.0',
-  './assets/recline-v382-normal.webp?v=3.14.0',
-  './assets/recline-v382-height.png?v=3.14.0',
-  './assets/hall2-taenghwa.webp?v=3.14.0',
-  './assets/hotei-v3101.webp?v=3.14.0',
-  './assets/hotei-v3101-normal.webp?v=3.14.0',
-  './assets/hotei-v3101-height.png?v=3.14.0',
+  './assets/recline-v382.webp?v=3.14.1',
+  './assets/recline-v382-normal.webp?v=3.14.1',
+  './assets/recline-v382-height.png?v=3.14.1',
+  './assets/hall2-taenghwa.webp?v=3.14.1',
+  './assets/hotei-v3101.webp?v=3.14.1',
+  './assets/hotei-v3101-normal.webp?v=3.14.1',
+  './assets/hotei-v3101-height.png?v=3.14.1',
+  './assets/baby-buddha.webp?v=3.14.1',
+  './assets/baby-buddha-normal.webp?v=3.14.1',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',
