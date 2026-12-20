@@ -94,6 +94,21 @@ export const STRINGS = {
     donate: {
       speech: '🙏 정성껏 불전을 올렸습니다'
     },
+    seek: {
+      speech: {
+        lotus: '🪷 소원 연꽃을 연못에 살포시 띄웁니다',
+        shelter: '🍃 오늘의 치유 한마디',
+        candle: '🕯️ 정성껏 촛불을 밝힙니다',
+        lantern: '🏮 소원 연등을 환히 답니다',
+        bell3: '🔔 큰 범종을 울립니다 — 한 소리에 백팔 번뇌가 가시네요',
+        bell1: '🔔 범종을 울립니다',
+        coin: '🪙 소원을 담아 동전을 던집니다',
+        tower: '🪨 돌 하나에 소원 하나를 올립니다',
+        zodiac: '🙏 {hanja} {label} 수호신께 참배합니다',
+        healworship: '🙏 대불께 참배합니다',
+        wish: '🏮 소원등을 연못 위로 띄웁니다'
+      }
+    },
     joint: {
       bellToast: '🔔 {nick}님이 큰 범종을 울립니다 — 함께 타종해 보세요',
       bellJoint: '🔔 합동 타종! {n}명의 소리가 하나로 크게 울립니다 · 공동 공덕 +{m}',
@@ -193,6 +208,21 @@ export const STRINGS = {
     },
     donate: {
       speech: '🙏 Offering placed with devotion'
+    },
+    seek: {
+      speech: {
+        lotus: '🪷 Gently setting a wish lotus upon the pond',
+        shelter: '🍃 Today\u2019s healing word',
+        candle: '🕯️ Lighting a prayer candle with devotion',
+        lantern: '🏮 Hanging a wish lantern bright',
+        bell3: '🔔 Ringing the great bell — one sound clears the 108 afflictions',
+        bell1: '🔔 Ringing the bell',
+        coin: '🪙 Tossing a coin with a wish',
+        tower: '🪨 One stone, one wish',
+        zodiac: '🙏 Bowing to the guardian {label}',
+        healworship: '🙏 Bowing to the Great Buddha',
+        wish: '🏮 Sending a wish lantern over the pond'
+      }
     },
     joint: {
       bellToast: '🔔 {nick} is ringing the great bell — ring it together',

@@ -11,16 +11,16 @@ import {
   POND_LUCK, POND_LUCK_EN, PHOTO_LINES, PHOTO_LINES_EN,
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.11.1';
+} from './data.js?v=3.12.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.11.1';
-import { Sfx } from './audio.js?v=3.11.1';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR } from './avatar.js?v=3.11.1';
+} from './store.js?v=3.12.0';
+import { Sfx } from './audio.js?v=3.12.0';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.12.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.11.1';
-import { createDevotees } from './devotees.js?v=3.11.1';
+} from './deco.js?v=3.12.0';
+import { createDevotees } from './devotees.js?v=3.12.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -28,18 +28,18 @@ import {
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES
-} from './world.js?v=3.11.1';
+} from './world.js?v=3.12.0';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.11.1';
-import { createLive } from './live.js?v=3.11.1';
+} from './strings.js?v=3.12.0';
+import { createLive } from './live.js?v=3.12.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.11.1';
+} from './mala.js?v=3.12.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.11.1';
+} from './auth.js?v=3.12.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -91,6 +91,7 @@ const __temple = {
   ready: false, errors: ERRS, THREE,
   get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; },
   get world() { return world; }, get monk() { return monk; },
+  get sceneObj() { return scene; },
   get player() { return { x: player.x, y: player.y, z: player.z, rot: player.rot, speed: player.speed }; },
   get cam() { return { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; },
   state, isModalOpen,
@@ -265,6 +266,16 @@ const __temple = {
     set: (l) => applyLocale(l),
     toggle: () => applyLocale(getLocale() === 'en' ? 'ko' : 'en')
   },
+  /* v3.12.0 — 낮 · 노을 · 밤 시간대 (검증 · 디버그용) */
+  time: {
+    get mode() { return timeMode; },
+    set: (m, instant) => setTimeMode(m, { instant: !!instant }),
+    setHour: (h) => (world && world.time ? world.time.setHour(h) : null),
+    state: () => {
+      const w = world && world.time ? world.time.state : null;
+      return w ? { uiMode: timeMode, ...w } : { uiMode: timeMode };
+    }
+  },
   frame: 0
 };
 window.__temple = __temple;
@@ -353,7 +364,7 @@ const TRAVEL_SPOTS = {
   statue: { x: 37.0, z: 4.4, yaw: -1.95, pitch: -0.22, dist: 9.8, rot: 1.2, name: '부처님 입상 광장' },
   pond: { x: 50.0, z: 7.6, yaw: 0.0, pitch: 0.34, dist: 7.0, rot: Math.PI, name: '행운의 소원 연못' },
   hill3: { x: 86.5, z: 1.5, yaw: -Math.PI / 2, pitch: -0.1, dist: 12.0, rot: Math.PI / 2, name: '산언덕 제3대웅전' },
-  bell3: { x: 80.4, z: 7.6, yaw: -Math.PI / 2 + 0.1, pitch: 0.06, dist: 9.2, rot: Math.PI / 2, name: '산언덕 큰 범종각' },
+  bell3: { x: 79.3, z: 4.3, yaw: -Math.PI / 2 + 0.35, pitch: 0.08, dist: 9.4, rot: 0.75, name: '산언덕 큰 범종각' },
   lookout: { x: 80.6, z: -8.2, yaw: 1.93, pitch: 0.2, dist: 6.4, rot: -1.22, name: '해돋이 전망 포토존' },
   tower: { x: 85.0, z: -7.5, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
   zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' },
@@ -719,12 +730,18 @@ function showCandleDetail(id) {
 function ringBellByUser() {
   if (bellCd > 0) return;
   bellCd = 1.1;
-  Sfx.wake();
-  world.ringBell();
-  Sfx.bell(0.34);
-  vibrate([20, 30, 20]);
-  showFloater('🔔', { dy: 2.4 });
-  toast(t(WEIGHT_MESSAGES.bell), 2800);
+  Sfx.unlock();
+  const finish = () => {
+    Sfx.wake();
+    world.ringBell();
+    Sfx.bell(0.34);
+    vibrate([20, 30, 20]);
+    showFloater('🔔', { dy: 2.4 });
+    toast(t(WEIGHT_MESSAGES.bell), 2800);
+  };
+  // v3.12.0: 아바타가 범종 앞으로 걸어가 두 손으로 밀어 종을 울리는 3D 모션
+  const st = startSeekScene('bell1', 'bell1', { finish });
+  if (!st) finish();
 }
 
 /* ───────────── 산언덕 큰 범종 타종 (v3.4.0) ───────────── */
@@ -733,14 +750,20 @@ function ringBigBellByUser() {
   bellCd = 1.7;
   Sfx.unlock();              // 모바일 터치 제스처 안에서 오디오 잠금 해제
   Sfx.wake();
-  world.ringBigBell();
-  Sfx.bigBell(0.5);          // 전용 fx 버스 · 깊고 은은한 큰 범종
-  vibrate([30, 40, 30, 50, 70]);
-  addMerit(30); save(); updateHud();
-  showFloater(t('🔔 큰 범종 +30 공덕'), { dy: 2.8 });
-  // v3.9.0 — 합동 타종: 실시간 방에 알리고, 20초 안에 2명 이상이 함께 치면 공동 공덕 보너스
-  if (live && live.emitEvent) live.emitEvent('bell', { x: BELL3.x, z: BELL3.z });
-  toast(tr().joint.bellOwnToast, 3000);
+  const finish = () => {
+    Sfx.wake();
+    world.ringBigBell();
+    Sfx.bigBell(0.5);          // 전용 fx 버스 · 깊고 은은한 큰 범종
+    vibrate([30, 40, 30, 50, 70]);
+    addMerit(30); save(); updateHud();
+    showFloater(t('🔔 큰 범종 +30 공덕'), { dy: 2.8 });
+    // v3.9.0 — 합동 타종: 실시간 방에 알리고, 20초 안에 2명 이상이 함께 치면 공동 공덕 보너스
+    if (live && live.emitEvent) live.emitEvent('bell', { x: BELL3.x, z: BELL3.z });
+    toast(tr().joint.bellOwnToast, 3000);
+  };
+  // v3.12.0: 아바타가 큰 범종 당목 앞으로 걸어가 두 손으로 밀어 타종하는 3D 모션
+  const st = startSeekScene('bell3', 'bell3', { finish });
+  if (!st) finish();
 }
 
 /* ───────────── 이벤트 스팟 ① 행운의 소원 연못 — 동전 던지기 ───────────── */
@@ -748,13 +771,19 @@ function throwCoinByUser() {
   if (bellCd > 0) return;
   bellCd = 0.9;
   Sfx.unlock();
-  world.eventSpots.throwCoin(player.x, player.z);
-  Sfx.coinPlop(0.42, 0.78);   // 동전이 물에 닿는 순간에 맞춰 '풍덩'
-  vibrate(15);
-  state.coins = (state.coins || 0) + 1;
-  addMerit(20); save(); updateHud();
-  const msg = pickLoc(POND_LUCK, POND_LUCK_EN);
-  setTimeout(() => { toast(t('🪙 {msg}', { msg }), 3200); showFloater(t('🪙 +20 공덕'), { small: true, dy: 1.6 }); }, 700);
+  const finish = () => {
+    const fx = Math.sin(player.rot), fz = Math.cos(player.rot);
+    world.eventSpots.throwCoin(player.x + fx * 0.45, player.z + fz * 0.45);
+    Sfx.coinPlop(0.42, 0.78);   // 동전이 물에 닿는 순간에 맞춰 '풍덩'
+    vibrate(15);
+    state.coins = (state.coins || 0) + 1;
+    addMerit(20); save(); updateHud();
+    const msg = pickLoc(POND_LUCK, POND_LUCK_EN);
+    setTimeout(() => { toast(t('🪙 {msg}', { msg }), 3200); showFloater(t('🪙 +20 공덕'), { small: true, dy: 1.6 }); }, 700);
+  };
+  // v3.12.0: 아바타가 소원 연못가에서 동전을 뒤로 당겼다 던지는 3D 모션
+  const st = startSeekScene('coin', 'coin', { finish });
+  if (!st) finish();
 }
 
 /* ───────────── 이벤트 스팟 ② 소원 돌탑 — 돌 하나 올리기 ───────────── */
@@ -765,23 +794,28 @@ function stackStoneByUser() {
   let n = (state.stoneTower || 0) + 1;
   let complete = false;
   if (n > STONE_TOWER.max) { n = 1; }
-  state.stoneTower = n;
-  world.eventSpots.addStoneTowerStone(n);
-  Sfx.stoneClack(0.3);
-  vibrate(18);
-  const bonus = n === STONE_TOWER.max ? 40 : 0;
-  addMerit(10 + bonus); save(); updateHud();
-  showFloater(t('🪨 +{n} 공덕', { n: 10 + bonus }), { small: true, dy: 1.5 });
-  if (n === STONE_TOWER.max) {
-    complete = true;
-    Sfx.bowl(0.12, 523.25, true);
-    toast(t('소원 돌탑이 {n}층으로 완성되었습니다 — 소원이 정성껏 쌓였습니다 🙏 (공덕 +50)', { n }), 3200);
-  } else if (n === 1) {
-    toast(t('새 돌탑의 첫 돌을 올렸습니다 — 돌 하나에 소원 하나 🙏'), 2200);
-  } else {
-    toast(t('{n}층 돌을 올렸습니다 — 소원 {n}번째 (공덕 +10)', { n }), 1800);
-  }
-  return complete;
+  const finish = () => {
+    state.stoneTower = n;
+    world.eventSpots.addStoneTowerStone(n);
+    Sfx.stoneClack(0.3);
+    vibrate(18);
+    const bonus = n === STONE_TOWER.max ? 40 : 0;
+    addMerit(10 + bonus); save(); updateHud();
+    showFloater(t('🪨 +{n} 공덕', { n: 10 + bonus }), { small: true, dy: 1.5 });
+    if (n === STONE_TOWER.max) {
+      complete = true;
+      Sfx.bowl(0.12, 523.25, true);
+      toast(t('소원 돌탑이 {n}층으로 완성되었습니다 — 소원이 정성껏 쌓였습니다 🙏 (공덕 +50)', { n }), 3200);
+    } else if (n === 1) {
+      toast(t('새 돌탑의 첫 돌을 올렸습니다 — 돌 하나에 소원 하나 🙏'), 2200);
+    } else {
+      toast(t('{n}층 돌을 올렸습니다 — 소원 {n}번째 (공덕 +10)', { n }), 1800);
+    }
+  };
+  // v3.12.0: 아바타가 몸을 굽혀 돌을 집어 들어 탑 위에 올리는 3D 모션
+  const st = startSeekScene('tower', 'tower', { finish });
+  if (!st) finish();
+  return complete || (n === STONE_TOWER.max);
 }
 
 /* ───────────── 이벤트 스팟 ③ 용궁 해돋이 전망 포토존 — 전경 감상 ───────────── */
@@ -828,17 +862,26 @@ function zodiacWorship(key) {
     toast(t('오늘은 {hanja} {label} 수호신께 이미 참배를 올렸습니다 🙏', { hanja: s.hanja, label: s.label }));
     return false;
   }
-  z.done[key] = Date.now();
-  addMerit(ZODIAC_WORSHIP_MERIT);
-  const count = zodiacDoneCount();
-  let bonus = 0;
-  if (count >= ZODIAC_TOTAL) { bonus = ZODIAC_ALL_BONUS; addMerit(bonus); }
-  save(); updateHud();
-  Sfx.unlock(); Sfx.bowl(0.16, 523.25); Sfx.chime(0.12);
-  vibrate([15, 30, 15]);
-  showFloater(t('🙏 +{n} 공덕', { n: ZODIAC_WORSHIP_MERIT }) + (bonus ? ` +${bonus} merit` : ''), { small: true, dy: 1.5 });
-  if (bonus) toast(t('12지신 순례 완성! 모든 수호신께 참배를 올렸습니다 — 공덕 +{bonus} 보너스 🐲', { bonus }), 3400);
-  else toast(t('{hanja} {label} 수호신께 소원을 빌었습니다 — 오늘의 순례 {count}/{total} (공덕 +{n})', { hanja: s.hanja, label: s.label, count, total: ZODIAC_TOTAL, n: ZODIAC_WORSHIP_MERIT }), 2600);
+  const finish = () => {
+    if (z.done[key]) return;
+    z.done[key] = Date.now();
+    addMerit(ZODIAC_WORSHIP_MERIT);
+    const count = zodiacDoneCount();
+    let bonus = 0;
+    if (count >= ZODIAC_TOTAL) { bonus = ZODIAC_ALL_BONUS; addMerit(bonus); }
+    save(); updateHud();
+    Sfx.unlock(); Sfx.bowl(0.16, 523.25); Sfx.chime(0.12);
+    vibrate([15, 30, 15]);
+    showFloater(t('🙏 +{n} 공덕', { n: ZODIAC_WORSHIP_MERIT }) + (bonus ? ` +${bonus} merit` : ''), { small: true, dy: 1.5 });
+    if (bonus) toast(t('12지신 순례 완성! 모든 수호신께 참배를 올렸습니다 — 공덕 +{bonus} 보너스 🐲', { bonus }), 3400);
+    else toast(t('{hanja} {label} 수호신께 소원을 빌었습니다 — 오늘의 순례 {count}/{total} (공덕 +{n})', { hanja: s.hanja, label: s.label, count, total: ZODIAC_TOTAL, n: ZODIAC_WORSHIP_MERIT }), 2600);
+    if (world && world.fx) world.fx.bellWave(s.x, s.z, { scale: 1.15, rings: 3, dur: 1.8 });
+    renderZodiacModal();
+  };
+  // v3.12.0: 모달이 닫히고 아바타가 수호신 석상 앞으로 걸어가 합장·배로 참배하는 3D 모션
+  const speech = tfmt((tr().seek && tr().seek.speech && tr().seek.speech.zodiac) || '🙏 {hanja} {label} 수호신께 참배합니다', { hanja: s.hanja, label: t(s.label) });
+  const st = startSeekScene('zodiac', s.key, { finish, speech });
+  if (!st) finish();
   return true;
 }
 function zodiacDrawFortune(silent = false) {
@@ -966,33 +1009,46 @@ function healWorshipByUser() {
   if (bellCd > 0) return false;
   bellCd = 1.2;
   const h = healToday();
-  Sfx.unlock(); Sfx.bowl(0.18, 523.25, true); Sfx.chime(0.14);
-  vibrate([15, 30, 15]);
-  if (monk && !monk.busy) { try { monk.playHapjang(() => {}); } catch (e) { /* 무시 */ } }
   const first = !h.worship;
-  if (first) {
-    h.worship = true; h.worshipAt = Date.now();
-    addMerit(HEAL_WORSHIP_MERIT); save(); updateHud();
-    showFloater(t('🙏 대불 참배 +{n} 공덕', { n: HEAL_WORSHIP_MERIT }), { small: true, dy: 1.8 });
-    toast(t('🙏 {line} (오늘의 대불 참배 공덕 +{n})', { line: pickLoc(HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN), n: HEAL_WORSHIP_MERIT }), 3800);
-  } else {
-    toast(t('🙏 {line}', { line: pickLoc(HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN) }), 3200);
-  }
+  const finish = () => {
+    Sfx.unlock(); Sfx.bowl(0.18, 523.25, true); Sfx.chime(0.14);
+    vibrate([15, 30, 15]);
+    if (first) {
+      h.worship = true; h.worshipAt = Date.now();
+      addMerit(HEAL_WORSHIP_MERIT); save(); updateHud();
+      showFloater(t('🙏 대불 참배 +{n} 공덕', { n: HEAL_WORSHIP_MERIT }), { small: true, dy: 1.8 });
+      toast(t('🙏 {line} (오늘의 대불 참배 공덕 +{n})', { line: pickLoc(HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN), n: HEAL_WORSHIP_MERIT }), 3800);
+    } else {
+      toast(t('🙏 {line}', { line: pickLoc(HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN) }), 3200);
+    }
+  };
+  // v3.12.0: 대불 참배석 앞으로 걸어가 합장하고 깊이 목례하는 3D 모션 + 연못 위 금빛 파동
+  const st = startSeekScene('healworship', 'healworship', { finish });
+  if (!st) finish();
   return first;
 }
 /** 소원 연꽃 띄우기 — 연못 위에 연꽃 한 송이 (공덕 +15) */
 function wishLotusByUser() {
   if (bellCd > 0) return 0;
   bellCd = 0.9;
-  Sfx.unlock(); Sfx.chime(0.16);
+  Sfx.unlock();
   vibrate([12, 24, 12]);
-  const n = world && world.park ? world.park.releaseLotus() : 0;
   const h = healToday();
-  h.lotus = (h.lotus || 0) + 1;
-  addMerit(HEAL_LOTUS_MERIT); save(); updateHud();
-  showFloater(t('🪷 소원 연꽃 +{n} 공덕', { n: HEAL_LOTUS_MERIT }), { small: true, dy: 1.7 });
-  toast(t('🪷 {line} (공덕 +{n})', { line: pickLoc(WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN), n: HEAL_LOTUS_MERIT }), 3300);
-  return n;
+  const lx = WISH_LOTUS_SPOT.x, lz = HEAL_POND.z + 10.05;   // 연못 수면에 연꽃이 내려앉는 자리 (releaseWishLotus 와 같은 자리)
+  let n = 0;
+  const finish = () => {
+    n = world && world.park ? world.park.releaseLotus() : 0;
+    if (world && world.park && world.park.lotusRipple) world.park.lotusRipple(lx, lz);
+    h.lotus = (h.lotus || 0) + 1;
+    addMerit(HEAL_LOTUS_MERIT); save(); updateHud();
+    Sfx.chime(0.16);
+    showFloater(t('🪷 소원 연꽃 +{n} 공덕', { n: HEAL_LOTUS_MERIT }), { small: true, dy: 1.7 });
+    toast(t('🪷 {line} (공덕 +{n})', { line: pickLoc(WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN), n: HEAL_LOTUS_MERIT }), 3300);
+  };
+  // v3.12.0: 연못가로 걸어가 몸을 숙여 두 손으로 연꽃을 수면에 살포시 내려놓는 3D 모션 + 물결 링
+  const st = startSeekScene('lotus', 'lotus', { finish });
+  if (!st) finish();
+  return n || (world && world.park ? world.park.lotusNext : 0);
 }
 /** 인연의 쉼터 — 오늘의 치유 한마디 뽑기 (하루 첫 뽑기 공덕 +20) */
 function drawHealingWord() {
@@ -1001,15 +1057,21 @@ function drawHealingWord() {
   const h = healToday();
   const f = healingWordToday();
   const first = !f.drawn;
-  if (first) {
-    h.wordDay = h.day; h.wordIdx = f.idx;
-    addMerit(HEAL_WORD_MERIT); save(); updateHud();
-  }
-  Sfx.unlock(); Sfx.woodblock(0.22); Sfx.chime(0.12);
-  vibrate([15, 30, 15]);
-  showFloater(t('🍃 +{n} 공덕', { n: HEAL_WORD_MERIT }) + (first ? '' : ' · ' + t('치유 한마디')), { small: true, dy: 1.6 });
-  toast(t('🍃 {word} (오늘의 치유 한마디 · 공덕 +{n})', { word: t(f.word), n: HEAL_WORD_MERIT }), 4400);
-  return { word: f.word, first };
+  const finish = () => {
+    if (first && h.wordDay !== h.day) {
+      h.wordDay = h.day; h.wordIdx = f.idx;
+      addMerit(HEAL_WORD_MERIT); save(); updateHud();
+    }
+    Sfx.unlock(); Sfx.woodblock(0.22); Sfx.chime(0.12);
+    vibrate([15, 30, 15]);
+    showFloater(t('🍃 +{n} 공덕', { n: HEAL_WORD_MERIT }) + (first ? '' : ' · ' + t('치유 한마디')), { small: true, dy: 1.6 });
+    toast(t('🍃 {word} (오늘의 치유 한마디 · 공덕 +{n})', { word: t(f.word), n: HEAL_WORD_MERIT }), 4400);
+  };
+  // v3.12.0: 인연의 보리수 아래 둥근 벤치에 앉아 고개를 들어 잎을 바라보며 두 손 모아 기도 + 흩날리는 꽃잎
+  //   (긴 치유 한마디는 토스트로 보여 주고, 머리 위 말풍선은 짧게 유지해 화면 밖으로 넘치지 않게 한다)
+  const st = startSeekScene('shelter', 'shelter', { finish });
+  if (!st) finish();
+  return { word: f.word, first, show: !!st };
 }
 /** 천왕문 · 사천왕 안내도 · 치유의 공원 안내 모달 */
 const GUARDIAN_EN = {
@@ -1241,11 +1303,85 @@ function restAction(kind) {
 /* ───────────── v3.10.1 — 사찰 공양간 · 야외 공양단 3D 연출 ─────────────
    버튼을 누르면 모달이 닫히고, 내 아바타가 공양간 방석/툇마루(또는 야외 공양단 정면)로 걸어가
    앉아서/서서 실제로 행동한 뒤 돌아온다. 이동 키·조이스틱을 움직이면 즉시 중단되고 정상 보행으로 복귀. */
+/* v3.12.0 — 전수 3D 모션 연출 설정: 소원 연꽃 · 인연의 쉼터 · 촛불 · 연등 · 범종(마당·산언덕) · 동전 · 돌탑 · 12지신 · 대불 · 소원등
+   각 연출의 서는 자리(seat) · 바라보는 점(look) · 클로즈업 카메라(cam) */
+const SEEK_SCENES = {
+  lotus: {
+    seat: { x: WISH_LOTUS_SPOT.x, z: WISH_LOTUS_SPOT.z - 1.75, facing: Math.PI },
+    look: { x: WISH_LOTUS_SPOT.x, y: 0.45, z: HEAL_POND.z + 10.45 },
+    cam: { yaw: 2.45, pitch: 0.56, dist: 4.35 }
+  },
+  shelter: {
+    seat: { x: HEAL_SHELTER.x, z: HEAL_SHELTER.z + 2.28, y: 0.30, facing: Math.PI },
+    look: null,
+    cam: { yaw: 0.58, pitch: 0.20, dist: 3.70 }
+  },
+  bell3: {
+    seat: { x: BELL3.x - 3.62, z: BELL3.z, y: HILL.H, facing: Math.PI / 2 },
+    look: { x: BELL3.x - 1.2, y: HILL.H + 1.65, z: BELL3.z },
+    cam: { yaw: Math.PI / 2 + Math.PI - 0.52, pitch: 0.10, dist: 4.30 }
+  },
+  bell1: {
+    seat: { x: MAP.bellPos.x, z: MAP.bellPos.z + 2.15, y: 0, facing: Math.PI },
+    look: { x: MAP.bellPos.x, y: 1.75, z: MAP.bellPos.z + 0.2 },
+    cam: { yaw: 0.52, pitch: 0.10, dist: 4.20 }
+  },
+  coin: {
+    seat: { x: COIN_POND.x, z: COIN_POND.z + 1.85, facing: Math.PI },
+    look: { x: COIN_POND.x, y: 0.75, z: COIN_POND.z },
+    cam: { yaw: 0.46, pitch: 0.24, dist: 3.60 }
+  },
+  tower: {
+    seat: { x: STONE_TOWER.x, z: STONE_TOWER.z + 1.58, facing: Math.PI },
+    look: { x: STONE_TOWER.x, y: HILL.H + 1.05, z: STONE_TOWER.z },
+    cam: { yaw: 0.50, pitch: 0.16, dist: 3.70 }
+  },
+  healworship: {
+    seat: { x: HEAL_PRAY.x, z: HEAL_PRAY.z, facing: -Math.PI / 2 },
+    look: { x: HEAL_PRAY.x - 3.9, y: 2.6, z: HEAL_PRAY.z },
+    cam: { yaw: -Math.PI / 2 + Math.PI + 0.34, pitch: 0.07, dist: 4.90 }
+  },
+  wish: {
+    seat: { x: MAP.pond.x - 3.4, z: MAP.pond.z, facing: Math.PI / 2 },
+    look: { x: MAP.pond.x, y: 1.50, z: MAP.pond.z },
+    cam: { yaw: Math.PI / 2 + Math.PI + 0.42, pitch: 0.14, dist: 4.20 }
+  }
+};
+const CANDLE_SCENES = {
+  1: { seat: { x: 0, z: -17.08, facing: Math.PI }, look: { x: -0.25, y: 2.00, z: -18.40 }, cam: { yaw: 0.76, pitch: 0.28, dist: 4.40 } },
+  2: { seat: { x: 39, z: -10.45, facing: Math.PI }, look: { x: 39, y: 1.42, z: -11.65 }, cam: { yaw: 0.72, pitch: 0.26, dist: 4.00 } },
+  3: { seat: { x: 97.35, z: -2.5, facing: Math.PI / 2 }, look: { x: 98.6, y: HILL.H + 1.30, z: -2.5 }, cam: { yaw: Math.PI / 2 + Math.PI + 0.65, pitch: 0.14, dist: 4.20 } }
+};
+const LANTERN_SCENES = {
+  1: { seat: { x: 0, z: -10.2, facing: Math.PI }, look: { x: 0, y: 5.30, z: -11.6 }, cam: { yaw: 0.30, pitch: 0.04, dist: 6.90 } },
+  2: { seat: { x: 39, z: -8.2, facing: Math.PI }, look: { x: 39, y: 4.70, z: -9.6 }, cam: { yaw: 0.30, pitch: 0.05, dist: 6.90 } },
+  3: { seat: { x: 97.6, z: -2.5, facing: Math.PI / 2 }, look: { x: 100.4, y: HILL.H + 5.0, z: -2.5 }, cam: { yaw: Math.PI / 2 + Math.PI + 0.30, pitch: 0.04, dist: 6.60 } }
+};
+function zodiacSeekScene(key) {
+  const st = ZODIAC_STATUES.find((s) => s.key === key) || ZODIAC_STATUES[0];
+  const dx = st.x - ZODIAC.cx, dz = st.z - ZODIAC.cz;
+  const len = Math.hypot(dx, dz) || 1;
+  const r = 8.4;
+  const x = ZODIAC.cx + dx / len * r, z = ZODIAC.cz + dz / len * r;
+  const facing = Math.atan2(st.x - x, st.z - z);
+  return {
+    seat: { x, z, y: ZODIAC.y, facing },
+    look: { x: st.x, y: ZODIAC.y + 1.75, z: st.z },
+    cam: { yaw: facing + Math.PI + 0.34, pitch: 0.14, dist: 4.30 }
+  };
+}
+function seekSceneConfig(venue, kind) {
+  if (venue === 'candle') return CANDLE_SCENES[normHall(Number(kind))] || CANDLE_SCENES[1];
+  if (venue === 'lantern') return LANTERN_SCENES[normHall(Number(kind))] || LANTERN_SCENES[1];
+  if (venue === 'zodiac') return zodiacSeekScene(kind);
+  return SEEK_SCENES[venue] || null;
+}
+
 const sceneShow = {
   active: false, venue: null, kind: null, phase: 'idle', t: 0, dur: 0,
   from: null, seat: null, cam0: null, camTo: null, camMix: 0, look: null,
   walkDur: 0.7, backDur: 0.6, bubbleOn: false,
-  pending: null, returning: null, canceled: 0, done: 0, events: []
+  pending: null, returning: null, canceled: 0, done: 0, events: [], afterDone: null
 };
 const sClamp01 = (x) => Math.max(0, Math.min(1, x));
 const sLerp = (a, b, k) => a + (b - a) * k;
@@ -1324,6 +1460,12 @@ function sceneConfig(venue, kind) {
       dur: VOW_ACTION_DUR
     };
   }
+  // v3.12.0 — 전수 3D 모션 (소원 연꽃 · 인연의 쉼터 · 촛불 · 연등 · 범종 · 동전 · 돌탑 · 12지신 · 대불 · 소원등)
+  if (SEEK_ACTION_DUR[venue]) {
+    const sk = seekSceneConfig(venue, kind);
+    if (!sk) return null;
+    return { seat: { ...sk.seat }, look: sk.look ? { ...sk.look } : null, cam: { ...sk.cam }, dur: SEEK_ACTION_DUR[venue] };
+  }
   return null;
 }
 
@@ -1332,6 +1474,7 @@ function sceneSpeechText(venue, kind) {
   if (venue === 'donate') return (T.donate && T.donate.speech) || '';
   if (venue === 'vow') return sceneShow.speech || (T.vow && T.vow.speech) || '';
   if (venue === 'altar') return (T.altar && T.altar.speech && T.altar.speech[kind]) || '';
+  if (T.seek && T.seek.speech && T.seek.speech[venue]) return sceneShow.speech || T.seek.speech[venue];
   return (T.rest && T.rest.speech && T.rest.speech[kind]) || '';
 }
 
@@ -1370,6 +1513,9 @@ function startSceneShow(venue, kind, opts = {}) {
   else if (venue === 'altar') closeModal('altarModal');
   else if (venue === 'vow') closeModal('vowModal');
   else if (venue === 'donate') { closeModal('donateModal'); closeModal('payModal'); }
+  else if (venue === 'candle') { closeModal('candleModal'); closeModal('payModal'); }
+  else if (venue === 'lantern') { closeModal('lanternModal'); closeModal('payModal'); }
+  else if (venue === 'zodiac') closeModal('zodiacModal');
   resetInput();
   hideWishPop();
   const from = { x: player.x, z: player.z, y: player.y, rot: player.rot };
@@ -1409,6 +1555,8 @@ function beginScenePerform() {
     ok = monk.playVow({ onStage: onSceneStage, onDone: onSceneActionDone });
   } else if (s.venue === 'donate') {
     ok = monk.playDonate({ onStage: onSceneStage, onDone: onSceneActionDone });
+  } else if (SEEK_ACTION_DUR[s.venue]) {
+    ok = monk.playSeek(s.venue, { onStage: onSceneStage, onDone: onSceneActionDone });
   } else {
     ok = monk.playOffer(s.kind, { onStage: onSceneStage, onDone: onSceneActionDone });
   }
@@ -1470,6 +1618,66 @@ function onSceneStage(ev) {
       sSfx(() => Sfx.hapjang());
       vibrate(12);
     }
+  } else if (SEEK_ACTION_DUR[s.venue]) {
+    onSeekStage(s, ev);
+  }
+}
+
+/* v3.12.0 — 전수 3D 모션 단계별 효과음 · 3D 이펙트 · 보상 반영(applyScenePending) */
+function onSeekStage(s, ev) {
+  const v = s.venue;
+  if (ev === 'item' || ev === 'grab' || ev === 'pickup') {
+    sSfx(() => Sfx.chime(v === 'coin' ? 0.09 : 0.06));
+    vibrate(8);
+  } else if (v === 'lotus' && ev === 'place') {
+    sSfx(() => Sfx.chime(0.16));
+    vibrate([12, 24, 12]);
+    applyScenePending();
+  } else if (v === 'shelter' && ev === 'sit') {
+    sSfx(() => Sfx.woodblock(0.12));
+    applyScenePending();
+  } else if (v === 'shelter' && ev === 'breathe') {
+    if (world && world.park && world.park.shelterPetals) world.park.shelterPetals();
+    sSfx(() => Sfx.chime(0.05));
+    vibrate(6);
+  } else if (v === 'candle' && ev === 'place') {
+    sSfx(() => Sfx.bowl(0.10, 523.25, true));
+    vibrate([15, 30, 15]);
+    applyScenePending();
+  } else if (v === 'lantern' && ev === 'hang') {
+    sSfx(() => Sfx.chime(0.12));
+    vibrate([15, 30, 15]);
+    applyScenePending();
+  } else if ((v === 'bell3' || v === 'bell1') && ev === 'push') {
+    applyScenePending();
+  } else if ((v === 'bell3' || v === 'bell1') && ev === 'hapjang') {
+    sSfx(() => Sfx.hapjang());
+    vibrate(12);
+  } else if (v === 'coin' && ev === 'throw') {
+    sSfx(() => Sfx.coinPlop(0.42, 0.78));
+    vibrate(15);
+    applyScenePending();
+  } else if (v === 'tower' && ev === 'place') {
+    vibrate(18);
+    applyScenePending();
+  } else if ((v === 'zodiac' || v === 'healworship') && ev === 'hapjang') {
+    sSfx(() => Sfx.hapjang());
+    vibrate([15, 30, 15]);
+    applyScenePending();
+  } else if ((v === 'zodiac' || v === 'healworship') && ev === 'bow') {
+    sSfx(() => Sfx.bowl(0.12, 523.25, true));
+    if (v === 'healworship' && world && world.park && world.park.healPulse) world.park.healPulse();
+  } else if (v === 'wish' && ev === 'release') {
+    sSfx(() => Sfx.chime(0.15));
+    vibrate([12, 24, 12]);
+    applyScenePending();
+  } else if (v === 'wish' && ev === 'watch') {
+    sSfx(() => Sfx.chime(0.07));
+  } else if ((v === 'candle' || v === 'lantern') && ev === 'hapjang') {
+    sSfx(() => Sfx.hapjang());
+    vibrate(12);
+  } else if (v === 'tower' && ev === 'hapjang') {
+    sSfx(() => Sfx.hapjang());
   }
 }
 
@@ -1506,6 +1714,8 @@ function finishSceneShow(instant) {
   s.look = null; s.returning = null; s.pending = null; s.speech = '';
   try { document.body.classList.remove('is-scene'); } catch (e) { /* 무시 */ }
   if (!instant) s.done = (s.done || 0);
+  const ad = s.afterDone; s.afterDone = null;
+  if (ad) { try { ad(); } catch (e) { /* 무시 */ } }
 }
 
 /* 사용자가 이동 키/조이스틱을 움직이면 즉시 일어나 정상 보행으로 복귀 */
@@ -1521,6 +1731,8 @@ function cancelSceneShow() {
   s.active = false; s.phase = 'idle'; s.t = 0; s.bubbleOn = false; s.look = null; s.pending = null; s.speech = '';
   s.canceled += 1;
   try { document.body.classList.remove('is-scene'); } catch (e) { /* 무시 */ }
+  const ad = s.afterDone; s.afterDone = null;
+  if (ad) { try { setTimeout(ad, 800); } catch (e) { /* 무시 */ } }
   return true;
 }
 
@@ -1532,6 +1744,36 @@ function abortSceneShow() {
     if (sceneShow.cam0) { cam.yaw = sceneShow.cam0.yaw; cam.pitch = sceneShow.cam0.pitch; cam.dist = sceneShow.cam0.dist; }
     sceneShow.camMix = 0;
   }
+}
+
+/* v3.12.0 — 전수 3D 모션 시작 도우미: 연출 자리가 7m 넘게 멀면 페어드로 앞까지 옮겨 간 뒤 연출을 시작한다 */
+function startSeekScene(venue, kind, opts = {}) {
+  const sk = seekSceneConfig(venue, kind);
+  if (!sk) return false;
+  const sy = sk.seat.y != null ? sk.seat.y : groundHeightAt(sk.seat.x, sk.seat.z);
+  const dist = Math.hypot(sk.seat.x - player.x, sk.seat.z - player.z);
+  const tryStart = () => {
+    const st = startSceneShow(venue, kind, opts);
+    if (!st) { if (opts.finish) opts.finish(); }
+    return st;
+  };
+  if (dist > 7.5) {
+    abortSceneShow();
+    if (monk && monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
+    const fade = $('#fade');
+    if (fade) fade.classList.add('is-on');
+    setTimeout(() => {
+      player.x = sk.seat.x; player.z = sk.seat.z; player.y = sy; player.rot = sk.seat.facing; player.speed = 0;
+      cam.yaw = sk.cam.yaw; cam.pitch = sk.cam.pitch; cam.dist = sk.cam.dist; cam.curDist = sk.cam.dist;
+      if (sk.look) cam.target.set(sk.look.x, sk.look.y, sk.look.z);
+      if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+      updateCamera(0.016, true);
+      tryStart();
+      setTimeout(() => { if (fade) fade.classList.remove('is-on'); }, 90);
+    }, 190);
+    return 'fade';
+  }
+  return tryStart();
 }
 
 function updateSceneCamReturn(dt) {
@@ -1662,17 +1904,23 @@ function wishLanternByUser() {
   const nowMs = Date.now();
   if (nowMs - lastOfferAt < 500) return null;
   lastOfferAt = nowMs;
-  Sfx.unlock(); Sfx.chime(0.15);
+  Sfx.unlock();
   vibrate([12, 24, 12]);
   const nick = (state.profile.nickname || t('참배객')).slice(0, 10);
-  if (world && world.fx) world.fx.wishLantern(t(nick), { x: MAP.pond.x, z: MAP.pond.z });
-  const jt = jointToday();
-  jt.wish = (jt.wishDay === jt.day ? (jt.wish || 0) : 0) + 1;
-  jt.wishDay = jt.day;
-  addMerit(WISH_LANTERN_MERIT); save(); updateHud();
-  if (live && live.emitEvent) live.emitEvent('wish', { x: MAP.pond.x, z: MAP.pond.z });
-  showFloater(t('🏮 소원등 +{n} 공덕', { n: WISH_LANTERN_MERIT }), { small: true, dy: 1.7 });
-  toast(`${tr().joint.wishOwn} (${isEn() ? 'Merit' : '공덕'} +${WISH_LANTERN_MERIT})`, 3000);
+  const finish = () => {
+    Sfx.chime(0.15);
+    if (world && world.fx) world.fx.wishLantern(t(nick), { x: MAP.pond.x, z: MAP.pond.z });
+    const jt = jointToday();
+    jt.wish = (jt.wishDay === jt.day ? (jt.wish || 0) : 0) + 1;
+    jt.wishDay = jt.day;
+    addMerit(WISH_LANTERN_MERIT); save(); updateHud();
+    if (live && live.emitEvent) live.emitEvent('wish', { x: MAP.pond.x, z: MAP.pond.z });
+    showFloater(t('🏮 소원등 +{n} 공덕', { n: WISH_LANTERN_MERIT }), { small: true, dy: 1.7 });
+    toast(`${tr().joint.wishOwn} (${isEn() ? 'Merit' : '공덕'} +${WISH_LANTERN_MERIT})`, 3000);
+  };
+  // v3.12.0: 연못가로 걸어가 두 손으로 소원등을 받들어 올려 하늘로 띄우는 3D 모션
+  const st = startSeekScene('wish', 'wish', { finish });
+  if (!st) finish();
   return true;
 }
 
@@ -2232,16 +2480,23 @@ function placeLantern(fallback) {
   // v3.8.0: 시트에서 고른 법당(없으면 지금 서 있는 법당)의 천장에 매단다
   const fh = fallback && fallback.hall;
   const hall = normHall((fh === 1 || fh === 2 || fh === 3) ? fh : (lanternHall || hallAt(player.x, player.z) || 1));
-  const item = addLanternItem({ name, wish, color: (fallback && fallback.color) || currentType, hall });
-
-  if (wishEl) wishEl.value = '';
-  updateLanternPreview();
-  closeModal('lanternModal');
-  Sfx.lanternPlaced();
-  vibrate([15, 30, 15]);
-  toast(t('{name} 님의 소원 연등이 {hall} 천장에 걸렸습니다 🏮', { name, hall: hallName(hall) }), 2800);
-  showFloater(t('🏮 +100 공덕'), { small: true, dy: 1.4 });
-  setTimeout(() => showLanternDetail(item.id), 1000);
+  let item = null;
+  const finish = () => {
+    if (item) return;
+    item = addLanternItem({ name, wish, color: (fallback && fallback.color) || currentType, hall });
+    if (wishEl) wishEl.value = '';
+    updateLanternPreview();
+    Sfx.lanternPlaced();
+    vibrate([15, 30, 15]);
+    toast(t('{name} 님의 소원 연등이 {hall} 천장에 걸렸습니다 🏮', { name, hall: hallName(hall) }), 2800);
+    showFloater(t('🏮 +100 공덕'), { small: true, dy: 1.4 });
+    sceneShow.afterDone = () => { if (item) showLanternDetail(item.id); };
+  };
+  closeModal('lanternModal'); closeModal('payModal');
+  // v3.12.0: 아바타가 법당 천장 아래로 걸어가 두 손으로 소원 연등을 높이 들어 달아 주는 3D 모션
+  const st = startSeekScene('lantern', hall, { finish });
+  if (!st) { finish(); if (item) showLanternDetail(item.id); }
+  return item;
 }
 
 function addCandleItem({ name, wish, hall }) {
@@ -2267,16 +2522,23 @@ function placeCandle(fallback) {
   // v3.8.0: 시트에서 고른 법당(없으면 지금 서 있는 법당)의 불단에 올린다
   const fh = fallback && fallback.hall;
   const hall = normHall((fh === 1 || fh === 2 || fh === 3) ? fh : (candleHall || hallAt(player.x, player.z) || 1));
-  const item = addCandleItem({ name, wish, hall });
-
-  if (wishEl) wishEl.value = '';
-  updateCandlePreview();
-  closeModal('candleModal');
-  Sfx.candlePlaced();
-  vibrate([15, 30, 15]);
-  toast(t('{name} 님의 기원 촛불이 {hall}에 켜졌습니다 🕯️', { name, hall: hallSpotName(hall) }), 2800);
-  showFloater(t('🕯️ +100 공덕'), { small: true, dy: 1.4 });
-  setTimeout(() => showCandleDetail(item.id), 1000);
+  let item = null;
+  const finish = () => {
+    if (item) return;
+    item = addCandleItem({ name, wish, hall });
+    if (wishEl) wishEl.value = '';
+    updateCandlePreview();
+    Sfx.candlePlaced();
+    vibrate([15, 30, 15]);
+    toast(t('{name} 님의 기원 촛불이 {hall}에 켜졌습니다 🕯️', { name, hall: hallSpotName(hall) }), 2800);
+    showFloater(t('🕯️ +100 공덕'), { small: true, dy: 1.4 });
+    sceneShow.afterDone = () => { if (item) showCandleDetail(item.id); };
+  };
+  closeModal('candleModal'); closeModal('payModal');
+  // v3.12.0: 아바타가 불단 앞으로 걸어가 두 손으로 촛불을 받들어 올리는 3D 모션
+  const st = startSeekScene('candle', hall, { finish });
+  if (!st) { finish(); if (item) showCandleDetail(item.id); }
+  return item;
 }
 
 /* ───────────── 설정 시트 ───────────── */
@@ -2592,19 +2854,21 @@ function updateNameLabels() {
   const rs = $('#restSpeech');
   if (rs) {
     if (sceneShow.active && sceneShow.bubbleOn) {
-      const by = player.y + (sceneShow.venue === 'altar' || sceneShow.venue === 'vow' || sceneShow.venue === 'donate' ? 1.66 : 1.46);
+      const txt = sceneSpeechText(sceneShow.venue, sceneShow.kind);
+      if (txt && rs.textContent !== txt) rs.textContent = txt;
+      if (rs.hidden) rs.hidden = false;
+      const by = player.y + (sceneShow.venue === 'altar' || sceneShow.venue === 'vow' || sceneShow.venue === 'donate' || sceneShow.venue === 'lantern' || sceneShow.venue === 'wish' || sceneShow.venue === 'bell3' ? 1.66 : 1.46);
       projV.set(player.x, by, player.z).project(camera);
       if (projV.z < 1) {
         const bw = window.innerWidth, bh = window.innerHeight;
+        // v3.12.0: 말풍선 실제 너비만큼 좌우 여백을 확보해 긴 한마디도 화면 밖으로 잘리지 않게
+        const halfW = Math.min((rs.offsetWidth || 200) / 2 + 6, bw / 2 - 4);
         let bx = (projV.x * 0.5 + 0.5) * bw, byPx = (-projV.y * 0.5 + 0.5) * bh;
-        bx = clamp(bx, 104, bw - 104);
+        bx = clamp(bx, halfW + 4, bw - halfW - 4);
         byPx = clamp(byPx, 108, bh - 230);
         rs.style.left = bx + 'px';
         rs.style.top = byPx + 'px';
       }
-      const txt = sceneSpeechText(sceneShow.venue, sceneShow.kind);
-      if (txt && rs.textContent !== txt) rs.textContent = txt;
-      if (rs.hidden) rs.hidden = false;
       rs.classList.add('is-on');
     } else if (!rs.hidden || rs.classList.contains('is-on')) {
       rs.classList.remove('is-on');
@@ -3151,7 +3415,50 @@ function registerSW() {
   else window.addEventListener('load', go, { once: true });
 }
 
-/* ───────────── v3.10.0 — 한국어(KO) ↔ English(EN) 전환 ───────────── */
+/* ───────────── v3.12.0 — 한국어(KO) ↔ English(EN) 전환 ───────────── */
+/* ───────────── v3.12.0 — 실시간 낮 · 노을 · 밤 (자동 / 낮 / 밤) ───────────── */
+const TIME_MODE_KEY = 'onlineTemple.timeMode';
+let timeMode = 'auto';
+function loadTimeMode() {
+  try {
+    const v = localStorage.getItem(TIME_MODE_KEY);
+    if (v === 'day' || v === 'night' || v === 'auto') timeMode = v;
+  } catch (e) { /* 무시 */ }
+  return timeMode;
+}
+function paintTimeButtons() {
+  const en = isEn();
+  $$('.time-opt').forEach((b) => {
+    const m = b.getAttribute('data-time-mode');
+    const on = m === timeMode;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = m === 'auto' ? (en ? 'Auto' : '자동') : m === 'day' ? (en ? '☀ Day' : '☀ 낮') : (en ? '🌙 Night' : '🌙 밤');
+  });
+  const box = $('#timeToggle');
+  if (box) box.setAttribute('aria-label', en ? 'Time of day: Auto · Day · Night' : '시간대: 자동 · 낮 · 밤');
+}
+function setTimeMode(mode, opts = {}) {
+  const m = (mode === 'day' || mode === 'night' || mode === 'auto') ? mode : 'auto';
+  timeMode = m;
+  try { localStorage.setItem(TIME_MODE_KEY, m); } catch (e) { /* 무시 */ }
+  if (world && world.time) world.time.setMode(m, { instant: !!opts.instant });
+  paintTimeButtons();
+  if (opts.toast) {
+    const en = isEn();
+    const cur = (world && world.time) ? world.time.state.key : (m === 'night' ? 'night' : 'day');
+    const label = cur === 'night' ? (en ? '🌙 Night' : '🌙 밤') : cur === 'sunset' ? (en ? '🌇 Sunset' : '🌇 노을') : (en ? '☀️ Day' : '☀️ 낮');
+    toast(m === 'auto' ? (en ? `Auto time — ${label}` : `자동 시간대 — ${label}`) : (en ? `Time set — ${label}` : `시간대 — ${label}`), 1600);
+  }
+  return m;
+}
+function bindTimeToggles() {
+  $$('.time-opt').forEach((b) => b.addEventListener('click', () => {
+    try { Sfx.wake(); Sfx.uiClick(); } catch (e) { /* 무시 */ }
+    setTimeMode(b.getAttribute('data-time-mode'), { toast: true });
+  }));
+}
+
 function paintLangButtons() {
   const en = isEn();
   $$('[data-lang-toggle]').forEach((b) => {
@@ -3187,7 +3494,7 @@ function applyLocale(next, opts = {}) {
 }
 function refreshLocaleUI() {
   try {
-    updateHud(); paintSoundBtn(); paintProfile(); paintChant();
+    updateHud(); paintSoundBtn(); paintProfile(); paintChant(); paintTimeButtons();
     if (!world && !devotees) return;
     renderTypePicker(); paintLanternHall(); paintCandleHall(); updateLanternPreview(); updateCandlePreview();
     renderLanternList(); renderCandleList(); paintShopModal();
@@ -3212,6 +3519,9 @@ async function boot() {
   bindAuthGate();
   bindLangToggles();
   paintLangButtons();
+  bindTimeToggles();
+  loadTimeMode();
+  paintTimeButtons();
   startDomLocalizer();
   setIntro(12, t('산사의 아침 공기를 준비하는 중'));
   introStarted = performance.now();
@@ -3257,6 +3567,8 @@ async function boot() {
   scene.add(world.root);
   scene.environment = world.envMap;
   scene.environmentIntensity = 0.42;
+  // v3.12.0: 저장된 시간대(자동/낮/밤) 적용
+  if (world && world.time) { world.time.setMode(timeMode, { instant: true }); paintTimeButtons(); }
 
   setIntro(64, t('법당의 연등과 금동불상을 모시는 중'));
   await nextFrame();
@@ -4101,6 +4413,12 @@ function frame(nowMs) {
   }
   if (world) {
     world.update(elapsed, dt);
+    // v3.12.0: 하늘·안개·노출을 시간대(낮·노을·밤)에 맞춰
+    if (scene.fog && world.time) {
+      const ts = world.time.state;
+      scene.fog.color.set(ts.fog.color); scene.fog.near = ts.fog.near; scene.fog.far = ts.fog.far;
+      scene.environmentIntensity = 0.42 * (ts.env != null ? ts.env : 1);
+    }
     // 스포트라이트 부스트 (새 연등/촛불·불전 강조)
     if (boost > 0) {
       boost = Math.max(0, boost - dt * 0.42);

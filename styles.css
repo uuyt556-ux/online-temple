@@ -2003,7 +2003,8 @@ html.is-play .pay-note { color: #7a5a1e; font-weight: 700; }
   line-height: 1.34;
   letter-spacing: -0.01em;
   text-align: center;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: keep-all;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
   box-shadow: 0 10px 22px rgba(20, 36, 24, 0.38), 0 0 0 4px rgba(255, 232, 170, 0.22);
   pointer-events: none;
@@ -2031,3 +2032,29 @@ body.is-scene #liveMeet, body.is-scene #liveChat { display: none !important; }
 @media (max-width: 380px) {
   .rest-speech { font-size: 13px; padding: 7px 11px 8px; max-width: 84vw; }
 }
+
+/* ══════════ v3.12.0 — 상단 시간대 전환 (자동 / 낮 / 밤) ══════════ */
+.time-toggle {
+  display: inline-flex; align-items: center; gap: 1px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.time-opt {
+  border: 0; background: transparent; color: #fff2d4; opacity: 0.72;
+  font-family: inherit; font-size: 10px; font-weight: 800; letter-spacing: -0.01em;
+  padding: 3px 6px; border-radius: 99px; cursor: pointer; white-space: nowrap; line-height: 1.25;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, background 0.2s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.time-opt.is-on {
+  opacity: 1; color: #2a1a06; font-weight: 900;
+  background: linear-gradient(180deg, #ffe9a6, #f2c765);
+  box-shadow: 0 1px 4px rgba(40, 24, 6, 0.28);
+}
+.time-opt:active { transform: scale(0.93); }
+@media (max-width: 360px) { .time-opt { font-size: 9px; padding: 3px 5px; } }
