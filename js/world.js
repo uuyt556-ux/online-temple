@@ -1482,11 +1482,18 @@ export function createWorld(THREE, renderer) {
     }
     // 바다에 우뚝 솟은 기암(해식암) — 터 가장자리 너머로 우뚝 솟아 바다 전경의 멋을 살린다
     // v3.5.0: 서쪽(-27.5, 3.0) 해식암은 네 번째 다리(BRIDGE4) 자리와 겹쳐 삭제
+    // v3.12.1: 동쪽 섬(제2대웅전 구역)이 넓어지며 섬 안으로 들어와 버린 해식암 [30.0, -3.5] · [33.0, 11.5] 삭제
+    //   · (30, -3.5)는 제2대웅전 왼쪽 마루·기단을 뚫고 솟아 있었고(대표님 제보 캡처), (33, 11.5)는 섬 잔디·보행로 한가운데 박혀 있었다
+    //   · 동쪽 섬 영역(해안선 + 2m) 안에 드는 해식암은 놓지 않는다 — 섬 확장 때 다시 섬 안에 남는 일이 없도록
+    const inEastIsland = (x, z) => {
+      const dx = x - ISLAND.cx, dz = z - ISLAND.cz;
+      return Math.hypot(dx, dz) < islandR(Math.atan2(dz, dx)) + 2.0;
+    };
     const stacks = [
-      [30.0, -3.5, 3.0, 9.0, 2.7], [-24.5, 23.5, 2.4, 7.6, 2.2],
+      [-24.5, 23.5, 2.4, 7.6, 2.2],
       [25.5, 22.5, 2.6, 8.2, 2.3], [21.0, 33.5, 2.2, 7.4, 2.0], [-16.5, 34.5, 1.8, 6.6, 1.7],
-      [-31.5, -11.5, 2.6, 7.0, 2.4], [33.0, 11.5, 2.4, 7.4, 2.1], [13.5, 40.0, 2.0, 6.4, 1.9], [-8.5, 41.0, 1.7, 6.0, 1.6]
-    ].filter(([x, z]) => !nearBridgeCorridor(x, z, 1.5));
+      [-31.5, -11.5, 2.6, 7.0, 2.4], [13.5, 40.0, 2.0, 6.4, 1.9], [-8.5, 41.0, 1.7, 6.0, 1.6]
+    ].filter(([x, z]) => !nearBridgeCorridor(x, z, 1.5) && !inEastIsland(x, z));
     const foamGeo = new THREE.CircleGeometry(1, 20);
     const texFoamRing = canvasTex(128, 128, (g) => {
       const gr = g.createRadialGradient(64, 64, 20, 64, 64, 64);
@@ -5631,11 +5638,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.12.0'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.12.1'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.12.0'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.12.1'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -5698,7 +5705,7 @@ export function createWorld(THREE, renderer) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.12.0');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.12.1');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -7007,7 +7014,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.12.0'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.12.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7045,11 +7052,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.12.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.12.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.12.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.12.1'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7172,7 +7179,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.12.0');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.12.1');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -7689,7 +7696,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.12.0'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.12.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         hall3TaenghwaInfo.tex = tex;
@@ -7775,11 +7782,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.12.0'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.12.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         medPhotoMat.map = tex; medPhotoMat.emissiveMap = tex; medPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.12.0'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.12.1'), (tex) => {
         tex.anisotropy = maxAniso;
         medPhotoMat.normalMap = tex; medPhotoMat.normalScale.set(1.0, 1.0); medPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7892,7 +7899,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.12.0');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.12.1');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
