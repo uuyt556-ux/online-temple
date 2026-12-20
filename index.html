@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.12.1">
-<link rel="stylesheet" href="./styles-live.css?v=3.12.1">
+<link rel="stylesheet" href="./styles.css?v=3.13.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.13.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -798,15 +798,23 @@
         <span class="live-chat-who"><i class="live-dot" aria-hidden="true"></i><b id="liveChatWho">혼자 수행 중</b></span>
         <button type="button" id="liveChatClose" class="live-chat-close" aria-label="채팅 닫기">✕</button>
       </div>
-      <div id="liveChatLog" class="live-chat-log" role="log" aria-live="polite"></div>
-      <form id="liveChatForm" class="live-chat-form">
-        <input id="liveChatInput" class="live-chat-input" type="text" maxlength="80" placeholder="덕담을 나눠 보세요 (80자)" autocomplete="off" enterkeyhint="send">
-        <button type="submit" id="liveChatSend" class="live-chat-send" aria-label="보내기">↑</button>
-      </form>
+      <div class="live-chat-tabs" role="tablist" aria-label="채팅 종류">
+        <button type="button" id="liveChatTabLobby" class="live-chat-tab is-on" role="tab" aria-selected="true" aria-controls="liveChatLobby" data-chat-tab="lobby">🪷 법당 실시간</button>
+        <button type="button" id="liveChatTabFriends" class="live-chat-tab" role="tab" aria-selected="false" aria-controls="liveSocial" data-chat-tab="friends">👥 친구 · 단체방 <em class="live-tab-badge" id="liveChatFriendsBadge" hidden>0</em></button>
+      </div>
+      <div id="liveChatLobby" class="live-chat-view" role="tabpanel" aria-labelledby="liveChatTabLobby">
+        <p class="live-chat-note" id="liveChatNote">지금 법당에 모인 참배객과 나누는 실시간 대화예요 · 지난 대화는 남지 않아요</p>
+        <div id="liveChatLog" class="live-chat-log" role="log" aria-live="polite"></div>
+        <form id="liveChatForm" class="live-chat-form">
+          <input id="liveChatInput" class="live-chat-input" type="text" maxlength="80" placeholder="덕담을 나눠 보세요 (80자)" autocomplete="off" enterkeyhint="send">
+          <button type="submit" id="liveChatSend" class="live-chat-send" aria-label="보내기">↑</button>
+        </form>
+      </div>
+      <div id="liveSocial" class="live-chat-view live-social" role="tabpanel" aria-labelledby="liveChatTabFriends" hidden></div>
     </div>
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.12.1"></script>
+<script type="module" src="./js/game.js?v=3.13.0"></script>
 </body>
 </html>

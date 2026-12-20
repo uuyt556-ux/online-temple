@@ -1791,7 +1791,7 @@ html.is-play .pay-note { color: #7a5a1e; font-weight: 700; }
 .deco-wallet-label { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: #7a653c; }
 .deco-wallet b { font-size: 19px; color: #b0761c; font-weight: 800; }
 .deco-wallet-hint { flex-basis: 100%; font-size: 11.5px; line-height: 1.45; color: #7a653c; }
-.deco-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.deco-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 12px; }
 .deco-tab {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 8px 2px 7px; border-radius: 12px; cursor: pointer;

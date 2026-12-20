@@ -7,9 +7,11 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.12.1';
-import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.12.1';
-import { t, isEn } from './strings.js?v=3.12.1';
+import { createDevotee } from './avatar.js?v=3.13.0';
+import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.13.0';
+import { t, isEn } from './strings.js?v=3.13.0';
+import { loadSession } from './auth.js?v=3.13.0';
+import { createSocial } from './social.js?v=3.13.0';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';
@@ -74,7 +76,12 @@ export function createLive(ctx) {
     send: q('#liveChatSend'),
     count: q('#liveChatCount'),
     dot: q('#liveChatDot'),
-    who: q('#liveChatWho')
+    who: q('#liveChatWho'),
+    tabLobby: q('#liveChatTabLobby'),
+    tabFriends: q('#liveChatTabFriends'),
+    lobbyView: q('#liveChatLobby'),
+    socialEl: q('#liveSocial'),
+    friendsBadge: q('#liveChatFriendsBadge')
   };
 
   const peers = new Map();       // id -> peer
@@ -108,6 +115,15 @@ export function createLive(ctx) {
   const _vec = new THREE.Vector3();
   let urlNick = null;            // ?nick= 로 이 화면만 바꾼 접속 이름
   let urlGender = null;
+  /* v3.13.0 — 채팅 탭(법당 실시간 / 친구·단체방) · 접속 시점 이후 대화만 표시 */
+  let chatTab = 'lobby';
+  let socialUnread = 0;
+  let social = null;
+  let sinceTs = 0;               // 폴링 폴백: 이 시각 이후의 새 대화만 받는다
+
+  function myUid() {
+    try { const sess = loadSession(); return sess && sess.user ? (Number(sess.user.id) || 0) : 0; } catch (e) { return 0; }
+  }
 
   const prof = () => ({
     nick: urlNick || (state && state.profile && state.profile.nickname) || t('참배객'),
@@ -272,20 +288,61 @@ export function createLive(ctx) {
     return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}`;
   }
 
-  function addLog({ nick, text, ts, mine, devotee, sys, silent }) {
+  function addLog({ nick, text, ts, mine, devotee, sys, silent, mid }) {
     if (!els.log) return;
     const row = document.createElement('div');
     row.className = 'live-msg' + (mine ? ' is-me' : '') + (devotee ? ' is-devotee' : '') + (sys ? ' is-sys' : '');
+    if (mid) row.dataset.mid = String(mid);
     row.innerHTML = sys
       ? `<span class="live-msg-text">${esc(text)}</span>`
       : `<b class="live-msg-nick">${esc(nick)}</b><span class="live-msg-text">${esc(text)}</span><time class="live-msg-time">${timeLabel(ts)}</time>`;
     els.log.appendChild(row);
     while (els.log.children.length > LOG_MAX) els.log.removeChild(els.log.firstChild);
     els.log.scrollTop = els.log.scrollHeight;
-    if (!panelOpen && !mine && !sys && !silent) {
+    if (!(panelOpen && chatTab === 'lobby') && !mine && !sys && !silent) {
       unread += 1;
-      if (els.dot) { els.dot.hidden = false; els.dot.textContent = unread > 9 ? '9+' : String(unread); }
+      refreshBadges();
     }
+  }
+
+  /* v3.13.0 — 채팅 바 배지: 법당 실시간 안 읽음 + 친구·단체방 안 읽음(요청·메시지) 합계 */
+  function refreshBadges() {
+    const total = unread + socialUnread;
+    if (els.dot) {
+      els.dot.hidden = total <= 0;
+      els.dot.textContent = total > 9 ? '9+' : String(total);
+    }
+    if (els.friendsBadge) {
+      els.friendsBadge.hidden = socialUnread <= 0;
+      els.friendsBadge.textContent = socialUnread > 9 ? '9+' : String(socialUnread);
+    }
+  }
+
+  function syncSocialVisible() {
+    if (!social) return;
+    try { social.setVisible(!!panelOpen && chatTab === 'friends'); } catch (e) { /* 무시 */ }
+  }
+
+  function setChatTab(tab) {
+    chatTab = tab === 'friends' ? 'friends' : 'lobby';
+    const isLobby = chatTab === 'lobby';
+    if (els.tabLobby) {
+      els.tabLobby.classList.toggle('is-on', isLobby);
+      els.tabLobby.setAttribute('aria-selected', isLobby ? 'true' : 'false');
+    }
+    if (els.tabFriends) {
+      els.tabFriends.classList.toggle('is-on', !isLobby);
+      els.tabFriends.setAttribute('aria-selected', isLobby ? 'false' : 'true');
+    }
+    if (els.lobbyView) els.lobbyView.hidden = !isLobby;
+    if (els.socialEl) els.socialEl.hidden = isLobby;
+    if (els.panel) els.panel.classList.toggle('is-social', !isLobby);
+    if (isLobby) {
+      unread = 0;
+      refreshBadges();
+      if (panelOpen && els.input && window.matchMedia('(hover: hover)').matches) { try { els.input.focus(); } catch (e) { /* 무시 */ } }
+    }
+    syncSocialVisible();
   }
 
   function setPanel(open) {
@@ -293,11 +350,15 @@ export function createLive(ctx) {
     if (els.panel) els.panel.hidden = !open;
     if (els.toggle) els.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
-      unread = 0;
-      if (els.dot) { els.dot.hidden = true; els.dot.textContent = '0'; }
-      setTimeout(() => { if (els.input && window.matchMedia('(hover: hover)').matches) els.input.focus(); }, 60);
-    } else if (els.input) {
-      els.input.blur();
+      if (chatTab === 'lobby') unread = 0;
+      refreshBadges();
+      if (chatTab === 'lobby') {
+        setTimeout(() => { if (els.input && window.matchMedia('(hover: hover)').matches) els.input.focus(); }, 60);
+      }
+      syncSocialVisible();
+    } else {
+      if (els.input) els.input.blur();
+      syncSocialVisible();
     }
   }
 
@@ -309,7 +370,8 @@ export function createLive(ctx) {
     const qs = new URLSearchParams({
       room: LIVE_ROOM, nick: p.nick, gender: p.gender,
       x: rpt(player.x, 10), z: rpt(player.z, 10),
-      av: avatarQuery(ctx.getAvatar ? ctx.getAvatar() : null)
+      av: avatarQuery(ctx.getAvatar ? ctx.getAvatar() : null),
+      uid: myUid()
     });
     return `${proto}://${host}/ws?${qs.toString()}`;
   }
@@ -327,6 +389,7 @@ export function createLive(ctx) {
       connected = true;
       pollMode = false;
       retries = 0;
+      sinceTs = now();
       if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
       lastSent = null;
       flushQueue();
@@ -354,6 +417,7 @@ export function createLive(ctx) {
     if (pollMode) return;
     pollMode = true;
     connected = false;
+    if (!sinceTs) sinceTs = now();
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(pollTick, 2500);
     pollTick();
@@ -371,18 +435,23 @@ export function createLive(ctx) {
       await fetch(`${LIVE_API}/pos?room=${LIVE_ROOM}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: me && me.id, nick: p.nick, gender: p.gender, x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: currentAction(), avatar: myAvatar() })
+        body: JSON.stringify({ id: me && me.id, uid: myUid(), nick: p.nick, gender: p.gender, x: rpt(player.x, 10), z: rpt(player.z, 10), rot: rpt(player.rot, 10), action: currentAction(), avatar: myAvatar() })
       }).catch(() => {});
-      const res = await fetch(`${LIVE_API}/state?room=${LIVE_ROOM}`, { cache: 'no-store' });
+      // v3.13.0 — since(접속 시점) 이후의 새 실시간 대화만 받는다(과거 광장 이력 없음)
+      const res = await fetch(`${LIVE_API}/state?room=${LIVE_ROOM}&since=${sinceTs}`, { cache: 'no-store' });
       const js = await res.json();
       if (js && js.ok) {
         if (!me) me = { id: 'poll-' + Math.random().toString(36).slice(2, 9), nick: p.nick, gender: p.gender };
         (js.users || []).forEach((u) => addPeer(u));
         const ids = new Set((js.users || []).map((u) => u.id));
         Array.from(peers.keys()).forEach((id) => { if (!ids.has(id)) dropPeer(id); });
-        if (els.log && !els.log.children.length && js.chat) {
-          (js.chat || []).slice(-12).forEach((m) => addLog({ nick: m.nick, text: m.text, ts: m.ts, mine: false }));
-        }
+        const seenIds = new Set(Array.from(els.log ? els.log.children : []).map((c) => c.dataset && c.dataset.mid).filter(Boolean));
+        (js.chat || []).forEach((m) => {
+          if (!m || !m.ts) return;
+          if (m.ts > sinceTs) sinceTs = m.ts;
+          if (m.id && seenIds.has(m.id)) return;
+          addLog({ nick: m.nick, text: m.text, ts: m.ts, mine: false, mid: m.id });
+        });
         (js.events || []).forEach((e) => handleEvent(e, true));
       }
     } catch (e) { /* 폴링 실패는 조용히 넘어감 */ }
@@ -410,11 +479,13 @@ export function createLive(ctx) {
     if (!m || !m.t) return;
     if (m.t === 'welcome') {
       me = m.you || null;
+      sinceTs = now();
       if (m.activeMs) serverActiveMs = Number(m.activeMs) || 0;
       (m.users || []).forEach((u) => addPeer(u));
       if (els.log) els.log.textContent = '';
+      // v3.13.0 — 서버는 이제 과거 광장 대화를 내려주지 않는다(접속 이후 실시간 대화만). 구버전 호환으로 빈 배열만 처리.
       (m.chat || []).slice(-14).forEach((c) => {
-        addLog({ nick: c.nick, text: c.text, ts: c.ts, mine: !!(me && c.author === me.id), silent: true });
+        addLog({ nick: c.nick, text: c.text, ts: c.ts, mine: !!(me && c.author === me.id), silent: true, mid: c.id });
       });
       if (els.chat) els.chat.hidden = false;
       (m.events || []).forEach((e) => handleEvent(e, true));
@@ -702,6 +773,23 @@ export function createLive(ctx) {
     const promptEl = document.querySelector('#prompt');
     if (promptEl) promptEl.classList.add('prompt--above-chat');
     updateRosterCount();
+
+    /* v3.13.0 — 친구 · 단체방 (채팅 패널 두 번째 탭) */
+    if (els.socialEl && !social) {
+      social = createSocial({
+        el: els.socialEl,
+        api: LIVE_API,
+        toast,
+        getAvatar: () => (ctx.getAvatar ? ctx.getAvatar() : null),
+        myUid,
+        onUnread: (n) => { socialUnread = Number(n) || 0; refreshBadges(); }
+      });
+    }
+    if (els.tabLobby) els.tabLobby.addEventListener('click', () => setChatTab('lobby'));
+    if (els.tabFriends) els.tabFriends.addEventListener('click', () => setChatTab('friends'));
+    setChatTab(chatTab);
+    refreshBadges();
+
     connect();
 
     if (els.toggle) {
@@ -819,7 +907,10 @@ export function createLive(ctx) {
       bubbles: bubbles.map((b) => ({ kind: b.kind, key: b.key, text: b.text })),
       events: eventsLog.slice(-12).map((e) => ({ kind: e.kind, nick: e.nick, text: e.text, count: e.count, from: e.from })),
       meet: meetEl && !meetEl.hidden ? meetEl.textContent : null,
-      panelOpen, unread, log: els.log ? els.log.children.length : 0
+      panelOpen, unread, log: els.log ? els.log.children.length : 0,
+      chatTab, socialUnread, uid: myUid(), sinceTs,
+      lobbyLog: els.log ? Array.from(els.log.children).map((c) => c.textContent) : [],
+      social: social ? social.debug() : null
     };
   }
 
@@ -827,6 +918,9 @@ export function createLive(ctx) {
     start, resume, stop, update, debug, refreshAvatar,
     sendChat, setPanel, emitEvent, recentEvents,
     openChat: () => setPanel(true),
+    openFriends: () => { setPanel(true); setChatTab('friends'); },
+    setChatTab, socialDebug: () => (social ? social.debug() : null),
+    get social() { return social; },
     send: (text) => sendChat(text),
     greetDevotee: () => {
       const nd = nearestDevotee();

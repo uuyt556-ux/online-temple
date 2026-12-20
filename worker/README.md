@@ -17,6 +17,14 @@ Cloudflare Workers + Durable Object(SQLite 저장소) 로 돌아가며 **무료 
 | `/pos?room=` | POST | 폴링 폴백용 위치 `{id, nick, gender, x, z, rot, action, avatar}` — 폴링 접속자도 방에 남는다(v3.7.0) |
 | `/ev?room=` | POST | **v3.9.0** 폴링 폴백용 공동 이벤트 `{id, nick, kind:'bell'|'wish'|'vow', text, x, z}` — 방에 방송하고 최근 20초 참여자 수 `count`를 돌려준다 |
 | `/api/auth/*` | POST/GET | 회원가입 · 로그인 · me · 로그아웃 · 회원 탈퇴 · `POST /api/auth/avatar` 아바타 저장 (v3.7.0) |
+| `/api/friends` | GET | 내 친구 목록 · 받은 요청(incoming) · 보낸 요청(outgoing) (v3.13.0 · Bearer 토큰) |
+| `/api/friends/search?q=` | GET | 닉네임/아이디로 회원 검색 (관계: friends/outgoing/incoming/none) (v3.13.0) |
+| `/api/friends/nearby` | GET | 지금 메인 광장(`main`)에 접속 중인 참배객(uid 있는 회원) 목록 (v3.13.0) |
+| `/api/friends/request` | POST | 친구 요청 `{userId}` — 상대가 이미 보낸 요청이면 자동 수락 (v3.13.0) |
+| `/api/friends/accept` · `/api/friends/remove` | POST | 요청 수락 · 거절/취소/친구 삭제 `{userId}` (v3.13.0) |
+| `/api/groups` | GET/POST | 내 1:1·단체방 목록 / 방 만들기 `{name?, memberIds:[...]}` — 친구(accepted)만 초대 가능 · 1명이면 기존 1:1 방 재사용 (v3.13.0) |
+| `/api/groups/:id/messages` | GET/POST | 방 메시지 이력 조회(`?after=<id>` 이후) / 보내기 `{text}` — **방 참여자만**(비참여자 403 `not_member`) (v3.13.0) |
+| `/api/groups/:id/read` · `invite` · `leave` · `name` | POST | 읽음 표시 · 친구 초대 · 나가기(방에 남은 사람이 없으면 삭제) · 방 이름 변경 (v3.13.0) |
 | `/health` | GET | 상태 확인 |
 
 ### WebSocket 메시지
@@ -31,9 +39,18 @@ Cloudflare Workers + Durable Object(SQLite 저장소) 로 돌아가며 **무료 
 - 활성 판정 **30초** (v3.7.0 · 그 사이 신호가 없는 참배객은 목록에서 빠짐. 15초 → 30초)
 - 월드 좌표 범위 **±150** (v3.7.0 · 예전 ±60 은 12지신 광장(91,36)·치유의 공원(−83)을 잘라내 지인 캐릭터가 사라졌다)
 - 아바타 값은 서버 화이트리스트로 검사한다(`basic, navy, pink, mugwort, ochre, white` 등)
-- 대화 히스토리 **최근 30개** (Durable Object 저장소에 보관)
+- **v3.13.0 채팅 비공개**: 공용 광장(`main`) 채팅은 Durable Object 저장소에 저장하지 않으며(기존 저장분 삭제), 새로 접속한 참배객에게 과거 이력을 내려주지 않는다(`welcome.chat = []`). `/state` 는 `?since=<ms>` 이후의 실시간 대화만 돌려준다. 친구·단체방 메시지는 방 참여자만 조회·전송할 수 있다(403 `not_member`).
+- 대화 히스토리 **최근 30개 · 최대 10분** (메모리 버퍼에만 보관)
 - 공동 이벤트(v3.9.0) — `bell`(합동 타종) · `wish`(소원등 함께 띄우기) · `vow`(광장 공동 발원) · 최근 **20초** 안에 같은 종류로 모인 서로 다른 참여자 수를 `count`로 방송 · 최근 30개까지 보관 · 같은 소켓 연속 이벤트 최소 간격 250ms · 욕설 마스킹 · 발원 문구 40자 제한
 - CORS 허용: `https://woncheollab.com`, `https://www.woncheollab.com`, `http://localhost:*`, `http://127.0.0.1:*` (그 외 Origin 은 403, WebSocket 도 동일)
+
+### 친구 · 단체방 (v3.13.0 · Worker 1.4.0)
+
+- 회원·세션과 같은 Durable Object SQLite(`auth` 방)에 `friends · groups · group_members · group_messages` 테이블을 둡니다.
+- 친구 관계: `pending → accepted`. `POST /api/friends/request` 에서 상대가 이미 나에게 요청해 둔 상태면 곧바로 수락됩니다.
+- 방(`groups`): `kind = 'dm'`(2인) 또는 `'group'`. 친구가 아닌 회원은 초대/생성 불가(403 `not_friend`), 최대 12명. 메시지 200자 · 같은 방 350ms 쿨다운 · 방마다 최근 500개 보관.
+- 모든 `/api/friends/*` · `/api/groups/*` 요청은 `Authorization: Bearer <세션 토큰>` 이 필요합니다(401 `unauthorized`).
+- 접속 표시: `/ws?uid=` · `/pos` 의 `uid` 로 로그인 회원 id 를 함께 보내 `/state`·`/api/friends/nearby` 에 노출합니다.
 
 ## 배포 · 수정
 

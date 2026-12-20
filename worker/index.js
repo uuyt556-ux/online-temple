@@ -20,19 +20,21 @@ const EVENT_WINDOW_MS = 20000;  // 공동 참여 인정 시간
 const EVENT_MAX = 30;           // 최근 이벤트 보관 수
 const EVENT_MIN_MS = 250;       // 같은 소켓의 연속 이벤트 최소 간격
 
-/* ── v3.7.0 아바타 꾸미기 (js/deco.js 와 같은 목록) ── */
-const AVATAR_DEFAULT = { robe: 'basic', sash: 'basic', hat: 'none', item: 'none' };
+/* ── v3.7.0 아바타 꾸미기 (js/deco.js 와 같은 목록) · v3.13.0 대폭 확장(45종 · 머리모양 슬롯 추가) ── */
+const AVATAR_DEFAULT = { robe: 'basic', sash: 'basic', hair: 'basic', hat: 'none', item: 'none' };
 const AVATAR_IDS = {
-  robe: ['basic', 'navy', 'pink', 'mugwort', 'ochre', 'white'],
+  robe: ['basic', 'navy', 'pink', 'mugwort', 'ochre', 'white', 'dopo', 'hanbok', 'kasaya', 'jangsam', 'durumagi'],
   sash: ['basic', 'red', 'celadon', 'jade', 'violet'],
-  hat: ['none', 'satgat', 'lotus', 'beadband'],
-  item: ['none', 'wrist', 'lotuslamp', 'moktak']
+  hair: ['basic', 'topknot', 'bun', 'long', 'twin', 'wave', 'pony', 'bob'],
+  hat: ['none', 'satgat', 'lotus', 'beadband', 'gatblack', 'gatwhite', 'yugeon', 'lotuscrown', 'hwagwan', 'julip', 'beanie', 'dugeon'],
+  item: ['none', 'wrist', 'lotuslamp', 'moktak', 'staff', 'fan', 'mala', 'pouch', 'scroll', 'gourd']
 };
 const AVATAR_PAID = {
-  robe: ['pink', 'mugwort', 'ochre', 'white'],
+  robe: ['pink', 'mugwort', 'ochre', 'white', 'dopo', 'hanbok', 'kasaya', 'jangsam', 'durumagi'],
   sash: ['celadon', 'jade', 'violet'],
-  hat: ['lotus', 'beadband'],
-  item: ['lotuslamp', 'moktak']
+  hair: ['topknot', 'bun', 'long', 'twin', 'wave', 'bob'],
+  hat: ['lotus', 'beadband', 'gatblack', 'gatwhite', 'yugeon', 'lotuscrown', 'hwagwan', 'julip', 'beanie', 'dugeon'],
+  item: ['lotuslamp', 'moktak', 'staff', 'fan', 'mala', 'pouch', 'scroll', 'gourd']
 };
 function pickAvatarId(slot, v) {
   const s = String(v == null ? '' : v);
@@ -40,17 +42,17 @@ function pickAvatarId(slot, v) {
 }
 function cleanAvatar(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  return { robe: pickAvatarId('robe', raw.robe), sash: pickAvatarId('sash', raw.sash), hat: pickAvatarId('hat', raw.hat), item: pickAvatarId('item', raw.item) };
+  return { robe: pickAvatarId('robe', raw.robe), sash: pickAvatarId('sash', raw.sash), hair: pickAvatarId('hair', raw.hair), hat: pickAvatarId('hat', raw.hat), item: pickAvatarId('item', raw.item) };
 }
 function cleanAvatarStr(str) {
   const parts = String(str == null ? '' : str).split(',');
-  return { robe: pickAvatarId('robe', parts[0]), sash: pickAvatarId('sash', parts[1]), hat: pickAvatarId('hat', parts[2]), item: pickAvatarId('item', parts[3]) };
+  return { robe: pickAvatarId('robe', parts[0]), sash: pickAvatarId('sash', parts[1]), hat: pickAvatarId('hat', parts[2]), item: pickAvatarId('item', parts[3]), hair: pickAvatarId('hair', parts[4]) };
 }
 function cleanAvatarFull(raw) {
   const av = cleanAvatar(raw) || { ...AVATAR_DEFAULT };
   const owned = [];
   if (raw && Array.isArray(raw.owned)) {
-    for (const k of raw.owned.slice(0, 40)) {
+    for (const k of raw.owned.slice(0, 120)) {
       const s = String(k == null ? '' : k);
       const i = s.indexOf(':');
       if (i < 0) continue;
@@ -166,14 +168,20 @@ export class Room {
       } catch (e) { /* 이미 있거나 SQLite 미지원 */ }
       // v3.7.0 — 아바타 꾸미기 저장 열 (이미 있으면 무시)
       try { this.sql.exec('ALTER TABLE users ADD COLUMN avatar TEXT'); } catch (e) { /* 이미 있음 */ }
+      // v3.13.0 — 친구 · 1:1/단체 채팅방 · 메시지 테이블
+      try {
+        this.sql.exec('CREATE TABLE IF NOT EXISTS friends (id INTEGER PRIMARY KEY AUTOINCREMENT, requester_id INTEGER NOT NULL, addressee_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(requester_id, addressee_id))');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT \'group\', owner_id INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS group_members (group_id TEXT NOT NULL, user_id INTEGER NOT NULL, joined_at INTEGER NOT NULL, last_read INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(group_id, user_id))');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS group_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL, user_id INTEGER NOT NULL, nick TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL)');
+        this.sql.exec('CREATE INDEX IF NOT EXISTS idx_group_messages_gid ON group_messages(group_id, id)');
+      } catch (e) { /* 이미 있음 */ }
     }
     this.ready = this.state.blockConcurrencyWhile(async () => {
-      try {
-        const saved = await this.state.storage.get('chat');
-        if (Array.isArray(saved)) this.history = saved.slice(-HISTORY_MAX);
-      } catch (e) {
-        this.history = [];
-      }
+      // v3.13.0 — 채팅 비공개 전환: 공용 광장(법당)의 과거 채팅 저장소를 비운다.
+      // 전체 광장 채팅은 이제 접속한 시점 이후의 실시간 대화만 보인다(새로 들어온 사람에게 과거 이력을 내려주지 않음).
+      try { await this.state.storage.delete('chat'); } catch (e) { /* 무시 */ }
+      this.history = [];
     });
   }
 
@@ -181,6 +189,7 @@ export class Room {
   static blank(info) {
     return {
       id: info.id,
+      uid: info.uid || 0,
       nick: info.nick,
       gender: info.gender === 'female' ? 'female' : 'male',
       x: 0, z: 5.4, rot: Math.PI, action: null,
@@ -211,15 +220,15 @@ export class Room {
       if (!a) continue;
       if (now - (a.last || 0) > ACTIVE_MS) continue;
       out.push({
-        id: a.id, nick: a.nick, gender: a.gender,
+        id: a.id, uid: a.uid || 0, nick: a.nick, gender: a.gender,
         x: a.x, z: a.z, rot: a.rot, action: a.action || null,
         avatar: a.avatar || null
       });
     }
-    // v3.7.0 — HTTP /pos 폴링 접속자도 함께 보인다
+    // v3.7.0 — HTTP /pos 폴링 접속자도 함께 보인다 · v3.13.0 uid
     for (const [id, p] of this.httpPeers) {
       if (now - (p.last || 0) > ACTIVE_MS) { this.httpPeers.delete(id); continue; }
-      out.push({ id: p.id, nick: p.nick, gender: p.gender, x: p.x, z: p.z, rot: p.rot, action: p.action || null, avatar: p.avatar || null });
+      out.push({ id: p.id, uid: p.uid || 0, nick: p.nick, gender: p.gender, x: p.x, z: p.z, rot: p.rot, action: p.action || null, avatar: p.avatar || null });
     }
     return out;
   }
@@ -264,9 +273,54 @@ export class Room {
   }
 
   async addChat(entry) {
+    // v3.13.0 — 공용 광장 채팅은 저장하지 않고 실시간 버퍼(최근 30개 · 최대 10분)만 유지한다
     this.history.push(entry);
     if (this.history.length > HISTORY_MAX) this.history = this.history.slice(-HISTORY_MAX);
-    try { await this.state.storage.put('chat', this.history); } catch (e) { /* 저장 실패는 무시 */ }
+    const cutoff = Date.now() - 10 * 60 * 1000;
+    while (this.history.length && this.history[0].ts < cutoff) this.history.shift();
+  }
+
+  /* ── v3.13.0 친구 · 단체방 도우미 ── */
+  avatarObj(raw) {
+    if (!raw) return null;
+    try { return cleanAvatarFull(typeof raw === 'string' ? JSON.parse(raw) : raw); } catch (e) { return null; }
+  }
+  userCard(row) {
+    const id = row.uid != null ? row.uid : row.id;
+    return { id, userId: id, username: row.username || '', nickname: row.nickname, gender: row.gender === 'female' ? 'female' : 'male', avatar: this.avatarObj(row.avatar) };
+  }
+  areFriends(a, b) {
+    return !!this.sqlRows("SELECT id FROM friends WHERE status = 'accepted' AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)) LIMIT 1", a, b, b, a)[0];
+  }
+  friendRows(uid) {
+    return this.sqlRows(
+      'SELECT f.id AS fid, f.requester_id, f.addressee_id, f.status, f.created_at, f.updated_at, u.id AS uid, u.username, u.nickname, u.gender, u.avatar ' +
+      'FROM friends f JOIN users u ON (u.id = f.requester_id OR u.id = f.addressee_id) ' +
+      'WHERE (f.requester_id = ? OR f.addressee_id = ?) AND u.id != ? ORDER BY f.updated_at DESC', uid, uid, uid);
+  }
+  friendBuckets(uid) {
+    const out = { friends: [], incoming: [], outgoing: [], rel: {} };
+    for (const r of this.friendRows(uid)) {
+      const card = this.userCard(r);
+      if (r.status === 'accepted') { out.friends.push({ ...card, since: r.updated_at, friendshipId: r.fid }); out.rel[card.userId] = 'friends'; continue; }
+      if (r.addressee_id === uid) { out.incoming.push({ ...card, requestId: r.fid, at: r.created_at }); out.rel[card.userId] = 'incoming'; }
+      else { out.outgoing.push({ ...card, requestId: r.fid, at: r.created_at }); out.rel[card.userId] = 'outgoing'; }
+    }
+    return out;
+  }
+  groupSummary(g, meId) {
+    const members = this.sqlRows('SELECT m.user_id, m.joined_at, m.last_read, u.username, u.nickname, u.gender, u.avatar FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ? ORDER BY m.joined_at ASC, m.user_id ASC', g.id);
+    const mine = members.find((m) => m.user_id === meId);
+    if (!mine) return null;
+    const last = this.sqlRows('SELECT * FROM group_messages WHERE group_id = ? ORDER BY id DESC LIMIT 1', g.id)[0] || null;
+    const un = this.sqlRows('SELECT COUNT(*) AS c FROM group_messages WHERE group_id = ? AND id > ? AND user_id != ?', g.id, mine.last_read || 0, meId)[0];
+    return {
+      id: g.id, name: g.name, kind: g.kind, ownerId: g.owner_id, createdAt: g.created_at, updatedAt: g.updated_at,
+      members: members.map((m) => ({ id: m.user_id, userId: m.user_id, nickname: m.nickname, gender: m.gender === 'female' ? 'female' : 'male', avatar: this.avatarObj(m.avatar) })),
+      memberCount: members.length,
+      lastMessage: last ? { id: last.id, userId: last.user_id, nick: last.nick, text: last.text, ts: last.ts } : null,
+      unread: un ? un.c : 0, lastRead: mine.last_read || 0
+    };
   }
 
   sqlRows(sqlText, ...args) {
@@ -304,6 +358,214 @@ export class Room {
     const row = rows[0];
     if (!row || (row.expires_at || 0) < Date.now()) return null;
     return { user: this.authUserView(row), token };
+  }
+
+  /* ── v3.13.0 친구 · 단체방 API (/api/friends/* · /api/groups/*) ── */
+  async handleSocial(request, url, origin) {
+    if (!this.sql) return json({ ok: false, error: 'auth_unavailable' }, 503, origin);
+    const path = url.pathname;
+    const method = request.method;
+    const s = this.sessionUser(request);
+    if (!s) return json({ ok: false, error: 'unauthorized' }, 401, origin);
+    const me = s.user;
+    const meId = me.id;
+    const readBody = async () => { try { return await request.json(); } catch (e) { return null; } };
+
+    /* ══ 친구 ══ */
+    if (path === '/api/friends' && method === 'GET') {
+      const b = this.friendBuckets(meId);
+      return json({ ok: true, friends: b.friends, incoming: b.incoming, outgoing: b.outgoing }, 200, origin);
+    }
+    if (path === '/api/friends/search' && method === 'GET') {
+      const q = String(url.searchParams.get('q') == null ? '' : url.searchParams.get('q')).trim().slice(0, 24);
+      if (!q) return json({ ok: false, error: 'empty_query' }, 400, origin);
+      const esc = q.replace(/[\\%_]/g, (m) => '\\' + m);
+      const like = '%' + esc + '%';
+      const rows = this.sqlRows("SELECT id, username, nickname, gender, avatar FROM users WHERE id != ? AND (nickname LIKE ? ESCAPE '\\' OR username LIKE ? ESCAPE '\\') ORDER BY id DESC LIMIT 20", meId, like, like);
+      const b = this.friendBuckets(meId);
+      const results = rows.map((r) => ({ ...this.userCard(r), relation: b.rel[r.id] || 'none' }));
+      return json({ ok: true, results }, 200, origin);
+    }
+    if (path === '/api/friends/request' && method === 'POST') {
+      const body = await readBody();
+      const targetId = parseInt(body && body.userId, 10);
+      if (!Number.isFinite(targetId) || targetId <= 0) return json({ ok: false, error: 'bad_target' }, 400, origin);
+      if (targetId === meId) return json({ ok: false, error: 'self' }, 400, origin);
+      const target = this.sqlRows('SELECT id, username, nickname, gender, avatar FROM users WHERE id = ?', targetId)[0];
+      if (!target) return json({ ok: false, error: 'no_user' }, 404, origin);
+      const fwd = this.sqlRows('SELECT * FROM friends WHERE requester_id = ? AND addressee_id = ?', meId, targetId)[0];
+      const rev = this.sqlRows('SELECT * FROM friends WHERE requester_id = ? AND addressee_id = ?', targetId, meId)[0];
+      const now = Date.now();
+      if ((fwd && fwd.status === 'accepted') || (rev && rev.status === 'accepted')) return json({ ok: true, status: 'friends', user: this.userCard(target) }, 200, origin);
+      if (fwd && fwd.status === 'pending') return json({ ok: true, status: 'outgoing', user: this.userCard(target) }, 200, origin);
+      if (rev && rev.status === 'pending') {
+        try { this.sql.exec("UPDATE friends SET status = 'accepted', updated_at = ? WHERE id = ?", now, rev.id); } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+        return json({ ok: true, status: 'friends', auto: true, user: this.userCard(target) }, 200, origin);
+      }
+      try {
+        this.sql.exec("INSERT INTO friends (requester_id, addressee_id, status, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?)", meId, targetId, now, now);
+      } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+      return json({ ok: true, status: 'outgoing', user: this.userCard(target) }, 200, origin);
+    }
+    if (path === '/api/friends/accept' && method === 'POST') {
+      const body = await readBody();
+      const targetId = parseInt(body && body.userId, 10);
+      if (!Number.isFinite(targetId) || targetId <= 0) return json({ ok: false, error: 'bad_target' }, 400, origin);
+      const rev = this.sqlRows("SELECT * FROM friends WHERE requester_id = ? AND addressee_id = ? AND status = 'pending'", targetId, meId)[0];
+      if (!rev) return json({ ok: false, error: 'no_request' }, 404, origin);
+      try { this.sql.exec("UPDATE friends SET status = 'accepted', updated_at = ? WHERE id = ?", Date.now(), rev.id); } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+      return json({ ok: true, status: 'friends' }, 200, origin);
+    }
+    if (path === '/api/friends/remove' && method === 'POST') {
+      const body = await readBody();
+      const targetId = parseInt(body && body.userId, 10);
+      if (!Number.isFinite(targetId) || targetId <= 0) return json({ ok: false, error: 'bad_target' }, 400, origin);
+      try { this.sql.exec('DELETE FROM friends WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)', meId, targetId, targetId, meId); } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+      return json({ ok: true }, 200, origin);
+    }
+
+    /* ══ 단체방 ══ */
+    if (path === '/api/groups' && method === 'GET') {
+      const rows = this.sqlRows('SELECT g.* FROM groups g JOIN group_members m ON m.group_id = g.id WHERE m.user_id = ?', meId);
+      const groups = rows.map((g) => this.groupSummary(g, meId)).filter(Boolean);
+      groups.sort((a, b) => ((b.lastMessage ? b.lastMessage.ts : b.updatedAt || 0) - (a.lastMessage ? a.lastMessage.ts : a.updatedAt || 0)));
+      return json({ ok: true, groups }, 200, origin);
+    }
+    if (path === '/api/groups' && method === 'POST') {
+      const body = await readBody();
+      if (!body) return json({ ok: false, error: 'bad_json' }, 400, origin);
+      const rawIds = Array.isArray(body.memberIds) ? body.memberIds : (body.memberId != null ? [body.memberId] : []);
+      const ids = [];
+      for (const v of rawIds.slice(0, 12)) {
+        const n = parseInt(v, 10);
+        if (Number.isFinite(n) && n > 0 && n !== meId && ids.indexOf(n) < 0) ids.push(n);
+      }
+      if (!ids.length) return json({ ok: false, error: 'no_members' }, 400, origin);
+      if (ids.length > 11) return json({ ok: false, error: 'too_many' }, 400, origin);
+      for (const id of ids) {
+        if (!this.sqlRows('SELECT id FROM users WHERE id = ?', id)[0]) return json({ ok: false, error: 'no_user' }, 404, origin);
+        if (!this.areFriends(meId, id)) return json({ ok: false, error: 'not_friend' }, 403, origin);
+      }
+      const kind = ids.length === 1 ? 'dm' : 'group';
+      if (kind === 'dm') {
+        const ex = this.sqlRows("SELECT g.* FROM groups g JOIN group_members m1 ON m1.group_id = g.id AND m1.user_id = ? JOIN group_members m2 ON m2.group_id = g.id AND m2.user_id = ? WHERE g.kind = 'dm' AND (SELECT COUNT(*) FROM group_members m3 WHERE m3.group_id = g.id) = 2 LIMIT 1", meId, ids[0])[0];
+        if (ex) return json({ ok: true, group: this.groupSummary(ex, meId), existing: true }, 200, origin);
+      }
+      const now = Date.now();
+      const gid = 'g' + randomHex(6);
+      let name = cleanText(body.name, 30);
+      if (!name) {
+        const names = [];
+        for (const id of ids.slice(0, 3)) {
+          const u = this.sqlRows('SELECT nickname FROM users WHERE id = ?', id)[0];
+          if (u) names.push(u.nickname);
+        }
+        name = kind === 'dm' ? (names[0] || '1:1 대화') : (names.length ? (names[0] + (ids.length > 1 ? ' 외 ' + (ids.length - 1) + '명' : '')) : '단체방');
+      }
+      try {
+        this.sql.exec('INSERT INTO groups (id, name, kind, owner_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', gid, name, kind, meId, now, now);
+        this.sql.exec('INSERT INTO group_members (group_id, user_id, joined_at, last_read) VALUES (?, ?, ?, 0)', gid, meId, now);
+        ids.forEach((id, i) => { this.sql.exec('INSERT INTO group_members (group_id, user_id, joined_at, last_read) VALUES (?, ?, ?, 0)', gid, id, now + i + 1); });
+      } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+      const g = this.sqlRows('SELECT * FROM groups WHERE id = ?', gid)[0];
+      return json({ ok: true, group: this.groupSummary(g, meId) }, 200, origin);
+    }
+    const gm = path.match(/^\/api\/groups\/([A-Za-z0-9_-]{3,24})(?:\/(messages|read|invite|leave|name))?$/);
+    if (gm) {
+      const gid = gm[1], action = gm[2] || '';
+      const g = this.sqlRows('SELECT * FROM groups WHERE id = ?', gid)[0];
+      if (!g) return json({ ok: false, error: 'not_found' }, 404, origin);
+      const member = this.sqlRows('SELECT * FROM group_members WHERE group_id = ? AND user_id = ?', gid, meId)[0];
+      // v3.13.0 — 방 참여자(채팅했던 사람)만 이력 조회 · 읽기 · 쓰기 가능. 비참여자는 403.
+      if (!member) return json({ ok: false, error: 'not_member' }, 403, origin);
+
+      if (!action && method === 'GET') return json({ ok: true, group: this.groupSummary(g, meId) }, 200, origin);
+
+      if (action === 'messages' && method === 'GET') {
+        const afterRaw = url.searchParams.get('after');
+        let rows;
+        if (afterRaw != null && afterRaw !== '') {
+          const after = Math.max(0, parseInt(afterRaw, 10) || 0);
+          rows = this.sqlRows('SELECT * FROM group_messages WHERE group_id = ? AND id > ? ORDER BY id ASC LIMIT 100', gid, after);
+        } else {
+          rows = this.sqlRows('SELECT * FROM (SELECT * FROM group_messages WHERE group_id = ? ORDER BY id DESC LIMIT 100) ORDER BY id ASC', gid);
+        }
+        const messages = rows.map((r) => ({ id: r.id, groupId: r.group_id, userId: r.user_id, nick: r.nick, text: r.text, ts: r.ts, mine: r.user_id === meId }));
+        return json({ ok: true, messages, group: this.groupSummary(g, meId) }, 200, origin);
+      }
+
+      if (action === 'messages' && method === 'POST') {
+        const body = await readBody();
+        const text = cleanText(body && body.text, 200);
+        if (!text) return json({ ok: false, error: 'empty' }, 400, origin);
+        const now = Date.now();
+        this.rateMap = this.rateMap || new Map();
+        const rk = meId + ':' + gid;
+        if (now - (this.rateMap.get(rk) || 0) < 350) return json({ ok: false, error: 'rate' }, 429, origin);
+        this.rateMap.set(rk, now);
+        const nick = me.nickname || '참배객';
+        let mid = 0;
+        try {
+          this.sql.exec('INSERT INTO group_messages (group_id, user_id, nick, text, ts) VALUES (?, ?, ?, ?, ?)', gid, meId, nick, text, now);
+          mid = (this.sqlRows('SELECT last_insert_rowid() AS id')[0] || {}).id || 0;
+          this.sql.exec('UPDATE groups SET updated_at = ? WHERE id = ?', now, gid);
+          this.sql.exec('UPDATE group_members SET last_read = ? WHERE group_id = ? AND user_id = ?', mid, gid, meId);
+          if (mid > 600) this.sql.exec('DELETE FROM group_messages WHERE group_id = ? AND id <= ?', gid, mid - 500);
+        } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+        return json({ ok: true, message: { id: mid, groupId: gid, userId: meId, nick, text, ts: now, mine: true } }, 200, origin);
+      }
+
+      if (action === 'read' && method === 'POST') {
+        const body = await readBody();
+        const lastId = Math.max(0, parseInt(body && body.lastId, 10) || 0);
+        try { this.sql.exec('UPDATE group_members SET last_read = MAX(last_read, ?) WHERE group_id = ? AND user_id = ?', lastId, gid, meId); } catch (e) { /* 무시 */ }
+        return json({ ok: true }, 200, origin);
+      }
+
+      if (action === 'invite' && method === 'POST') {
+        const body = await readBody();
+        const targetId = parseInt(body && body.userId, 10);
+        if (!Number.isFinite(targetId) || targetId <= 0) return json({ ok: false, error: 'bad_target' }, 400, origin);
+        if (!this.sqlRows('SELECT id FROM users WHERE id = ?', targetId)[0]) return json({ ok: false, error: 'no_user' }, 404, origin);
+        if (!this.areFriends(meId, targetId)) return json({ ok: false, error: 'not_friend' }, 403, origin);
+        const cnt = (this.sqlRows('SELECT COUNT(*) AS c FROM group_members WHERE group_id = ?', gid)[0] || {}).c || 0;
+        if (cnt >= 12) return json({ ok: false, error: 'full' }, 400, origin);
+        try {
+          if (g.kind === 'dm') this.sql.exec("UPDATE groups SET kind = 'group' WHERE id = ?", gid);
+          this.sql.exec('INSERT OR IGNORE INTO group_members (group_id, user_id, joined_at, last_read) VALUES (?, ?, ?, 0)', gid, targetId, Date.now());
+        } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+        const g2 = this.sqlRows('SELECT * FROM groups WHERE id = ?', gid)[0];
+        return json({ ok: true, group: this.groupSummary(g2, meId) }, 200, origin);
+      }
+
+      if (action === 'name' && method === 'POST') {
+        const body = await readBody();
+        const name = cleanText(body && body.name, 30);
+        if (!name) return json({ ok: false, error: 'empty' }, 400, origin);
+        try { this.sql.exec('UPDATE groups SET name = ? WHERE id = ?', name, gid); } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+        return json({ ok: true, group: this.groupSummary(this.sqlRows('SELECT * FROM groups WHERE id = ?', gid)[0], meId) }, 200, origin);
+      }
+
+      if (action === 'leave' && method === 'POST') {
+        let deleted = false, newOwnerId = null;
+        try {
+          this.sql.exec('DELETE FROM group_members WHERE group_id = ? AND user_id = ?', gid, meId);
+          const remain = this.sqlRows('SELECT user_id FROM group_members WHERE group_id = ? ORDER BY joined_at ASC, user_id ASC', gid);
+          if (!remain.length) {
+            this.sql.exec('DELETE FROM group_messages WHERE group_id = ?', gid);
+            this.sql.exec('DELETE FROM groups WHERE id = ?', gid);
+            deleted = true;
+          } else if (g.owner_id === meId) {
+            newOwnerId = remain[0].user_id;
+            this.sql.exec('UPDATE groups SET owner_id = ? WHERE id = ?', newOwnerId, gid);
+          }
+        } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+        return json({ ok: true, deleted, newOwnerId }, 200, origin);
+      }
+      return json({ ok: false, error: 'not_found' }, 404, origin);
+    }
+
+    return json({ ok: false, error: 'not_found' }, 404, origin);
   }
 
   /* ── v3.5.3 회원가입 · 로그인 · 내 정보 · 로그아웃 ── */
@@ -372,6 +634,20 @@ export class Room {
       const userId = s.user.id;
       try {
         this.sql.exec('DELETE FROM sessions WHERE user_id = ?', userId);
+        // v3.13.0 — 친구 · 단체방 흔적도 함께 정리
+        this.sql.exec('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?', userId, userId);
+        const myGroups = this.sqlRows('SELECT group_id FROM group_members WHERE user_id = ?', userId);
+        this.sql.exec('DELETE FROM group_members WHERE user_id = ?', userId);
+        for (const mg of myGroups) {
+          const remain = this.sqlRows('SELECT user_id FROM group_members WHERE group_id = ? ORDER BY joined_at ASC, user_id ASC', mg.group_id);
+          if (!remain.length) {
+            this.sql.exec('DELETE FROM group_messages WHERE group_id = ?', mg.group_id);
+            this.sql.exec('DELETE FROM groups WHERE id = ?', mg.group_id);
+          } else {
+            const g = this.sqlRows('SELECT owner_id FROM groups WHERE id = ?', mg.group_id)[0];
+            if (g && g.owner_id === userId) this.sql.exec('UPDATE groups SET owner_id = ? WHERE id = ?', remain[0].user_id, mg.group_id);
+          }
+        }
         this.sql.exec('DELETE FROM users WHERE id = ?', userId);
       } catch (e) {
         return json({ ok: false, error: 'server_error' }, 500, origin);
@@ -409,6 +685,12 @@ export class Room {
       catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
     }
 
+    /* ── v3.13.0 친구 · 단체방 API ── */
+    if (url.pathname === '/api/friends' || url.pathname.indexOf('/api/friends/') === 0 || url.pathname === '/api/groups' || url.pathname.indexOf('/api/groups/') === 0) {
+      try { return await this.handleSocial(request, url, origin); }
+      catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+    }
+
     /* ── WebSocket 업그레이드 ── */
     if (url.pathname === '/ws') {
       const upgrade = (request.headers.get('Upgrade') || '').toLowerCase();
@@ -421,6 +703,7 @@ export class Room {
       const now = Date.now();
       const info = Room.blank({
         id: 'u' + Math.random().toString(36).slice(2, 10),
+        uid: Math.max(0, Math.min(2000000000, parseInt(url.searchParams.get('uid'), 10) || 0)),
         nick: cleanNick(url.searchParams.get('nick')),
         gender: url.searchParams.get('gender')
       });
@@ -431,11 +714,12 @@ export class Room {
       this.state.acceptWebSocket(server);
       this.save(server, info);
 
+      // v3.13.0 — 채팅 비공개 전환: 새로 들어온 참배객에게 과거 광장 대화 이력을 내려주지 않는다
       const welcome = {
         t: 'welcome',
-        you: { id: info.id, nick: info.nick, gender: info.gender, avatar: info.avatar },
+        you: { id: info.id, uid: info.uid, nick: info.nick, gender: info.gender, avatar: info.avatar },
         users: this.peerList(now).filter((p) => p.id !== info.id),
-        chat: this.history,
+        chat: [],
         events: this.recentEvents(now),
         activeMs: ACTIVE_MS
       };
@@ -443,16 +727,22 @@ export class Room {
 
       this.broadcast({
         t: 'join',
-        u: { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, avatar: info.avatar }
+        u: { id: info.id, uid: info.uid, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, avatar: info.avatar }
       }, info.id);
 
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    /* ── 상태 폴링 (WebSocket 폴백) ── */
+    /* ── 상태 폴링 (WebSocket 폴백) ── v3.13.0: since 이후의 실시간 대화만 내려준다 */
     if (url.pathname === '/state') {
       const now = Date.now();
-      return json({ ok: true, now, activeMs: ACTIVE_MS, users: this.peerList(now), chat: this.history, events: this.recentEvents(now) }, 200, origin);
+      const sinceRaw = url.searchParams.get('since');
+      let chat = [];
+      if (sinceRaw != null && sinceRaw !== '') {
+        const since = Number(sinceRaw) || 0;
+        chat = this.history.filter((m) => (m.ts || 0) > since);
+      }
+      return json({ ok: true, now, activeMs: ACTIVE_MS, users: this.peerList(now), chat, events: this.recentEvents(now) }, 200, origin);
     }
 
     /* ── v3.9.0 공동 이벤트 HTTP 폴백 (WebSocket 이 막힌 환경) ── */
@@ -506,7 +796,7 @@ export class Room {
       };
       await this.addChat(entry);
       this.broadcast({ t: 'chat', m: entry });
-      return json({ ok: true, m: entry, chat: this.history }, 200, origin);
+      return json({ ok: true, m: entry }, 200, origin);
     }
 
     /* ── HTTP 위치 신호 (WebSocket 폴백 · v3.7.0: 폴링 접속자도 방에 남는다) ── */
@@ -521,10 +811,12 @@ export class Room {
         const rot = normRot(body.rot);
         const action = body.action ? String(body.action).slice(0, 12) : null;
         const av = body.avatar ? cleanAvatar(body.avatar) : null;
+        const uid = Math.max(0, Math.min(2000000000, parseInt(body.uid, 10) || 0));
         let nick = body.nick ? cleanNick(body.nick) : null;
         let gender = body.gender === 'female' ? 'female' : 'male';
         let matched = false;
         let outAv = av;
+        let outUid = uid;
         for (const ws of this.sockets()) {
           const a = this.infoOf(ws);
           if (!a || a.id !== id) continue;
@@ -532,22 +824,23 @@ export class Room {
           if (av) a.avatar = av;
           a.last = now;
           this.save(ws, a);
-          nick = a.nick; gender = a.gender; outAv = a.avatar || null;
+          nick = a.nick; gender = a.gender; outAv = a.avatar || null; outUid = a.uid || 0;
           matched = true;
           break;
         }
         if (!matched) {
-          const hp = this.httpPeers.get(id) || { id, nick: '참배객', gender: 'male', avatar: null };
+          const hp = this.httpPeers.get(id) || { id, uid, nick: '참배객', gender: 'male', avatar: null };
           if (nick) hp.nick = nick;
           hp.gender = gender;
+          if (uid) hp.uid = uid;
           if (av) hp.avatar = av;
           hp.x = x; hp.z = z; hp.rot = rot; hp.action = action; hp.last = now;
           this.httpPeers.set(id, hp);
-          nick = hp.nick; gender = hp.gender; outAv = hp.avatar || null;
+          nick = hp.nick; gender = hp.gender; outAv = hp.avatar || null; outUid = hp.uid || 0;
         }
         this.broadcast({
           t: 'pos',
-          u: { id, nick, gender, x, z, rot, action, avatar: outAv || null }
+          u: { id, uid: outUid, nick, gender, x, z, rot, action, avatar: outAv || null }
         }, id);
       }
       return json({ ok: true, users: this.peerList(now) }, 200, origin);
@@ -578,7 +871,7 @@ export class Room {
       }
       info.last = now;
       this.save(ws, info);
-      const uInfo = { id: info.id, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, action: info.action || null, avatar: info.avatar || null };
+      const uInfo = { id: info.id, uid: info.uid || 0, nick: info.nick, gender: info.gender, x: info.x, z: info.z, rot: info.rot, action: info.action || null, avatar: info.avatar || null };
       // 살아 있음 알림 — 3초에 한 번만
       if (now - (info.lastBcast || 0) >= 3000) {
         info.lastBcast = now;
@@ -657,8 +950,23 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
+    /* ── v3.13.0 — 지금 접속 중인 참배객 목록(친구 추가용). 메인 광장 방의 활성 참배객에서 uid 가 있는 사람만 추린다 ── */
+    if (url.pathname === '/api/friends/nearby' && request.method === 'GET') {
+      try {
+        const main = env.ROOMS.get(env.ROOMS.idFromName('main'));
+        const res = await main.fetch(new Request('https://room.internal/state?room=main', { method: 'GET' }));
+        const data = await res.json();
+        const seen = new Map();
+        for (const u of (data.users || [])) {
+          const uid = Number(u.uid) || 0;
+          if (uid > 0 && !seen.has(uid)) seen.set(uid, { id: uid, userId: uid, nickname: u.nick || '참배객', gender: u.gender === 'female' ? 'female' : 'male', avatar: u.avatar || null });
+        }
+        return json({ ok: true, users: Array.from(seen.values()) }, 200, origin);
+      } catch (e) { return json({ ok: false, error: 'server_error' }, 500, origin); }
+    }
+
     /* ── v3.5.3 — 회원가입 · 로그인 API 는 어느 사이트에서나 호출할 수 있다 (Access-Control-Allow-Origin: *) ── */
-    if (url.pathname.indexOf('/api/auth/') === 0) {
+    if (url.pathname.indexOf('/api/auth/') === 0 || url.pathname === '/api/friends' || url.pathname.indexOf('/api/friends/') === 0 || url.pathname === '/api/groups' || url.pathname.indexOf('/api/groups/') === 0) {
       const authStub = env.ROOMS.get(env.ROOMS.idFromName('auth'));
       return authStub.fetch(request);
     }
@@ -673,7 +981,7 @@ export default {
       return json({
         ok: true,
         service: 'online-temple-chat',
-        version: '1.3.0',
+        version: '1.4.0',
         room: roomRaw,
         now: Date.now()
       }, 200, origin);
