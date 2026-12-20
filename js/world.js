@@ -693,7 +693,9 @@ export function canStand(x, z) {
   // ── 제2대웅전 섬 ──
   if (x > 20.5) {
     // ── 세 번째 다리(산언덕 남쪽 → 12지신 광장) · 12지신 광장 (v3.4.3) ──
-    if (Math.abs(x - BRIDGE3.x) <= BRIDGE3.half && z >= BRIDGE3.z0 - 0.9 && z <= BRIDGE3.z1 + 0.65) return true;
+    // v3.11.1: 다리 끝(z1 24.4 + 0.65 = 25.05)과 광장 보행 원(북쪽 경계 z 25.15) 사이에 0.1m 틈이 생겨
+    //           다리에서 광장으로 들어서는 길이 막히던 문제 수정 — 다리 보행 영역을 광장 안쪽까지(25.75) 겹치게 이어 준다.
+    if (Math.abs(x - BRIDGE3.x) <= BRIDGE3.half && z >= BRIDGE3.z0 - 0.9 && z <= BRIDGE3.z1 + 1.35) return true;
     if (zodiacQ(x, z) <= ZODIAC.walkQ) {
       const ddx = x - ZODIAC.cx, ddz = z - ZODIAC.cz, dr = Math.hypot(ddx, ddz), dth = Math.atan2(ddz, ddx);
       // 12지신 기단(석조 단상)은 걸어 올라갈 수 없다 — 앞에서 올려다보며 참배
@@ -2405,6 +2407,7 @@ export function createWorld(THREE, renderer) {
     donationGroup.add(pts);
     const l = new THREE.PointLight(0xffc46a, 0, 5, 1.9);
     l.position.set(0, 1.35, 0);
+    l.visible = false;
     donationGroup.add(l);
     donateFx.points = pts; donateFx.light = l; donateFx.seed = seed;
   }
@@ -5558,11 +5561,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.11.0'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.11.1'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.11.0'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.11.1'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -5625,7 +5628,7 @@ export function createWorld(THREE, renderer) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.11.0');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.11.1');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -6932,7 +6935,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.11.0'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.11.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -6970,11 +6973,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.11.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.11.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.11.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.11.1'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7097,7 +7100,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.11.0');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.11.1');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -7614,7 +7617,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.11.0'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.11.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         hall3TaenghwaInfo.tex = tex;
@@ -7700,11 +7703,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.11.0'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.11.1'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         medPhotoMat.map = tex; medPhotoMat.emissiveMap = tex; medPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.11.0'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.11.1'), (tex) => {
         tex.anisotropy = maxAniso;
         medPhotoMat.normalMap = tex; medPhotoMat.normalScale.set(1.0, 1.0); medPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7817,7 +7820,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.11.0');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.11.1');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -8437,10 +8440,152 @@ export function createWorld(THREE, renderer) {
       for (let i = 0; i < n; i++) { seed.push({ a: Math.random() * Math.PI * 2, r: Math.random() * 0.26, up: 0.7 + Math.random() * 1.5, delay: Math.random() * 0.32 }); pos[i * 3 + 1] = 1.15; }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       const pts = new THREE.Points(geo, pmat2); grp.add(pts);
-      extraDonation.push({ def, group: grp, fx: { t: 99, points: pts, seed, light: null } });
+      const light = new THREE.PointLight(0xffc46a, 0, 5.5, 1.9);
+      light.position.set(0, 1.55, 0); light.visible = false; grp.add(light);
+      extraDonation.push({ def, group: grp, fx: { t: 99, points: pts, seed, light } });
     });
   }
   const donateFxs = [{ fx: donateFx, def: DONATION_BOXES[0] }, ...extraDonation.map((r) => ({ fx: r.fx, def: r.def }))];
+
+  /* v3.11.1 — 불전 올리기 3D 이펙트: 불전함 투입구에서 피어오르는 금빛 빛줄기 + 금화·연꽃잎 파티클 + 금빛 시주 봉투 */
+  const donateFly = { t: 99, dur: 0.36, from: new THREE.Vector3(), to: new THREE.Vector3(), mesh: null, count: 0 };
+  {
+    const DONATE_FX_DUR = 3.1;
+    const texDonateEnv = canvasTex(128, 96, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#ffeaa6'); gr.addColorStop(0.5, '#ffd35a'); gr.addColorStop(1, '#e0a238');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#b02a1e'; g.lineWidth = 9; g.strokeRect(5, 5, w - 10, h - 10);
+      g.fillStyle = '#8a1c12'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '800 46px "TempleSerif", "Noto Serif KR", serif';
+      g.fillText('불전', w / 2, h / 2 + 3);
+    });
+    const fly = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.19),
+      new THREE.MeshBasicMaterial({ map: texDonateEnv, transparent: true, side: THREE.DoubleSide, toneMapped: false }));
+    fly.visible = false; fly.name = 'donateFly'; root.add(fly);
+    donateFly.mesh = fly;
+
+    const zeroM = new THREE.Matrix4().makeScale(0, 0, 0);
+    donateFxs.forEach((it, bi) => {
+      const def = it.def, fx = it.fx;
+      fx.dur = DONATE_FX_DUR;
+      // 불전함 그룹의 실제 배율·회전·투입구 위치 (그룹마다 다르다: 제1대웅전 1.45 · 입상 0.89 · 제2대웅전 1.10 · 제3대웅전 1.52)
+      const sc = bi === 0 ? 1.45 : ((def.scale || 1.45) * 1.05);
+      const rot = def.rot || 0;
+      const slot = { x: def.x + Math.sin(rot) * 0.02 * sc, y: def.y + 1.062 * sc, z: def.z + Math.cos(rot) * 0.02 * sc };
+      it.scale = sc; it.slot = slot;
+      // ① 금빛 빛줄기 — 투입구에서 수직으로 피어오른다
+      const beamMat = new THREE.MeshBasicMaterial({ map: texBeam, color: 0xffd98a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
+      const beamH = 3.9 + sc * 0.4;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sc, 0.46 * sc, beamH, 18, 1, true), beamMat);
+      beam.position.set(slot.x, slot.y + beamH / 2 - 0.08, slot.z);
+      beam.visible = false; beam.name = 'donateBeam'; root.add(beam);
+      fx.beam = beam; fx.beamMat = beamMat;
+      // ② 금화 파티클 — 투입구 위로 나선을 그리며 솟아오르는 금빛 동전
+      const COIN_N = 14;
+      const coinMat = new THREE.MeshBasicMaterial({ color: 0xffd35e, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 12), coinMat, COIN_N);
+      coins.visible = false; coins.frustumCulled = false; coins.name = 'donateCoins';
+      coins.userData.seed = [];
+      for (let i = 0; i < COIN_N; i++) {
+        coins.setMatrixAt(i, zeroM);
+        coins.userData.seed.push({ a: (i / COIN_N) * Math.PI * 2 + (i % 3) * 0.45, r: 0.12 + (i % 4) * 0.10, delay: (i % 5) * 0.13, spin: (i % 2 ? 1 : -1) * (0.8 + (i % 3) * 0.22), up: 0.55 + (i % 4) * 0.14, s: (0.9 + (i % 3) * 0.16) * sc });
+      }
+      coins.instanceMatrix.needsUpdate = true;
+      root.add(coins);
+      fx.coins = coins; fx.coinMat = coinMat;
+      // ③ 금빛 연꽃잎 파티클
+      const PETAL_N = 10;
+      const petalMat = new THREE.MeshBasicMaterial({ color: 0xffd67a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), petalMat, PETAL_N);
+      petals.visible = false; petals.frustumCulled = false; petals.name = 'donatePetals';
+      petals.userData.seed = [];
+      for (let i = 0; i < PETAL_N; i++) {
+        petals.setMatrixAt(i, zeroM);
+        petals.userData.seed.push({ a: (i / PETAL_N) * Math.PI * 2 + 0.3, r: 0.28 + (i % 4) * 0.12, delay: (i % 4) * 0.17, spin: (i % 2 ? 1 : -1) * (0.6 + (i % 3) * 0.2), up: 0.7 + (i % 4) * 0.14, s: (0.85 + (i % 3) * 0.2) * Math.max(0.85, Math.min(1.2, sc)) });
+      }
+      petals.instanceMatrix.needsUpdate = true;
+      root.add(petals);
+      fx.petals = petals; fx.petalMat = petalMat;
+    });
+    donateFxs.zeroM = zeroM;
+  }
+  function resetDonateFx(it) {
+    const fx = it.fx;
+    fx.t = 99;
+    fx.points.material.opacity = 0;
+    const arr = fx.points.geometry.attributes.position.array;
+    for (let i = 0; i < fx.seed.length; i++) { arr[i * 3] = 0; arr[i * 3 + 1] = 1.15; arr[i * 3 + 2] = 0; }
+    fx.points.geometry.attributes.position.needsUpdate = true;
+    if (fx.beam) { fx.beam.visible = false; fx.beamMat.opacity = 0; }
+    if (fx.coinMat) fx.coinMat.opacity = 0;
+    if (fx.coins) { fx.coins.visible = false; for (let i = 0; i < fx.coins.count; i++) fx.coins.setMatrixAt(i, donateFxs.zeroM); fx.coins.instanceMatrix.needsUpdate = true; }
+    if (fx.petalMat) fx.petalMat.opacity = 0;
+    if (fx.petals) { fx.petals.visible = false; for (let i = 0; i < fx.petals.count; i++) fx.petals.setMatrixAt(i, donateFxs.zeroM); fx.petals.instanceMatrix.needsUpdate = true; }
+    if (fx.light) { fx.light.intensity = 0; fx.light.visible = false; }
+  }
+  function donationCelebrate(boxId, opts = {}) {
+    let it = boxId ? donateFxs.find((e) => e.def.id === boxId) : null;
+    if (!it && opts && opts.x != null) {
+      let bd = 2.6;
+      for (const e of donateFxs) { const d = Math.hypot(opts.x - e.def.x, opts.z - e.def.z); if (d < bd) { bd = d; it = e; } }
+    }
+    if (!it) it = donateFxs[0];
+    if (!it) return false;
+    const fx = it.fx;
+    fx.t = 0;
+    const arr = fx.points.geometry.attributes.position.array;
+    for (let i = 0; i < fx.seed.length; i++) { arr[i * 3] = 0; arr[i * 3 + 1] = 1.15; arr[i * 3 + 2] = 0; }
+    fx.points.geometry.attributes.position.needsUpdate = true;
+    fx.points.material.opacity = 0;
+    fx.beam.visible = true; fx.beamMat.opacity = 0; fx.beam.scale.set(1, 1, 1); fx.beam.rotation.y = 0;
+    fx.coins.visible = true; fx.coinMat.opacity = 0;
+    fx.petals.visible = true; fx.petalMat.opacity = 0;
+    if (fx.light) { fx.light.visible = true; fx.light.intensity = 10; }
+    // 금빛 시주 봉투가 아바타 손에서 투입구로 날아가 들어간다
+    if (opts && opts.from) {
+      donateFly.from.set(opts.from.x, opts.from.y, opts.from.z);
+      donateFly.to.set(it.slot.x, it.slot.y + 0.02, it.slot.z);
+      donateFly.t = 0; donateFly.mesh.visible = true;
+      donateFly.mesh.position.copy(donateFly.from);
+      donateFly.mesh.scale.setScalar(1);
+      donateFly.count += 1;
+    } else {
+      donateFly.t = 99; donateFly.mesh.visible = false;
+    }
+    return true;
+  }
+  function donationBurst(x, z) {
+    // v3.11.1: 기존 호출도 새 연출(빛줄기·금화·연꽃잎)을 함께 시작한다
+    let id = null;
+    if (x != null) {
+      let bd = 1e9;
+      for (const it of donateFxs) { const d = Math.hypot(x - it.def.x, z - it.def.z); if (d < bd) { bd = d; id = it.def.id; } }
+    }
+    if (id) return donationCelebrate(id);
+    donateFxs.forEach((it) => { donationCelebrate(it.def.id); });
+    return true;
+  }
+  function donationFxState(boxId) {
+    const it = donateFxs.find((e) => e.def.id === boxId) || null;
+    if (!it) return null;
+    const fx = it.fx;
+    return {
+      boxId: it.def.id, t: fx.t, dur: fx.dur, active: fx.t < fx.dur,
+      beam: { visible: fx.beam.visible, opacity: Number(fx.beamMat.opacity.toFixed(2)), y: Number(fx.beam.position.y.toFixed(2)) },
+      glow: { opacity: Number(fx.points.material.opacity.toFixed(2)) },
+      light: { intensity: fx.light ? Number(fx.light.intensity.toFixed(2)) : 0, visible: !!(fx.light && fx.light.visible) },
+      coins: { visible: fx.coins.visible, count: fx.coins.count, opacity: Number(fx.coinMat.opacity.toFixed(2)) },
+      petals: { visible: fx.petals.visible, count: fx.petals.count, opacity: Number(fx.petalMat.opacity.toFixed(2)) },
+      slot: { x: Number(it.slot.x.toFixed(2)), y: Number(it.slot.y.toFixed(2)), z: Number(it.slot.z.toFixed(2)) },
+      fly: {
+        active: donateFly.t < donateFly.dur, visible: donateFly.mesh.visible, launched: donateFly.count,
+        from: { x: Number(donateFly.from.x.toFixed(2)), y: Number(donateFly.from.y.toFixed(2)), z: Number(donateFly.from.z.toFixed(2)) },
+        x: Number(donateFly.mesh.position.x.toFixed(2)), y: Number(donateFly.mesh.position.y.toFixed(2)), z: Number(donateFly.mesh.position.z.toFixed(2)),
+        to: { x: Number(donateFly.to.x.toFixed(2)), y: Number(donateFly.to.y.toFixed(2)), z: Number(donateFly.to.z.toFixed(2)) }
+      }
+    };
+  }
   function donationNearest(x, z, maxD = 2.6) {
     let best = null, bd = maxD;
     for (const def of DONATION_BOXES) {
@@ -8448,20 +8593,6 @@ export function createWorld(THREE, renderer) {
       if (d < bd) { bd = d; best = def; }
     }
     return best;
-  }
-  function donationBurst(x, z) {
-    let hit = null;
-    if (x != null) {
-      let bd = 1e9;
-      for (const it of donateFxs) { const d = Math.hypot(x - it.def.x, z - it.def.z); if (d < bd) { bd = d; hit = it; } }
-    }
-    const list = hit ? [hit] : donateFxs;
-    for (const it of list) {
-      it.fx.t = 0;
-      const arr = it.fx.points.geometry.attributes.position.array;
-      for (let i = 0; i < it.fx.seed.length; i++) { arr[i * 3] = 0; arr[i * 3 + 1] = 1.15; arr[i * 3 + 2] = 0; }
-      it.fx.points.geometry.attributes.position.needsUpdate = true;
-    }
   }
 
   /* ══════════ 표지판 2기 (다리 어귀 · 섬 입구) ══════════ */
@@ -9087,27 +9218,89 @@ export function createWorld(THREE, renderer) {
       }
     }
 
-    // 불전함 — 금빛 빛망울 · 공덕 파티클 (제1대웅전 · 입상 앞 · 제2대웅전)
+    // 불전함 — 금빛 빛줄기 · 동전/연꽃잎 파티클 · 빛망울 (v3.11.1: 불전 올리기 3D 연출)
     for (const it of donateFxs) {
       const fx = it.fx;
-      if (fx.t < 2.8) {
+      if (fx.t < fx.dur) {
         fx.t += dt;
         const t = fx.t;
+        const k = Math.min(1, t / fx.dur);
+        const win = Math.sin(Math.min(1, k * 1.06) * Math.PI);     // 0 → 1 → 0
+        // 금빛 빛망울(공덕 파티클) — 투입구에서 둥글게 피어오른다
         const arr = fx.points.geometry.attributes.position.array;
         for (let i = 0; i < fx.seed.length; i++) {
           const s = fx.seed[i];
-          const k = Math.max(0, t - s.delay);
-          arr[i * 3] = Math.cos(s.a) * (s.r + k * 0.18);
-          arr[i * 3 + 1] = 1.15 + k * s.up;
-          arr[i * 3 + 2] = Math.sin(s.a) * (s.r + k * 0.18);
+          const kk = Math.max(0, t - s.delay);
+          arr[i * 3] = Math.cos(s.a) * (s.r + kk * 0.18);
+          arr[i * 3 + 1] = 1.15 + kk * s.up;
+          arr[i * 3 + 2] = Math.sin(s.a) * (s.r + kk * 0.18);
         }
         fx.points.geometry.attributes.position.needsUpdate = true;
-        fx.points.material.opacity = Math.max(0, 1 - t / 2.8) * 0.95;
-        if (fx.light) fx.light.intensity = Math.max(0, 1 - t / 1.4) * 9;
-      } else if (fx.points.material.opacity !== 0) {
-        fx.points.material.opacity = 0;
-        if (fx.light) fx.light.intensity = 0;
+        fx.points.material.opacity = Math.max(0, 1 - t / fx.dur) * 0.95;
+        // 금빛 빛줄기
+        fx.beamMat.opacity = win * 0.62;
+        fx.beam.scale.set(1 + k * 0.45, 1 + k * 0.10, 1 + k * 0.45);
+        fx.beam.rotation.y += dt * 0.55;
+        // 금화 — 투입구 위로 나선을 그리며 솟아오른다
+        {
+          const sd = fx.coins.userData.seed;
+          for (let i = 0; i < fx.coins.count; i++) {
+            const s = sd[i];
+            const tt = Math.max(0, t - 0.10 - s.delay);
+            const p = Math.min(1, tt / (fx.dur - 0.5));
+            const ang = s.a + tt * 1.5 * s.spin;
+            const rad = s.r + p * 0.22;
+            dummy.position.set(it.slot.x + Math.cos(ang) * rad, it.slot.y + 0.06 + p * 3.0 * s.up, it.slot.z + Math.sin(ang) * rad);
+            dummy.rotation.set(p * 5.2 + s.a, ang, p * 2.4);
+            const live = p >= 1 ? 0 : (0.25 + Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.9);
+            const sz = s.s * live * 1.35;
+            dummy.scale.set(sz, sz, sz);
+            dummy.updateMatrix();
+            fx.coins.setMatrixAt(i, dummy.matrix);
+          }
+          fx.coins.instanceMatrix.needsUpdate = true;
+          fx.coinMat.opacity = win * 0.95;
+        }
+        // 금빛 연꽃잎
+        {
+          const sd = fx.petals.userData.seed;
+          for (let i = 0; i < fx.petals.count; i++) {
+            const s = sd[i];
+            const tt = Math.max(0, t - 0.06 - s.delay);
+            const p = Math.min(1, tt / (fx.dur - 0.55));
+            const ang = s.a + tt * 0.8 * s.spin;
+            const rad = s.r + Math.sin(p * Math.PI) * 0.55;
+            dummy.position.set(it.slot.x + Math.cos(ang) * rad, it.slot.y + 0.10 + p * 2.9 * s.up, it.slot.z + Math.sin(ang) * rad);
+            dummy.rotation.set(p * 2.0 + s.a, ang, p * 1.2);
+            const live = p >= 1 ? 0 : (0.35 + Math.sin(Math.min(1, p * 1.2) * Math.PI) * 0.85);
+            dummy.scale.set(s.s * live * 1.5, s.s * live * 0.82, s.s * live * 0.5);
+            dummy.updateMatrix();
+            fx.petals.setMatrixAt(i, dummy.matrix);
+          }
+          fx.petals.instanceMatrix.needsUpdate = true;
+          fx.petalMat.opacity = win * 0.9;
+        }
+        // 금빛 조명
+        if (fx.light) fx.light.intensity = Math.max(0, 1 - t / 1.6) * 10;
+        if (fx.t >= fx.dur) resetDonateFx(it);
       }
+    }
+    // 금빛 시주 봉투 — 아바타 손에서 불전함 투입구로 날아가 들어간다
+    if (donateFly.t < donateFly.dur) {
+      donateFly.t += dt;
+      const k = Math.min(1, donateFly.t / donateFly.dur);
+      const e = k * k * (3 - 2 * k);
+      const f = donateFly.from, to = donateFly.to;
+      donateFly.mesh.position.set(
+        f.x + (to.x - f.x) * e,
+        f.y + (to.y - f.y) * e + Math.sin(k * Math.PI) * 0.30,
+        f.z + (to.z - f.z) * e
+      );
+      donateFly.mesh.rotation.y += dt * 8;
+      donateFly.mesh.rotation.x = Math.sin(k * Math.PI) * 0.9;
+      const fsc = 1 - 0.45 * Math.max(0, (k - 0.72) / 0.28);
+      donateFly.mesh.scale.setScalar(Math.max(0.2, fsc));
+      if (donateFly.t >= donateFly.dur) { donateFly.t = 99; donateFly.mesh.visible = false; }
     }
 
     // 삼존불 · 부처님 입상의 두광 숨결
@@ -9270,6 +9463,8 @@ export function createWorld(THREE, renderer) {
       cushions2: cushionSlots.filter((c) => c.id.startsWith('cushion2-')).length,
       cushions3: cushionSlots.filter((c) => c.id.startsWith('cushion3-')).length,
       donationBoxes: DONATION_BOXES.map((d) => d.id),
+      donateFx: donateFxs.filter((e) => e.fx.t < e.fx.dur).map((e) => e.def.id),
+      donateFly: donateFly.t < donateFly.dur,
       bigBellTolls: bigBellState.tolls,
       stoneTower: stoneTowerStones.filter((m) => m.visible).length,
       hall3Relief: triad3Info.relief,
@@ -9298,7 +9493,7 @@ export function createWorld(THREE, renderer) {
     candles: { add: addUserCandle, remove: removeCandleMesh, reflow: reflowCandles, get: (id) => candleRecs.get(id) },
     cushions,
     donation: {
-      group: donationGroup, pos: DONATE_POS, burst: donationBurst,
+      group: donationGroup, pos: DONATE_POS, burst: donationBurst, celebrate: donationCelebrate, fx: donationFxState,
       nearest: donationNearest, boxes: DONATION_BOXES
     },
     hitMeshes,

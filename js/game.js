@@ -11,35 +11,35 @@ import {
   POND_LUCK, POND_LUCK_EN, PHOTO_LINES, PHOTO_LINES_EN,
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.11.0';
+} from './data.js?v=3.11.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.11.0';
-import { Sfx } from './audio.js?v=3.11.0';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR } from './avatar.js?v=3.11.0';
+} from './store.js?v=3.11.1';
+import { Sfx } from './audio.js?v=3.11.1';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR } from './avatar.js?v=3.11.1';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.11.0';
-import { createDevotees } from './devotees.js?v=3.11.0';
+} from './deco.js?v=3.11.1';
+import { createDevotees } from './devotees.js?v=3.11.1';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
-  ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS
-} from './world.js?v=3.11.0';
+  ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES
+} from './world.js?v=3.11.1';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.11.0';
-import { createLive } from './live.js?v=3.11.0';
+} from './strings.js?v=3.11.1';
+import { createLive } from './live.js?v=3.11.1';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.11.0';
+} from './mala.js?v=3.11.1';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.11.0';
+} from './auth.js?v=3.11.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -226,6 +226,7 @@ const __temple = {
     const rs = document.querySelector('#restSpeech');
     return {
       active: sceneShow.active, venue: sceneShow.venue, kind: sceneShow.kind, phase: sceneShow.phase,
+      box: sceneShow.venue === 'donate' ? sceneShow.kind : null,
       t: Number(sceneShow.t.toFixed(3)), dur: sceneShow.dur, camMix: Number(sceneShow.camMix.toFixed(3)),
       bubble: sceneShow.bubbleOn, bubbleOn: sceneShow.bubbleOn, bubbleText: rs ? (rs.textContent || '') : '', bubbleVisible: !!(rs && !rs.hidden && rs.classList.contains('is-on')),
       canceled: sceneShow.canceled || 0, done: sceneShow.done || 0, returning: !!sceneShow.returning,
@@ -239,6 +240,12 @@ const __temple = {
     };
   },
   sceneCancel: () => cancelSceneShow(),
+  /* v3.11.1 — 불전 올리기 3D 연출 (검증 · 디버그용) */
+  get donateFx() { return world && world.donation && world.donation.fx ? world.donation.fx(sceneShow.venue === 'donate' ? sceneShow.kind : nearestDonateBox().id) : null; },
+  donationFx: (id) => (world && world.donation && world.donation.fx ? world.donation.fx(id || nearestDonateBox().id) : null),
+  donationBoxes: () => DONATION_BOXES.map((b) => ({ ...b })),
+  donateScenes: () => DONATION_BOXES.map((b) => { const c = donateSceneConfig(b.id); return { id: b.id, seat: c.seat, look: c.look, cam: c.cam, dur: c.dur }; }),
+  setDonateCam: (id, patch) => { if (DONATE_CAM[id]) Object.assign(DONATE_CAM[id], patch || {}); return { ...(DONATE_CAM[id] || {}) }; },
   vow: {
     open: () => openVowModal(),
     submit: (text) => submitVow(text),
@@ -1258,7 +1265,42 @@ const ALTAR_SCENES = {
              look: { x: -4.82, y: 1.04, z: 8.74 }, cam: { yaw: Math.PI / 2 + 0.42, pitch: 0.28, dist: 3.25 } }
 };
 
+/* v3.11.1 — 불전 올리기 연출 설정: 불전함별 서는 자리 · 시선 · 클로즈업 카메라
+   d: 불전함 중심에서 정면(+z 로컬)으로 떨어진 거리 · off: 아바타 뒤에서 살짝 비키는 각도
+   pitch/dist: 클로즈업 카메라 · lookY: 시선 높이(발밑 기준) */
+const DONATE_CAM = {
+  hall1:  { d: 1.02, off: -1.05, pitch: 0.22, dist: 3.85, lookY: 1.32, lookBack: 0.32 },
+  statue: { d: 0.98, off: -0.58, pitch: 0.24, dist: 3.50, lookY: 1.02, lookBack: 0.40 },
+  hall2:  { d: 1.04, off: -0.62, pitch: 0.20, dist: 3.85, lookY: 1.24, lookBack: 0.40 },
+  hall3:  { d: 1.04, off: -0.62, pitch: 0.20, dist: 3.55, lookY: 1.28, lookBack: 0.40 }
+};
+function nearestDonateBox() {
+  let best = null, bd = Infinity;
+  for (const b of DONATION_BOXES) {
+    const d = Math.hypot(player.x - b.x, player.z - b.z);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best || DONATION_BOXES[0];
+}
+function donateSceneConfig(boxId) {
+  const def = DONATION_BOXES.find((b) => b.id === boxId) || DONATION_BOXES[0];
+  const c = DONATE_CAM[def.id] || DONATE_CAM.hall1;
+  const rot = def.rot || 0;
+  const fx = Math.sin(rot), fz = Math.cos(rot);          // 불전함 정면(+z 로컬) 방향
+  const sx = def.x + fx * c.d, sz = def.z + fz * c.d;
+  const gy = groundHeightAt(sx, sz);
+  const facing = Math.atan2(-fx, -fz);                    // 아바타는 불전함을 바라본다
+  return {
+    seat: { x: sx, z: sz, y: gy, facing },
+    look: { x: def.x + fx * (c.d - (c.lookBack != null ? c.lookBack : 0.45)), y: gy + c.lookY, z: def.z + fz * (c.d - (c.lookBack != null ? c.lookBack : 0.45)) },
+    cam: { yaw: facing + Math.PI + c.off, pitch: c.pitch, dist: c.dist },
+    dur: DONATE_ACTION_DUR
+  };
+}
+
 function sceneConfig(venue, kind) {
+  // v3.11.1 — 불전 올리기: 가장 가까운 불전함 정면에 서서 금빛 시주 봉투를 올리는 연출
+  if (venue === 'donate') return donateSceneConfig(kind);
   if (venue === 'rest') {
     if (!world || !world.rest || !world.rest.seats) return null;
     const seat = world.rest.seats[kind];
@@ -1287,6 +1329,7 @@ function sceneConfig(venue, kind) {
 
 function sceneSpeechText(venue, kind) {
   const T = tr();
+  if (venue === 'donate') return (T.donate && T.donate.speech) || '';
   if (venue === 'vow') return sceneShow.speech || (T.vow && T.vow.speech) || '';
   if (venue === 'altar') return (T.altar && T.altar.speech && T.altar.speech[kind]) || '';
   return (T.rest && T.rest.speech && T.rest.speech[kind]) || '';
@@ -1326,6 +1369,7 @@ function startSceneShow(venue, kind, opts = {}) {
   if (venue === 'rest') closeModal('restModal');
   else if (venue === 'altar') closeModal('altarModal');
   else if (venue === 'vow') closeModal('vowModal');
+  else if (venue === 'donate') { closeModal('donateModal'); closeModal('payModal'); }
   resetInput();
   hideWishPop();
   const from = { x: player.x, z: player.z, y: player.y, rot: player.rot };
@@ -1363,6 +1407,8 @@ function beginScenePerform() {
     applyScenePending();
   } else if (s.venue === 'vow') {
     ok = monk.playVow({ onStage: onSceneStage, onDone: onSceneActionDone });
+  } else if (s.venue === 'donate') {
+    ok = monk.playDonate({ onStage: onSceneStage, onDone: onSceneActionDone });
   } else {
     ok = monk.playOffer(s.kind, { onStage: onSceneStage, onDone: onSceneActionDone });
   }
@@ -1409,6 +1455,16 @@ function onSceneStage(ev) {
       sSfx(() => Sfx.chime(0.08));
     } else if (ev === 'place') {
       sSfx(() => Sfx.bowl(0.08, 523.25, true));
+      applyScenePending();
+    } else if (ev === 'hapjang') {
+      sSfx(() => Sfx.hapjang());
+      vibrate(12);
+    }
+  } else if (s.venue === 'donate') {
+    if (ev === 'item') {
+      sSfx(() => Sfx.chime(0.07));
+    } else if (ev === 'place') {
+      sSfx(() => Sfx.bowl(0.10, 523.25, true));
       applyScenePending();
     } else if (ev === 'hapjang') {
       sSfx(() => Sfx.hapjang());
@@ -2434,7 +2490,7 @@ function requestDonate() {
   openPay('donate');
 }
 
-function addDonationItem({ amount, name, wish }) {
+function addDonationItem({ amount, name, wish, fx = true }) {
   const item = {
     id: 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     amount, name, wish, ts: Date.now()
@@ -2443,7 +2499,7 @@ function addDonationItem({ amount, name, wish }) {
   addMerit(donationMerit(amount));
   award('donate');
   save();
-  if (world && world.donation) world.donation.burst(player.x, player.z);
+  if (fx && world && world.donation) world.donation.burst(player.x, player.z);
   boost = 1;
   renderDonateList();
   updateHud();
@@ -2456,15 +2512,49 @@ function placeDonation(fallback) {
   const amount = (fallback && fallback.amount) || donateValue;
   const name = ((nameEl && nameEl.value) || '').trim() || (fallback && fallback.name) || state.profile.nickname;
   const wish = ((wishEl && wishEl.value) || '').trim() || (fallback && fallback.wish) || '';
-  addDonationItem({ amount: amount, name: name, wish: wish });
-  if (wishEl) wishEl.value = '';
-  closeModal('donateModal');
-  Sfx.bowl(0.16, 523.25);
-  Sfx.chime(0.13);
-  Sfx.woodblock(0.24);
-  vibrate([15, 30, 15, 30, 20]);
-  toast(t('{name} 님의 불전 {amount}원을 부처님께 올렸습니다 💰', { name, amount: num(amount) }), 3000);
-  showFloater(t('💰 +{n} 공덕', { n: num(donationMerit(amount)) }), { small: true, dy: 1.5 });
+  const box = nearestDonateBox();
+  const boxId = box ? box.id : 'hall1';
+  const cfg = donateSceneConfig(boxId);
+  const finish = () => {
+    addDonationItem({ amount, name, wish, fx: false });
+    if (wishEl) wishEl.value = '';
+    Sfx.bowl(0.16, 523.25);
+    Sfx.chime(0.13);
+    Sfx.woodblock(0.24);
+    vibrate([15, 30, 15, 30, 20]);
+    toast(t('{name} 님의 불전 {amount}원을 부처님께 올렸습니다 💰', { name, amount: num(amount) }), 3000);
+    showFloater(t('💰 +{n} 공덕', { n: num(donationMerit(amount)) }), { small: true, dy: 1.5 });
+    // v3.11.1: 금빛 시주 봉투가 손에서 불전함 투입구로 날아가고, 금빛 빛줄기·금화·연꽃잎이 피어오른다
+    if (world && world.donation && world.donation.celebrate) {
+      const fx = Math.sin(player.rot), fz = Math.cos(player.rot);
+      world.donation.celebrate(boxId, { from: { x: player.x + fx * 0.30, y: player.y + 1.20, z: player.z + fz * 0.30 } });
+    }
+  };
+  // v3.11.1: 모달이 닫히고 아바타가 가장 가까운 불전함 정면으로 이동해 3D 연출
+  // (공덕·토스트·3D 이펙트는 아바타가 봉투를 투입구에 올리는 'place' 단계에 맞춰 실행)
+  const dist = Math.hypot(cfg.seat.x - player.x, cfg.seat.z - player.z);
+  if (dist > 5.0) {
+    // 멀리서(설정 · 공양품점 등) 올린 경우 — 부드러운 페어드로 불전함 앞까지 옮겨 간 뒤 연출을 시작한다
+    closeModal('donateModal'); closeModal('payModal');
+    if (sceneShow.active || sceneShow.returning) abortSceneShow();
+    if (monk && monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
+    const fade = $('#fade');
+    if (fade) fade.classList.add('is-on');
+    setTimeout(() => {
+      player.x = cfg.seat.x; player.z = cfg.seat.z; player.y = cfg.seat.y; player.rot = cfg.seat.facing; player.speed = 0;
+      cam.yaw = cfg.cam.yaw; cam.pitch = cfg.cam.pitch; cam.dist = cfg.cam.dist; cam.curDist = cfg.cam.dist;
+      cam.target.set(cfg.look.x, cfg.look.y, cfg.look.z);
+      if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+      updateCamera(0.016, true);
+      const started = startSceneShow('donate', boxId, { finish });
+      if (!started) finish();
+      setTimeout(() => { if (fade) fade.classList.remove('is-on'); }, 90);
+    }, 190);
+    return { amount, name, box: boxId, show: true, fade: true };
+  }
+  const started = startSceneShow('donate', boxId, { finish });
+  if (!started) finish();
+  return { amount, name, box: boxId, show: !!started };
 }
 
 /* ───────────── 이름표 (나 · 도반) ───────────── */
@@ -2502,7 +2592,7 @@ function updateNameLabels() {
   const rs = $('#restSpeech');
   if (rs) {
     if (sceneShow.active && sceneShow.bubbleOn) {
-      const by = player.y + (sceneShow.venue === 'altar' || sceneShow.venue === 'vow' ? 1.66 : 1.46);
+      const by = player.y + (sceneShow.venue === 'altar' || sceneShow.venue === 'vow' || sceneShow.venue === 'donate' ? 1.66 : 1.46);
       projV.set(player.x, by, player.z).project(camera);
       if (projV.z < 1) {
         const bw = window.innerWidth, bh = window.innerHeight;
@@ -3319,8 +3409,10 @@ function updateCamera(dt, snap) {
     cy = clamp(cy, 2.3, 9.4);
   } else if (inside3) {
     // 제3대웅전 안 — 넓어진 중층 법당(20×15m · 천장 12.2m)의 회전된 경계에 맞춰 카메라를 가둔다
-    cx = clamp(cx, 93.2, 106.8);
-    cz = clamp(cz, -11.7, 6.7);
+    // v3.11.1: 불전 올리기 연출 때는 서쪽 열린 기둥 사이로 카메라가 조금 물러나 아바타와 불전함을 비춘다
+    const donateH3 = sceneShow.active && sceneShow.venue === 'donate' && sceneShow.kind === 'hall3';
+    cx = clamp(cx, donateH3 ? 90.4 : 93.2, 106.8);
+    cz = clamp(cz, -11.7, donateH3 ? 7.5 : 6.7);
     cy = clamp(cy, HALL3.floorY + 1.35, HALL3.floorY + 9.9);
   } else {
     const g = groundHeightAt(cx, cz);

@@ -4,7 +4,7 @@
    v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
 
-import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.11.0';
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.11.1';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -29,6 +29,8 @@ export const REST_ACTION_DUR = { tea: 3.30, bowl: 3.45, rest: 3.25 };
 export const OFFER_ACTION_DUR = 3.40;
 /* v3.11.0 — 광장 공동 발원: 두 손 모아 합장 발원 (서서 하는 발원 동작) */
 export const VOW_ACTION_DUR = 3.40;
+/* v3.11.1 — 불전 올리기: 두 손으로 금빛 시주 봉투를 들어 불전함에 올리고 합장·목례 */
+export const DONATE_ACTION_DUR = 3.85;
 
 /**
  * SD 체형 인물을 만든다. (플레이어 · 도반 공용)
@@ -476,9 +478,32 @@ export function createMonk(THREE, opts = {}) {
     const tea = addP(carryTea, new THREE.CircleGeometry(0.059, 16), propMat.tea, 0, 0.094, 0); tea.rotation.x = -Math.PI / 2;
   }
   carryTea.visible = false;
+  /* ── v3.11.1: 불전 올리기 — 두 손으로 드는 금빛 시주 봉투와 금화 ── */
+  const carryDonate = new THREE.Group(); carryDonate.name = 'donate-carry';
+  carryBox.add(carryDonate);
+  {
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd05a, metalness: 0.82, roughness: 0.28, emissive: 0x7a4c08, emissiveIntensity: 0.55 });
+    const goldBright = new THREE.MeshStandardMaterial({ color: 0xffe9a6, metalness: 0.6, roughness: 0.24, emissive: 0x8a5a10, emissiveIntensity: 0.6 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xb02a1e, roughness: 0.55, emissive: 0x3a0806, emissiveIntensity: 0.35 });
+    // 시주 봉투 (금빛 봉투 · 붉은 테두리 · 금빛 둥근 문양)
+    addP(carryDonate, new THREE.BoxGeometry(0.25, 0.17, 0.022), goldMat, 0, 0, 0);
+    addP(carryDonate, new THREE.BoxGeometry(0.262, 0.02, 0.026), redMat, 0, 0.076, 0.001);
+    addP(carryDonate, new THREE.BoxGeometry(0.262, 0.02, 0.026), redMat, 0, -0.076, 0.001);
+    addP(carryDonate, new THREE.BoxGeometry(0.02, 0.17, 0.026), redMat, -0.122, 0, 0.001);
+    addP(carryDonate, new THREE.BoxGeometry(0.02, 0.17, 0.026), redMat, 0.122, 0, 0.001);
+    const emblem = addP(carryDonate, new THREE.CylinderGeometry(0.042, 0.042, 0.007, 14), goldBright, 0, 0.004, 0.014);
+    emblem.rotation.x = Math.PI / 2;
+    // 금화 세 닢 (봉투 앞아래·옆으로 살짝 겹쳐 든다)
+    [[-0.072, -0.058, 0.024], [0.08, -0.052, 0.024], [0.006, -0.094, 0.034]].forEach(([x, y, z], i) => {
+      const c = addP(carryDonate, new THREE.CylinderGeometry(0.042, 0.042, 0.014, 14), i === 1 ? goldBright : goldMat, x, y, z);
+      c.rotation.x = 1.15 + i * 0.12;
+    });
+  }
+  carryDonate.visible = false;
   function resetProps() {
     handCup.visible = false; handSpoon.visible = false;
     carryIncense.visible = false; carryFlower.visible = false; carryTea.visible = false;
+    carryDonate.visible = false;
   }
 
   const REST_STAGES = {
@@ -488,6 +513,7 @@ export function createMonk(THREE, opts = {}) {
   };
   const OFFER_STAGES = [[0.30, 'item'], [1.66, 'place'], [2.28, 'hapjang']];
   const VOW_STAGES = [[0.32, 'item'], [1.35, 'place'], [2.25, 'hapjang']];
+  const DONATE_STAGES = [[0.30, 'item'], [1.72, 'place'], [2.42, 'hapjang']];
 
   function canAct() { return !act.type; }
 
@@ -540,6 +566,18 @@ export function createMonk(THREE, opts = {}) {
     act.cb = opts.onStage || null; act.done = opts.onDone || null;
     ringT = 0; ringKind = 'soft';
     ringMat.color.setHex(0xffd27a);
+    return true;
+  }
+
+  /* v3.11.1 — 불전 올리기(서서): 두 손으로 금빛 시주 봉투를 들어 불전함 투입구에 올린 뒤 합장·목례 */
+  function playDonate(opts = {}) {
+    if (act.type) return false;
+    resetProps();
+    act.type = 'donate'; act.t = 0; act.dur = DONATE_ACTION_DUR;
+    act.stageI = 0; act.stages = DONATE_STAGES;
+    act.cb = opts.onStage || null; act.done = opts.onDone || null;
+    ringT = 0; ringKind = 'soft';
+    ringMat.color.setHex(0xffd766);
     return true;
   }
 
@@ -721,6 +759,28 @@ export function createMonk(THREE, opts = {}) {
     carryTea.visible = kind === 'tea' && hold;
   }
 
+  /* v3.11.1 — 불전 올리기: 두 손으로 금빛 시주 봉투를 들어(허리→가슴→불전함 투입구) 합장·목례 */
+  function applyDonatePose(t, dur) {
+    const ax = track(t, [[0, 0.13], [0.32, -1.05], [0.95, -1.15], [1.35, -2.15], [1.72, -2.42], [1.95, -2.34], [2.42, -1.29], [3.05, -1.29], [dur, 0.13]]);
+    const az = track(t, [[0, 0.13], [0.32, 0.52], [0.95, 0.55], [1.35, 0.36], [1.72, 0.28], [1.95, 0.30], [2.42, 0.49], [3.05, 0.49], [dur, 0.13]]);
+    const lean = track(t, [[0, 0], [0.32, 0.08], [0.95, 0.05], [1.35, 0.10], [1.72, 0.16], [1.95, 0.20], [2.42, 0.16], [2.75, 0.34], [3.05, 0.30], [dur, 0]]);
+    let headX = track(t, [[0, 0], [0.32, 0.10], [0.95, 0.22], [1.35, 0.02], [1.72, -0.14], [1.95, -0.10], [2.42, 0.34], [3.05, 0.30], [dur, 0]]);
+    if (t > 2.55 && t < 3.15) headX += 0.08 * Math.sin((t - 2.55) * 6.0) * seg01((3.15 - t) / 0.4);
+    armL.rotation.x = ax; armR.rotation.x = ax;
+    armL.rotation.z = -az; armR.rotation.z = az;
+    body.position.set(0, 0.46, 0);
+    body.rotation.x = lean; body.rotation.z = 0;
+    head.rotation.x = headX; head.rotation.y = 0;
+    rig.position.y = 0;
+    legL.rotation.set(0, 0, 0); legR.rotation.set(0, 0, 0);
+    // 두 손으로 받들어 올리는 자세 — 금빛 시주 봉투를 손 앞에 들어 뒤·측면에서도 봉투 면이 보이게 살짝 돌려 든다
+    const hy = 0.475 - 0.415 * Math.cos(az) * Math.cos(ax);
+    const hz = -0.415 * Math.cos(az) * Math.sin(ax);
+    carryBox.position.set(0.13, hy - 0.02, hz + 0.08);
+    carryDonate.rotation.set(-0.28, 2.0, 0);
+    carryDonate.visible = t >= 0.30 && t < 1.72;
+  }
+
   function update(dt, time, speed) {
     elapsedTime = time;
     const out = { step: null, done: null };
@@ -779,10 +839,12 @@ export function createMonk(THREE, opts = {}) {
           out.done = 'bow';
           if (act.done) act.done();
         }
-      } else if (act.type === 'rest' || act.type === 'offer') {
+      } else if (act.type === 'rest' || act.type === 'offer' || act.type === 'donate') {
         if (act.type === 'rest') {
           applyRestPose(act.restKind, act.t, act.dur);
           if (act.restKind === 'rest' && ringKind === 'peace' && ringT >= 1.35) ringT = 0;   // 쉼 — 평온 파동 반복
+        } else if (act.type === 'donate') {
+          applyDonatePose(act.t, act.dur);
         } else {
           applyOfferPose(act.offerKind, act.t, act.dur);
         }
@@ -819,10 +881,11 @@ export function createMonk(THREE, opts = {}) {
 
   function restState() {
     return {
-      action: act.type, kind: act.type === 'rest' ? act.restKind : (act.type === 'offer' ? act.offerKind : null),
+      action: act.type, kind: act.type === 'rest' ? act.restKind : (act.type === 'offer' ? act.offerKind : (act.type === 'donate' ? 'donate' : null)),
       t: Number(act.t.toFixed(2)), dur: act.dur,
       cup: handCup.visible, spoon: handSpoon.visible,
       incense: carryIncense.visible, flower: carryFlower.visible, tea: carryTea.visible,
+      envelope: carryDonate.visible,
       armR: Number(armR.rotation.x.toFixed(2)), head: Number(head.rotation.x.toFixed(2)), ring: Number(ringMat.opacity.toFixed(2))
     };
   }
@@ -832,7 +895,7 @@ export function createMonk(THREE, opts = {}) {
     ring,
     figure: fig,
     dispose: fig.dispose,
-    update, playHapjang, playBow, playRest, playOffer, playVow, cancel, canAct, restState,
+    update, playHapjang, playBow, playRest, playOffer, playVow, playDonate, cancel, canAct, restState,
     get busy() { return !!act.type; },
     get action() { return act.type; },
     get progress() { return act.type === 'bow' ? act.t / act.dur : 0; }

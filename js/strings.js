@@ -91,6 +91,9 @@ export const STRINGS = {
       note: '광장에 모인 참배객이 같은 시간(20초) 안에 함께 발원하면 공동 공덕 보너스가 더해집니다',
       speech: '🪷 “{text}” — 마음을 모아 발원합니다'
     },
+    donate: {
+      speech: '🙏 정성껏 불전을 올렸습니다'
+    },
     joint: {
       bellToast: '🔔 {nick}님이 큰 범종을 울립니다 — 함께 타종해 보세요',
       bellJoint: '🔔 합동 타종! {n}명의 소리가 하나로 크게 울립니다 · 공동 공덕 +{m}',
@@ -187,6 +190,9 @@ export const STRINGS = {
       participantsLine: '{n} visitors vowing together',
       note: 'When visitors gathered in the plaza make a vow together within the same 20 seconds, a group merit bonus is added',
       speech: '🪷 “{text}” — joining my hands in this wish'
+    },
+    donate: {
+      speech: '🙏 Offering placed with devotion'
     },
     joint: {
       bellToast: '🔔 {nick} is ringing the great bell — ring it together',
@@ -515,6 +521,7 @@ export const EN_PHRASES = {
   '결제 확인': 'Confirm Payment',
   '소원 연등 달기': 'Hang a Wish Lantern',
   '불전 올리기': 'Offering',
+  '🙏 정성껏 불전을 올렸습니다': '🙏 Offering placed with devotion',
   '불전 · 시주': 'Offering · Donation',
   '{n}원 · 불전함에 올림': '₩{n} · placed in the offering box',
   '수능기원 촛불 올리기': 'Light a Prayer Candle',

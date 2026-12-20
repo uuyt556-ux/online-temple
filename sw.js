@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.11.0) 서비스 워커 · 캐시 online-temple-v3.11.0
+/* 용궁사 — 소원이 이루어지는 절 (v3.11.1) 서비스 워커 · 캐시 online-temple-v3.11.1
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -100,27 +100,32 @@
            약사여래 좌상으로 교체(흰 배경 제거 WebP · 노멀맵 · 높이맵 입체 릴리프 · 청동 뒷면 볼륨 · 3D 팔각 연화 좌대 · 금빛 광휘) ·
            뒷벽을 약사여래·연화 만다라·보리수·법륜·단청 장엄 후불탱화(18.6×9.3m · hall3-taenghwa.webp)로 개편 ·
            산언덕 꼭대기 마당 42×35m(전 32×26.4m)·산기슭 72×51m로 확장 · 앞마당 화강암 광장·신도·석축 축대 · 큰 범종각·석등·소나무·
-           해탈문·12지신 다리 동선·장애물 재배치 · 방석 40석(도반 5명) · 연등 36자리·촛불 17자리 재조정 · sw 캐시 online-temple-v3.11.0 */
-const CACHE = 'online-temple-v3.11.0';
+           해탈문·12지신 다리 동선·장애물 재배치 · 방석 40석(도반 5명) · 연등 36자리·촛불 17자리 재조정 · sw 캐시 online-temple-v3.11.0
+   v3.11.1: 💰 불전 올리기 3D 모션·이펙트 — 모달이 닫히고 내 아바타가 가장 가까운 불전함(제1·2·3대웅전·입상 앞) 정면으로 이동해
+           두 손으로 금빛 시주 봉투·금화를 들어 불전함 투입구에 올리고 합장·목례(3.85초) · 투입구에서 금빛 빛줄기·금화·연꽃잎 파티클이
+           피어오르는 3D 이펙트 · 머리 위 말풍선(KO/EN) · 카메라 클로즈업 후 자동 복귀(이동 키/조이스틱 입력 시 즉시 중단) ·
+           멀리서 올린 경우 페어드로 불전함 앞까지 이동 · 🚶 12지신 광장 진입 막힘 수정(다리 끝과 광장 보행 원 사이 0.1m 틈 제거) ·
+           sw 캐시 online-temple-v3.11.1 */
+const CACHE = 'online-temple-v3.11.1';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.11.0',
-  './styles-live.css?v=3.11.0',
+  './styles.css?v=3.11.1',
+  './styles-live.css?v=3.11.1',
   './manifest.json',
-  './js/game.js?v=3.11.0',
-  './js/strings.js?v=3.11.0',
-  './js/mala.js?v=3.11.0',
-  './js/world.js?v=3.11.0',
-  './js/avatar.js?v=3.11.0',
-  './js/deco.js?v=3.11.0',
-  './js/devotees.js?v=3.11.0',
-  './js/live.js?v=3.11.0',
-  './js/audio.js?v=3.11.0',
-  './js/data.js?v=3.11.0',
-  './js/store.js?v=3.11.0',
-  './js/auth.js?v=3.11.0',
+  './js/game.js?v=3.11.1',
+  './js/strings.js?v=3.11.1',
+  './js/mala.js?v=3.11.1',
+  './js/world.js?v=3.11.1',
+  './js/avatar.js?v=3.11.1',
+  './js/deco.js?v=3.11.1',
+  './js/devotees.js?v=3.11.1',
+  './js/live.js?v=3.11.1',
+  './js/audio.js?v=3.11.1',
+  './js/data.js?v=3.11.1',
+  './js/store.js?v=3.11.1',
+  './js/auth.js?v=3.11.1',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -131,13 +136,13 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.11.0',
-  './assets/recline-v382-normal.webp?v=3.11.0',
-  './assets/recline-v382-height.png?v=3.11.0',
-  './assets/hall2-taenghwa.webp?v=3.11.0',
-  './assets/hotei-v3101.webp?v=3.11.0',
-  './assets/hotei-v3101-normal.webp?v=3.11.0',
-  './assets/hotei-v3101-height.png?v=3.11.0',
+  './assets/recline-v382.webp?v=3.11.1',
+  './assets/recline-v382-normal.webp?v=3.11.1',
+  './assets/recline-v382-height.png?v=3.11.1',
+  './assets/hall2-taenghwa.webp?v=3.11.1',
+  './assets/hotei-v3101.webp?v=3.11.1',
+  './assets/hotei-v3101-normal.webp?v=3.11.1',
+  './assets/hotei-v3101-height.png?v=3.11.1',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',
