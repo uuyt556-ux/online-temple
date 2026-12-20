@@ -292,6 +292,18 @@ export const WISH_LOTUS_LINES = [
   '소원 연꽃이 대불의 연못에 머뭅니다 — 오늘 하루 고운 마음으로 보내세요'
 ];
 
+/** v3.14.0 치유의 정자 — 관불의식(욕불) 축원 메시지 */
+export const ABLUTION_LINES = [
+  '감로수가 아기 부처님을 씻겨 드립니다 — 타고난 이치가 맑아지고 마음이 새롭습니다',
+  '연꽃 수반에 맑은 물이 번집니다 — 오늘 하루도 맑고 깨끗하게 살아가길 발원합니다',
+  '태어나신 부처님께 감로수를 올렸습니다 — 당신의 소원도 맑게 피어나길',
+  '한 국자 감로수에 마음의 티끌이 씻겨 내려갑니다 — 가벼운 마음으로 걸어가세요',
+  '아기 부처님이 환하게 미소 짓습니다 — 기쁜 일이 곧 찾아옵니다',
+  '천상천하 유아독존 — 나 자신을 소중히 여기는 하루가 되길 바랍니다',
+  '수반 물결에 금빛 두광이 번집니다 — 당신과 가족의 평안을 축원합니다',
+  '목욕하신 부처님처럼 오늘은 몸과 마음을 깨끗이 씻어 내세요 — 정성 가득한 인사였습니다'
+];
+
 /** v3.5.0 치유의 공원 — 인연의 쉼터 · 오늘의 치유 한마디 */
 export const HEALING_WORDS = [
   '바쁜 하루일수록 한 번쯤은 하늘을 올려다보세요. 구름은 언제나 천천히 흘러갑니다.',
@@ -520,6 +532,17 @@ export const WISH_LOTUS_LINES_EN = [
   'The lotus drifts toward the center of the pond — what you hope for draws closer',
   'Ripples open in welcome around the lotus — joyful things spread round and round',
   'The wish lotus lingers in the Great Buddha\'s pond — spend today with a beautiful heart'
+];
+
+export const ABLUTION_LINES_EN = [
+  'Amrita water bathes the Baby Buddha — what is pure by nature brightens, and the mind is renewed',
+  'Clear water ripples in the lotus basin — may today be lived clear and clean',
+  'You offered amrita to the newborn Buddha — may your wish bloom just as clear',
+  'One ladle of amrita washes away the dust of the mind — walk on with a lighter heart',
+  'The Baby Buddha smiles brightly — good things are on their way',
+  'Heaven above and earth below, I alone am the honored one — may you cherish yourself today',
+  'A golden halo shimmers on the ripples — peace to you and your family',
+  'Like the bathed Buddha, wash your body and mind clean today — a sincere greeting indeed'
 ];
 
 export const HEALING_WORDS_EN = [

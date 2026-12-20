@@ -1580,6 +1580,36 @@ body.is-cine #liveChat, body.is-cine #liveMeet { opacity: 0; pointer-events: non
   color: #8c8577;
   line-height: 1.5;
 }
+/* v3.14.0 — 스플래시 하단 제작 브랜드 (원철프로그램연구소) */
+.splash-maker {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5vh);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: max-content;
+  max-width: 82vw;
+  margin: 0;
+  color: #9c8a62;
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.splash-maker .intro-maker-line {
+  flex: 0 0 auto;
+  width: 44px;
+  max-width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(156, 138, 98, 0), rgba(156, 138, 98, 0.7));
+}
+.splash-maker .intro-maker-line:last-child { transform: scaleX(-1); }
+.splash-maker .intro-maker-by { margin-right: 5px; font-size: 10px; font-weight: 500; letter-spacing: 0.12em; color: #b3a483; }
 .splash-dot { margin: 26px 0 0; display: flex; justify-content: center; }
 .splash-dot i {
   display: block;

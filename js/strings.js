@@ -106,7 +106,8 @@ export const STRINGS = {
         tower: '🪨 돌 하나에 소원 하나를 올립니다',
         zodiac: '🙏 {hanja} {label} 수호신께 참배합니다',
         healworship: '🙏 대불께 참배합니다',
-        wish: '🏮 소원등을 연못 위로 띄웁니다'
+        wish: '🏮 소원등을 연못 위로 띄웁니다',
+        ablution: '💧 감로수로 아기 부처님을 씻겨 드립니다'
       }
     },
     joint: {
@@ -221,7 +222,8 @@ export const STRINGS = {
         tower: '🪨 One stone, one wish',
         zodiac: '🙏 Bowing to the guardian {label}',
         healworship: '🙏 Bowing to the Great Buddha',
-        wish: '🏮 Sending a wish lantern over the pond'
+        wish: '🏮 Sending a wish lantern over the pond',
+        ablution: '💧 Bathing the Baby Buddha with amrita water'
       }
     },
     joint: {
@@ -704,6 +706,16 @@ export const EN_PHRASES = {
 
   /* ── 치유의 공원 · 천왕문 ── */
   '치유의 공원 · 천왕문': 'Healing Park · Temple Gate',
+  /* ── v3.14.0 치유의 정자 · 관불의식(욕불) ── */
+  '치유의 정자': 'Healing Pavilion',
+  '치유의 정자 · 관불의식': 'Healing Pavilion · Ablution Ritual',
+  '관불의식': 'Ablution Ritual',
+  '관불의식 · 아기 부처님 씻겨드리기': 'Ablution Ritual · Bathing the Baby Buddha',
+  '💧 관불의식 · 아기 부처님 씻겨드리기 (공덕 +15)': '💧 Ablution Ritual · Bathing the Baby Buddha (Merit +15)',
+  '💧 관불의식 +{n} 공덕': '💧 Ablution Ritual +{n} merit',
+  '💧 {line} (관불의식 · 공덕 +{n})': '💧 {line} (Ablution Ritual · Merit +{n})',
+  '정중앙 연꽃 연못의 <b>대불</b>께 참배하고, 연못에 <b>소원 연꽃</b>을 띄우고, <b>인연의 쉼터</b>에서 오늘의 치유 한마디를 뽑아 보세요. 서쪽 <b>치유의 정자</b>에서는 <b>관불의식</b>으로 아기 부처님께 감로수를 부어 드릴 수 있습니다. 연못 둘레 산책로에서는 실시간 참배객과 마주칠 수 있습니다.': 'Pay respects to the <b>Great Buddha</b> at the central lotus pond, release a <b>wish lotus</b> on the water, and draw today\'s healing word at the <b>Shelter of Connection</b>. At the <b>Healing Pavilion</b> to the west you can pour amrita water over the Baby Buddha in the <b>Ablution Ritual</b>. Along the pond path you may meet fellow visitors in real time.',
+  '오늘의 대불 참배 <b>{worship}</b> · 치유 한마디 <b>{word}</b> · 띄운 소원 연꽃 <b>{lotus}</b> · 관불의식 <b>{ablution}</b>': 'Great Buddha today <b>{worship}</b> · Healing word <b>{word}</b> · Wish lotuses <b>{lotus}</b> · Ablutions <b>{ablution}</b>',
   '🛕 천왕문 · 사천왕과 치유의 공원': '🛕 Heavenly Kings Gate & Healing Park',
   '천왕문 · 사천왕과 치유의 공원': 'Heavenly Kings Gate & Healing Park',
   '🛕 천왕문 · 사천왕 안내도 보기': '🛕 Heavenly Kings Gate · Guide Map',

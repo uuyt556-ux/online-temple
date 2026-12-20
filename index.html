@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.13.0">
-<link rel="stylesheet" href="./styles-live.css?v=3.13.0">
+<link rel="stylesheet" href="./styles.css?v=3.14.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.14.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -51,6 +51,12 @@
       <p class="splash-sub">소원이 이루어지는 절 · 법당을 여는 중</p>
       <p class="splash-dot" aria-hidden="true"><i></i></p>
     </div>
+    <!-- v3.14.0 — 첫 화면 하단 제작 브랜드 (EN 모드: Created by Woncheol Program Lab) -->
+    <p class="splash-maker" aria-label="제작 원철프로그램연구소">
+      <span class="intro-maker-line" aria-hidden="true"></span>
+      <span class="intro-maker-text"><span class="intro-maker-by">제작</span> 원철프로그램연구소</span>
+      <span class="intro-maker-line" aria-hidden="true"></span>
+    </p>
     <p class="splash-error" id="splashError" hidden></p>
   </div>
 
@@ -215,6 +221,7 @@
         <button type="button" class="travel-item" data-tp="tower" role="menuitem"><span>🪨</span>소원 돌탑</button>
         <button type="button" class="travel-item" data-tp="zodiac" role="menuitem"><span>🐲</span>12지신 광장</button>
         <button type="button" class="travel-item" data-tp="healpark" role="menuitem"><span>🌿</span>치유의 공원</button>
+        <button type="button" class="travel-item" data-tp="pavilion" role="menuitem"><span>🪷</span>치유의 정자 · 관불의식</button>
         <button type="button" class="travel-item" data-tp="altar" role="menuitem"><span>🪔</span>야외 공양단</button>
         <button type="button" class="travel-item" data-tp="rest" role="menuitem"><span>🍵</span>사찰 공양간</button>
       </div>
@@ -815,6 +822,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.13.0"></script>
+<script type="module" src="./js/game.js?v=3.14.0"></script>
 </body>
 </html>

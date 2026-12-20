@@ -10,17 +10,18 @@ import {
   NICKNAME_PRESETS, NICKNAME_PRESETS_EN, GENDER_LABEL, GENDER_LABEL_EN, DEVOTEE_NAMES, DEVOTEE_GREETINGS, DEVOTEE_GREETINGS_EN,
   POND_LUCK, POND_LUCK_EN, PHOTO_LINES, PHOTO_LINES_EN,
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
+  ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.13.0';
+} from './data.js?v=3.14.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.13.0';
-import { Sfx } from './audio.js?v=3.13.0';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.13.0';
+} from './store.js?v=3.14.0';
+import { Sfx } from './audio.js?v=3.14.0';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.13.0';
-import { createDevotees } from './devotees.js?v=3.13.0';
+} from './deco.js?v=3.14.0';
+import { createDevotees } from './devotees.js?v=3.14.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -28,18 +29,18 @@ import {
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES
-} from './world.js?v=3.13.0';
+} from './world.js?v=3.14.0';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.13.0';
-import { createLive } from './live.js?v=3.13.0';
+} from './strings.js?v=3.14.0';
+import { createLive } from './live.js?v=3.14.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.13.0';
+} from './mala.js?v=3.14.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.13.0';
+} from './auth.js?v=3.14.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -177,13 +178,15 @@ const __temple = {
     worship: () => healWorshipByUser(),
     lotus: () => wishLotusByUser(),
     word: () => drawHealingWord(),
+    ablution: () => ablutionByUser(),
     lotusCount: () => (world && world.park ? world.park.lotusCount : 0),
     state: () => {
       const h = healToday();
-      return { day: h.day, worship: !!h.worship, wordDay: h.wordDay, wordDrawn: h.wordDay === h.day, lotus: h.lotus || 0 };
+      return { day: h.day, worship: !!h.worship, wordDay: h.wordDay, wordDrawn: h.wordDay === h.day, lotus: h.lotus || 0, ablution: h.ablution || 0 };
     },
     info: {
       PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE, CHEONWANG, BRIDGE4,
+      ablution: { x: HEAL_PAVILION.x, z: HEAL_PAVILION.z, promptR: 3.25 },
       guardians: CHEONWANG_GUARDIANS.map((g) => ({ key: g.key, name: g.name, dir: g.dir, item: g.item, x: CHEONWANG.x + g.x * CHEONWANG.statueX, z: CHEONWANG.z + g.z * CHEONWANG.statueZ }))
     }
   },
@@ -374,6 +377,8 @@ const TRAVEL_SPOTS = {
   tower: { x: 85.0, z: -7.5, yaw: 0.68, pitch: 0.22, dist: 4.4, rot: -2.84, name: '소원 돌탑' },
   zodiac: { x: 91, z: 26.6, yaw: Math.PI, pitch: 0.2, dist: 11.0, rot: 0, name: '12지신 광장' },
   healpark: { x: -47.6, z: 1.6, yaw: Math.PI / 2, pitch: 0.16, dist: 9.5, rot: -Math.PI / 2, name: '치유의 공원' },
+  // v3.14.0 — 치유의 정자(관불의식 · 연등)
+  pavilion: { x: HEAL_PAVILION.x + 3.5, z: HEAL_PAVILION.z + 0.2, yaw: Math.PI / 2 - 0.30, pitch: 0.13, dist: 7.6, rot: -Math.PI / 2 + 0.06, name: '치유의 정자 · 관불의식' },
   // v3.9.0 — 야외 공양단 · 사찰 공양간
   altar: { x: -3.3, z: 9.6, yaw: Math.PI / 2 - 0.2, pitch: 0.14, dist: 7.6, rot: -Math.PI / 2, name: '야외 공양단' },
   rest: { x: 4.35, z: 18.9, yaw: -Math.PI / 2 + 0.2, pitch: 0.12, dist: 8.4, rot: Math.PI / 2, name: '사찰 공양간' }
@@ -994,9 +999,11 @@ function nearZodiacAltar(rad = 4.2) {
 const HEAL_WORSHIP_MERIT = 30;
 const HEAL_LOTUS_MERIT = 15;
 const HEAL_WORD_MERIT = 20;
+const ABLUTION_MERIT = 15;
 function healToday() {
   const today = dayKey();
-  if (!state.heal || typeof state.heal !== 'object') state.heal = { day: today, worship: false, worshipAt: 0, wordDay: '', wordIdx: -1, lotus: 0 };
+  if (!state.heal || typeof state.heal !== 'object') state.heal = { day: today, worship: false, worshipAt: 0, wordDay: '', wordIdx: -1, lotus: 0, ablution: 0 };
+  if (state.heal.ablution == null) state.heal.ablution = 0;
   if (state.heal.day !== today) { state.heal.day = today; state.heal.worship = false; save(); }
   return state.heal;
 }
@@ -1078,6 +1085,24 @@ function drawHealingWord() {
   if (!st) finish();
   return { word: f.word, first, show: !!st };
 }
+/** v3.14.0 치유의 정자 — 관불의식(욕불): 국자로 아기 부처님께 감로수를 붓고 합장 인사 (공덕 +15) */
+function ablutionByUser() {
+  if (bellCd > 0) return false;
+  bellCd = 1.2;
+  Sfx.unlock();
+  const h = healToday();
+  const finish = () => {
+    h.ablution = (h.ablution || 0) + 1;
+    addMerit(ABLUTION_MERIT); save(); updateHud();
+    Sfx.unlock(); Sfx.bowl(0.16, 587.33, true); Sfx.chime(0.14);
+    vibrate([15, 30, 15]);
+    showFloater(t('💧 관불의식 +{n} 공덕', { n: ABLUTION_MERIT }), { small: true, dy: 1.8 });
+    toast(t('💧 {line} (관불의식 · 공덕 +{n})', { line: pickLoc(ABLUTION_LINES, ABLUTION_LINES_EN), n: ABLUTION_MERIT }), 3900);
+  };
+  const st = startSeekScene('ablution', 'ablution', { finish });
+  if (!st) finish();
+  return true;
+}
 /** 천왕문 · 사천왕 안내도 · 치유의 공원 안내 모달 */
 const GUARDIAN_EN = {
   jiguk: { dir: 'East', name: 'Dhrtarastra', item: 'Lute', desc: 'Guardian of the East, who guides beings with the melody of his lute' },
@@ -1108,8 +1133,8 @@ function openParkGuide(force) {
   body.innerHTML = `
     <p class="zodiac-lead">${t('제1대웅전 옆 네 번째 다리를 건너면 <b>천왕문</b>입니다. 좌우에 사천왕 네 분이 두 기씩 마주 보고 서서 치유의 공원을 지킵니다. 그 사이 <b>넓은 통로(4.1m)</b>로 걸어 들어가세요.')}</p>
     <div class="park-guardians">${rows}</div>
-    <div class="zodiac-today"><small>${t('🌿 치유의 공원 — 만남의 공간')}</small><p>${t('정중앙 연꽃 연못의 <b>대불</b>께 참배하고, 연못에 <b>소원 연꽃</b>을 띄우고, <b>인연의 쉼터</b>에서 오늘의 치유 한마디를 뽑아 보세요. 연못 둘레 산책로에서는 실시간 참배객과 마주칠 수 있습니다.')}</p></div>
-    <p class="zodiac-progress">${t('오늘의 대불 참배 <b>{worship}</b> · 치유 한마디 <b>{word}</b> · 띄운 소원 연꽃 <b>{lotus}</b>', { worship: h.worship ? t('완료 ✓') : t('전 — 공덕 +30'), word: f.drawn ? t('뽑음 ✓') : t('전 — 공덕 +20'), lotus: `${num(h.lotus || 0)}${isEn() ? '' : '송이'}` })}</p>
+    <div class="zodiac-today"><small>${t('🌿 치유의 공원 — 만남의 공간')}</small><p>${t('정중앙 연꽃 연못의 <b>대불</b>께 참배하고, 연못에 <b>소원 연꽃</b>을 띄우고, <b>인연의 쉼터</b>에서 오늘의 치유 한마디를 뽑아 보세요. 서쪽 <b>치유의 정자</b>에서는 <b>관불의식</b>으로 아기 부처님께 감로수를 부어 드릴 수 있습니다. 연못 둘레 산책로에서는 실시간 참배객과 마주칠 수 있습니다.')}</p></div>
+    <p class="zodiac-progress">${t('오늘의 대불 참배 <b>{worship}</b> · 치유 한마디 <b>{word}</b> · 띄운 소원 연꽃 <b>{lotus}</b> · 관불의식 <b>{ablution}</b>', { worship: h.worship ? t('완료 ✓') : t('전 — 공덕 +30'), word: f.drawn ? t('뽑음 ✓') : t('전 — 공덕 +20'), lotus: `${num(h.lotus || 0)}${isEn() ? '' : '송이'}`, ablution: `${num(h.ablution || 0)}${isEn() ? '' : '번'}` })}</p>
     <button type="button" class="btn btn-gold btn-block" data-close="parkModal">${t('닫기')}</button>
     <p class="pay-note">${t('사천왕은 동방 지국천왕 · 남방 증장천왕 · 서방 광목천왕 · 북방 다문천왕입니다')}</p>`;
   openModal('parkModal');
@@ -1345,6 +1370,13 @@ const SEEK_SCENES = {
     seat: { x: HEAL_PRAY.x, z: HEAL_PRAY.z, facing: -Math.PI / 2 },
     look: { x: HEAL_PRAY.x - 3.9, y: 2.6, z: HEAL_PRAY.z },
     cam: { yaw: -Math.PI / 2 + Math.PI + 0.34, pitch: 0.07, dist: 4.90 }
+  },
+  // v3.14.0 — 치유의 정자 관불의식: 욕불단 앞에 서서 국자로 아기 부처님께 감로수를 붓는다
+  //   (카메라는 남동쪽 — 수반과 아기 부처님, 국자를 든 아바타가 한 화면에 들어온다)
+  ablution: {
+    seat: { x: HEAL_PAVILION.x + 1.78, z: HEAL_PAVILION.z, facing: -Math.PI / 2 },
+    look: { x: HEAL_PAVILION.x + 0.58, y: 1.24, z: HEAL_PAVILION.z - 0.02 },
+    cam: { yaw: Math.PI / 2 - 0.62, pitch: 0.15, dist: 4.90 }
   },
   wish: {
     seat: { x: MAP.pond.x - 3.4, z: MAP.pond.z, facing: Math.PI / 2 },
@@ -1631,7 +1663,12 @@ function onSceneStage(ev) {
 /* v3.12.0 — 전수 3D 모션 단계별 효과음 · 3D 이펙트 · 보상 반영(applyScenePending) */
 function onSeekStage(s, ev) {
   const v = s.venue;
-  if (ev === 'item' || ev === 'grab' || ev === 'pickup') {
+  if (v === 'ablution' && ev === 'grab') {
+    // 수반 테두리의 국자를 집어 든다 — 테두리 국자를 감추고 아바타 손에 국자가 보인다
+    if (world && world.park && world.park.setRimLadle) world.park.setRimLadle(false);
+    sSfx(() => Sfx.chime(0.07));
+    vibrate(8);
+  } else if (ev === 'item' || ev === 'grab' || ev === 'pickup') {
     sSfx(() => Sfx.chime(v === 'coin' ? 0.09 : 0.06));
     vibrate(8);
   } else if (v === 'lotus' && ev === 'place') {
@@ -1666,6 +1703,20 @@ function onSeekStage(s, ev) {
     vibrate(18);
     applyScenePending();
   } else if ((v === 'zodiac' || v === 'healworship') && ev === 'hapjang') {
+    sSfx(() => Sfx.hapjang());
+    vibrate([15, 30, 15]);
+    applyScenePending();
+  } else if (v === 'ablution' && ev === 'pour') {
+    // 국자를 기울여 아기 부처님께 감로수를 붓는다 — 물줄기·물방울·연꽃 빛 파티클·수반 물결
+    let tip = null;
+    try { tip = monk && monk.ladleTip ? monk.ladleTip() : null; } catch (e) { tip = null; }
+    if (world && world.park && world.park.ablution) world.park.ablution(tip);
+    sSfx(() => Sfx.bowl(0.10, 659.25, true));
+    sSfx(() => Sfx.chime(0.12));
+    vibrate([12, 24, 12]);
+  } else if (v === 'ablution' && ev === 'endpour') {
+    sSfx(() => Sfx.chime(0.06));
+  } else if (v === 'ablution' && ev === 'hapjang') {
     sSfx(() => Sfx.hapjang());
     vibrate([15, 30, 15]);
     applyScenePending();
@@ -1712,6 +1763,7 @@ function finishSceneShow(instant) {
   applyScenePending();
   if (monk && monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
   if (world && world.rest) world.rest.hideAction();
+  if (world && world.park && world.park.setRimLadle) world.park.setRimLadle(true);   // v3.14.0: 관불의식이 끝나면 국자를 수반 테두리로 되돌린다
   hideRestSpeech();
   restoreSceneFrom();
   if (s.cam0) { cam.yaw = s.cam0.yaw; cam.pitch = s.cam0.pitch; cam.dist = s.cam0.dist; }
@@ -1730,6 +1782,7 @@ function cancelSceneShow() {
   applyScenePending();
   if (monk && monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
   if (world && world.rest) world.rest.hideAction();
+  if (world && world.park && world.park.setRimLadle) world.park.setRimLadle(true);   // v3.14.0: 관불의식 중 이동하면 국자를 테두리로 되돌린다
   hideRestSpeech();
   restoreSceneFrom();
   s.returning = { t: 0, dur: 0.38, fromMix: s.camMix };
@@ -3890,6 +3943,10 @@ function updatePrompt() {
     } else if (Math.hypot(player.x - HEAL_SHELTER.x, player.z - HEAL_SHELTER.z) < 3.35) {
       text = t('🍃 인연의 쉼터 · 오늘의 치유 한마디 뽑기 (공덕 +20)');
       promptAction = drawHealingWord;
+    } else if (Math.hypot(player.x - HEAL_PAVILION.x, player.z - HEAL_PAVILION.z) < 3.25) {
+      // v3.14.0 — 치유의 정자 관불의식(욕불)
+      text = t('💧 관불의식 · 아기 부처님 씻겨드리기 (공덕 +15)');
+      promptAction = ablutionByUser;
     } else if (Math.hypot(player.x - PARK_GUIDE.x, player.z - PARK_GUIDE.z) < 2.7) {
       text = t('🛕 천왕문 · 사천왕 안내도 보기');
       promptAction = openParkGuide;

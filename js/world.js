@@ -286,7 +286,9 @@ export const PARK_OBSTACLES = (() => {
     { x: -64.8, z: 18.3, r: 0.45 },                                       // 소원 연꽃 표지석
     { x: HEAL_SHELTER.x, z: HEAL_SHELTER.z, r: 2.3 },                     // 인연의 나무 · 둥근 벤치
     { x: HEAL_SHELTER.x + 4.4, z: HEAL_SHELTER.z + 1.9, r: 0.5 },         // 인연의 쉼터 표지판
-    { x: HEAL_PAVILION.x - 1.9, z: HEAL_PAVILION.z, r: 0.75 }             // 치유의 정자 안쪽 벤치
+    { x: HEAL_PAVILION.x, z: HEAL_PAVILION.z, r: 1.36 },                  // v3.14.0 치유의 정자 관불단(욕불단) 연꽃 수반
+    { x: HEAL_PAVILION.x - 3.45, z: HEAL_PAVILION.z, r: 0.78 },           // v3.14.0 정자 뒤편으로 옮긴 돌벤치
+    { x: HEAL_PAVILION.x + 3.30, z: HEAL_PAVILION.z - 1.35, r: 0.42 }     // v3.14.0 관불의식 안내판
   ];
   [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => o.push({ x: HEAL_PAVILION.x + sx * 2.15, z: HEAL_PAVILION.z + sz * 2.15, r: 0.42 })));
   PARK_LANTERNS.forEach(([x, z]) => o.push({ x, z, r: 0.5 }));
@@ -5066,11 +5068,12 @@ export function createWorld(THREE, renderer) {
     }, 1.7);
   }
 
-  /* ══════════ v3.5.0 — 치유의 정자 (서쪽) · 인연의 쉼터 (북쪽) ══════════ */
+  /* ══════════ v3.5.0 — 치유의 정자 (서쪽 · v3.14.0 관불의식(욕불) 장소 · 연등) · 인연의 쉼터 (북쪽) ══════════ */
+  const pavRig = { lanterns: [], rimLadle: null, babyG: null, babyGold: null, haloGlow: null, haloDisc: null, haloRing: null, haloDiscMat: null, waterMat: null, babyLight: null, signMat: null, plaqueMat: null };
   {
     const PV = HEAL_PAVILION;
     // ── 치유의 정자 (전통 사각 정자) ──
-    const pavG = new THREE.Group();
+    const pavG = new THREE.Group(); pavG.name = 'healPavilion';
     pavG.position.set(PV.x, 0, PV.z);
     healPark.add(pavG);
     const floorP = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.08, 5.4), new THREE.MeshStandardMaterial({ map: texStone, color: 0xe6dcc4, roughness: 0.95 }));
@@ -5096,18 +5099,251 @@ export function createWorld(THREE, renderer) {
     const topP = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), M.gold);
     topP.position.y = 5.6; pavG.add(topP);
     // 현판 「치유의 정자」
-    const pvPlq = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 0.1), new THREE.MeshStandardMaterial({ map: texPlaque('치유의 정자'), roughness: 0.45, metalness: 0.4, emissive: 0x2a1a04, emissiveIntensity: 0.4 }));
+    const pvPlqTex = texPlaque('치유의 정자');
+    const pvPlqMat = new THREE.MeshStandardMaterial({ map: pvPlqTex, roughness: 0.45, metalness: 0.4, emissive: 0xffe2a8, emissiveMap: pvPlqTex, emissiveIntensity: 0.08 });
+    const pvPlq = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 0.1), pvPlqMat);
     pvPlq.position.set(2.12, 3.0, 0); pvPlq.rotation.y = Math.PI / 2; pavG.add(pvPlq);
-    // 정자 안쪽 돌 벤치
+    pavRig.plaqueMat = pvPlqMat;
+    // 정자 뒤편 돌 벤치 (v3.14.0: 관불단 자리를 비우고 정자 뒤 서쪽 잔디로 옮겨 관불단을 바라보며 쉬는 자리로)
+    const benchPad = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.06, 2.96), M.stoneDark);
+    benchPad.position.set(-3.45, 0.03, 0); benchPad.receiveShadow = true; pavG.add(benchPad);
     const benchP = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 2.6), M.stonePlain);
-    benchP.position.set(-1.9, 0.29, 0); benchP.castShadow = true; benchP.receiveShadow = true; pavG.add(benchP);
-    // 정자 연등 (따뜻한 등불 두 기)
+    benchP.position.set(-3.45, 0.29, 0); benchP.castShadow = true; benchP.receiveShadow = true; pavG.add(benchP);
+    // 정자 등불 두 기 (따뜻한 등불 — 관불단 위 천장)
     [-1, 1].forEach((sd) => {
       const lampG = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb347, emissiveIntensity: 1.0, roughness: 0.5 }));
       lampG.position.set(0.6, 2.95, sd * 1.0); pavG.add(lampG);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffcf7a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
       glow.scale.set(1.6, 1.6, 1); glow.position.set(0.6, 2.95, sd * 1.0); pavG.add(glow);
     });
+
+    /* ══════ v3.14.0 — 관불단(욕불단) : 옥빛 연꽃 수반 + 금빛 아기 부처님(탄생불) + 감로수 국자 ══════ */
+    const abG = new THREE.Group(); abG.name = 'ablutionAltar'; pavG.add(abG);
+    const jadeMat = new THREE.MeshStandardMaterial({ color: 0xcfe9df, roughness: 0.40, metalness: 0.14, emissive: 0x143a33, emissiveIntensity: 0.30, side: THREE.DoubleSide });
+    const jadeDark = new THREE.MeshStandardMaterial({ color: 0x8fc6b6, roughness: 0.50, metalness: 0.12, emissive: 0x0f2a24, emissiveIntensity: 0.28 });
+    const jadePale = new THREE.MeshStandardMaterial({ color: 0xeaf7f0, roughness: 0.38, metalness: 0.10, emissive: 0x1c443c, emissiveIntensity: 0.28 });
+    // 1) 2단 옥석 좌대
+    put(abG, new THREE.CylinderGeometry(1.36, 1.50, 0.16, 32), M.stonePlain, 0, 0.16, 0);
+    put(abG, new THREE.CylinderGeometry(1.18, 1.32, 0.08, 32), jadeDark, 0, 0.28, 0);
+    // 2) 연꽃 수반 외벽 (옥빛 곡면 — 위로 벌어지는 수반)
+    const basinProf = [
+      new THREE.Vector2(0.88, 0.0), new THREE.Vector2(0.99, 0.10), new THREE.Vector2(1.08, 0.26),
+      new THREE.Vector2(1.13, 0.42), new THREE.Vector2(1.16, 0.52)
+    ];
+    const basinWall = new THREE.Mesh(new THREE.LatheGeometry(basinProf, 36), jadeMat);
+    basinWall.position.y = 0.32; basinWall.castShadow = true; basinWall.receiveShadow = true; abG.add(basinWall);
+    // 3) 수반 테두리 (옥빛 원형 림)
+    const rimT = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.085, 12, 40), jadePale);
+    rimT.rotation.x = Math.PI / 2; rimT.position.y = 0.845; rimT.castShadow = true; abG.add(rimT);
+    // 4) 수반 안쪽 · 맑은 감로수 물결 표면
+    const innerFloor = new THREE.Mesh(new THREE.CircleGeometry(1.04, 32), new THREE.MeshStandardMaterial({ color: 0x2a707c, roughness: 0.8 }));
+    innerFloor.rotation.x = -Math.PI / 2; innerFloor.position.y = 0.34; abG.add(innerFloor);
+    const amritaMat = new THREE.MeshStandardMaterial({ color: 0x86e0ee, roughness: 0.06, metalness: 0.42, transparent: true, opacity: 0.78, emissive: 0x1b6372, emissiveIntensity: 0.42, side: THREE.DoubleSide });
+    const waterP = new THREE.Mesh(new THREE.CircleGeometry(1.095, 40), amritaMat);
+    waterP.rotation.x = -Math.PI / 2; waterP.position.y = 0.72; abG.add(waterP);
+    pavRig.waterMat = amritaMat;
+    // 수면에 떠 있는 작은 연잎 세 장
+    [[0.62, 0.52, 0.20], [-0.70, 0.34, 0.15], [-0.30, -0.66, 0.17]].forEach(([lx, lz, lr], i) => {
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(lr, 14, 0.5, Math.PI * 1.72), new THREE.MeshStandardMaterial({ color: 0x5aa564, roughness: 0.7, emissive: 0x143a1c, emissiveIntensity: 0.3, side: THREE.DoubleSide }));
+      pad.rotation.x = -Math.PI / 2; pad.rotation.z = i * 1.3; pad.position.set(lx, 0.727, lz); abG.add(pad);
+    });
+    // 5) 수반 둘레 연꽃잎 장식 (2겹 — 옥빛 14장 · 연분홍 10장)
+    {
+      const p1 = [], p2 = [];
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        p1.push({ p: [Math.cos(a) * 1.03, 0.44, Math.sin(a) * 1.03], r: [Math.sin(a) * 0.72, 0, -Math.cos(a) * 0.72], s: [0.26, 0.42, 0.16], c: i % 2 ? 0xd9f0e6 : 0xeef9f3 });
+      }
+      makeInst(UNIT_CONE, new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.10, emissive: 0x1d4a40, emissiveIntensity: 0.30, side: THREE.DoubleSide }), p1, abG);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + 0.31;
+        p2.push({ p: [Math.cos(a) * 1.10, 0.62, Math.sin(a) * 1.10], r: [Math.sin(a) * 0.95, 0, -Math.cos(a) * 0.95], s: [0.20, 0.33, 0.12], c: i % 2 ? 0xffd6e2 : 0xffe9f0 });
+      }
+      makeInst(UNIT_CONE, new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: 0x5a2438, emissiveIntensity: 0.35, side: THREE.DoubleSide }), p2, abG);
+    }
+    // 6) 아기 부처님 연화좌대 (수면 위)
+    put(abG, new THREE.CylinderGeometry(0.34, 0.26, 0.10, 20), jadePale, 0, 0.77, 0);
+    {
+      const petals = [];
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        petals.push({ p: [Math.cos(a) * 0.28, 0.80, Math.sin(a) * 0.28], r: [Math.sin(a) * 0.85, 0, -Math.cos(a) * 0.85], s: [0.13, 0.24, 0.08], c: i % 2 ? 0xffd9e4 : 0xffeef3 });
+      }
+      makeInst(UNIT_CONE, new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: 0x5a2a3a, emissiveIntensity: 0.35, side: THREE.DoubleSide }), petals, abG);
+    }
+    // 7) 금빛 아기 부처님 (탄생불) — 한 손은 하늘을, 한 손은 땅을 가리키며 동쪽(정자 입구)을 바라본다
+    const BABY = new THREE.Group(); BABY.name = 'babyBuddha';
+    BABY.position.set(0, 0.82, 0); BABY.rotation.y = Math.PI / 2; BABY.scale.setScalar(0.62); abG.add(BABY);
+    const babyGold = new THREE.MeshStandardMaterial({ color: 0xffd45e, metalness: 0.80, roughness: 0.26, emissive: 0x7a4a08, emissiveIntensity: 0.45 });
+    const babyGoldL = new THREE.MeshStandardMaterial({ color: 0xffe49a, metalness: 0.72, roughness: 0.24, emissive: 0x8a5a10, emissiveIntensity: 0.50 });
+    pavRig.babyGold = babyGold;
+    const babyRobeProf = [
+      new THREE.Vector2(0.25, 0.0), new THREE.Vector2(0.255, 0.05), new THREE.Vector2(0.215, 0.18),
+      new THREE.Vector2(0.165, 0.34), new THREE.Vector2(0.13, 0.46), new THREE.Vector2(0.085, 0.52)
+    ];
+    const babyRobe = new THREE.Mesh(new THREE.LatheGeometry(babyRobeProf, 20), babyGold);
+    babyRobe.castShadow = true; BABY.add(babyRobe);
+    // 옷자락 금빛 주름 띠
+    [0.07, 0.24].forEach((ry, i) => {
+      const fold = new THREE.Mesh(new THREE.TorusGeometry(i ? 0.20 : 0.243, 0.014, 6, 22), babyGoldL);
+      fold.rotation.x = Math.PI / 2; fold.position.y = ry; BABY.add(fold);
+    });
+    const babyChest = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), babyGold);
+    babyChest.scale.set(1.0, 0.64, 0.78); babyChest.position.y = 0.51; BABY.add(babyChest);
+    const babyNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.062, 0.09, 10), babyGold);
+    babyNeck.position.y = 0.585; BABY.add(babyNeck);
+    const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), babyGold);
+    babyHead.scale.set(1.0, 1.05, 0.97); babyHead.position.y = 0.73; babyHead.castShadow = true; BABY.add(babyHead);
+    const babyTop = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), babyGoldL);
+    babyTop.position.y = 0.885; BABY.add(babyTop);
+    const babyTop2 = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), babyGoldL);
+    babyTop2.position.y = 0.945; BABY.add(babyTop2);
+    [-1, 1].forEach((sx) => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), babyGold);
+      ear.scale.set(0.36, 1.15, 0.55); ear.position.set(sx * 0.15, 0.715, 0.0); BABY.add(ear);
+      // 내려뜬 고요한 눈 (가는 선)
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshStandardMaterial({ color: 0x4a3210, roughness: 0.5 }));
+      eye.scale.set(1.0, 0.26, 0.25); eye.position.set(sx * 0.055, 0.742, 0.132); eye.rotation.z = sx * 0.22; BABY.add(eye);
+    });
+    const urna = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffe7a8, emissiveIntensity: 0.9, roughness: 0.3 }));
+    urna.position.set(0, 0.795, 0.143); BABY.add(urna);
+    // 팔 — 오른팔은 하늘을, 왼팔은 땅을 가리킨다 (탄생불의 상징 자세)
+    makeLimbs([
+      [-0.155, 0.50, 0.01, -0.25, 0.66, 0.05, 0.050],
+      [-0.25, 0.66, 0.05, -0.235, 0.86, 0.085, 0.045],
+      [0.155, 0.50, 0.01, 0.245, 0.36, 0.05, 0.050],
+      [0.245, 0.36, 0.05, 0.27, 0.19, 0.08, 0.045],
+      [-0.235, 0.94, 0.09, -0.235, 1.07, 0.09, 0.020],
+      [0.275, 0.11, 0.085, 0.275, -0.02, 0.085, 0.020]
+    ], babyGold, BABY);
+    const handUp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), babyGoldL);
+    handUp.scale.set(1.05, 1.35, 0.62); handUp.position.set(-0.235, 0.915, 0.092); BABY.add(handUp);
+    const handDn = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), babyGoldL);
+    handDn.scale.set(1.05, 1.35, 0.62); handDn.position.set(0.275, 0.145, 0.088); BABY.add(handDn);
+    // 8) 둥근 두광 (금빛 원형 광배 + 빛망울) — 머리 뒤
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.030, 10, 44), new THREE.MeshStandardMaterial({ color: 0xffdf80, metalness: 0.7, roughness: 0.25, emissive: 0xffb84a, emissiveIntensity: 0.9 }));
+    haloRing.position.set(0, 0.75, -0.20); BABY.add(haloRing);
+    const haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.014, 8, 36), new THREE.MeshStandardMaterial({ color: 0xfff0b8, metalness: 0.6, roughness: 0.3, emissive: 0xffd27a, emissiveIntensity: 0.8 }));
+    haloRing2.position.set(0, 0.75, -0.20); BABY.add(haloRing2);
+    const haloDiscMat = new THREE.MeshBasicMaterial({ color: 0xffe3a0, transparent: true, opacity: 0.20, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const haloDisc = new THREE.Mesh(new THREE.CircleGeometry(0.405, 40), haloDiscMat);
+    haloDisc.position.set(0, 0.75, -0.205); BABY.add(haloDisc);
+    const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffd98a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    haloGlow.position.set(0, 0.75, -0.21); haloGlow.scale.set(2.0, 2.0, 1); BABY.add(haloGlow);
+    pavRig.babyG = BABY; pavRig.haloGlow = haloGlow; pavRig.haloDisc = haloDisc; pavRig.haloDiscMat = haloDiscMat; pavRig.haloRing = haloRing;
+    // 9) 아기 부처님 앞 은은한 금빛 조명 (관불의식 동안 밝아진다)
+    const babyLight = new THREE.PointLight(0xffe2a6, 0, 7.5, 1.8);
+    babyLight.position.set(0.45, 1.62, 0); abG.add(babyLight); pavRig.babyLight = babyLight;
+
+    // 10) 감로수 국자 (나무 손잡이 · 금빛 국자 통) — 수반 동쪽 테두리에 걸어 둔다
+    const makeLadleMesh = (scale = 1) => {
+      const g = new THREE.Group(); g.name = 'amritaLadle';
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0x9a6a3c, roughness: 0.55, metalness: 0.08, emissive: 0x2a1a08, emissiveIntensity: 0.3 });
+      const goldL = new THREE.MeshStandardMaterial({ color: 0xffd76a, metalness: 0.85, roughness: 0.24, emissive: 0x6a4208, emissiveIntensity: 0.5, side: THREE.DoubleSide });
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.030, 0.46, 10), handleMat);
+      handle.rotation.x = Math.PI / 2; handle.position.z = -0.14; handle.castShadow = true; g.add(handle);
+      [0.07, -0.33].forEach((hz) => {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.011, 6, 12), goldL);
+        band.position.z = hz; g.add(band);
+      });
+      const cupEnd = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), goldL); cupEnd.scale.set(1, 1, 0.7); cupEnd.position.z = -0.375; g.add(cupEnd);
+      const cup = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), goldL);
+      cup.position.set(0, 0.05, 0.20); cup.castShadow = true; g.add(cup);
+      const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.012, 6, 20), goldL);
+      cupRim.rotation.x = Math.PI / 2; cupRim.position.set(0, 0.05, 0.20); g.add(cupRim);
+      // 국자 안쪽 맑은 감로수
+      const cupWater = new THREE.Mesh(new THREE.CircleGeometry(0.102, 16), new THREE.MeshStandardMaterial({ color: 0xa8ecf6, transparent: true, opacity: 0.85, roughness: 0.1, emissive: 0x2b7f90, emissiveIntensity: 0.5, side: THREE.DoubleSide }));
+      cupWater.rotation.x = -Math.PI / 2; cupWater.position.set(0, 0.035, 0.20); g.add(cupWater);
+      g.scale.setScalar(scale);
+      return g;
+    };
+    const rimWrap = new THREE.Group(); rimWrap.name = 'rimLadle';
+    rimWrap.position.set(1.0, 0.90, -0.30); rimWrap.rotation.y = -Math.PI / 2;   // 국자 통은 수반 안쪽(−x) · 손잡이는 테두리 밖(+x)으로
+    const rimLadle = makeLadleMesh(1.0); rimLadle.rotation.x = -0.20; rimWrap.add(rimLadle);
+    pavG.add(rimWrap); pavRig.rimLadle = rimWrap;
+
+    /* ── v3.14.0 정자 연등 — 처마 네 모서리 · 네 면 가운데 · 네 기둥에 오색·금빛·연분홍 전통 연등 12기 ── */
+    const PAV_L_DEFS = {
+      gold:  { body: 0xffb233, emissive: 0xf3940c, glow: 0xffd780, tassel: 0xc9861a },
+      pink:  { body: 0xff8fb4, emissive: 0xf2558e, glow: 0xffa8c8, tassel: 0xc9436f },
+      white: { body: 0xffe6ee, emissive: 0xffc0d8, glow: 0xffe2ee, tassel: 0xd0658f },
+      blue:  { body: 0x6aa4f0, emissive: 0x3f7ee0, glow: 0x9cc8ff, tassel: 0x3a67b0 },
+      red:   { body: 0xff6a5e, emissive: 0xe03a2c, glow: 0xff9a86, tassel: 0xb02a1e },
+      jade:  { body: 0x7fe0b2, emissive: 0x2fa86a, glow: 0xa8f2cc, tassel: 0x2a7a52 },
+      orange:{ body: 0xffa64d, emissive: 0xe07010, glow: 0xffc27a, tassel: 0xb86a1a }
+    };
+    const makePavLantern = (key, scale = 1) => {
+      const D = PAV_L_DEFS[key] || PAV_L_DEFS.gold;
+      const g = new THREE.Group(); g.name = 'pavLantern';
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.30, 4), M.woodDark);
+      cord.position.y = -0.15; g.add(cord);
+      const prof = [
+        new THREE.Vector2(0.02, 0.19), new THREE.Vector2(0.105, 0.17), new THREE.Vector2(0.16, 0.095),
+        new THREE.Vector2(0.175, 0.0), new THREE.Vector2(0.155, -0.095), new THREE.Vector2(0.095, -0.17), new THREE.Vector2(0.02, -0.19)
+      ];
+      const bodyMat = new THREE.MeshStandardMaterial({ color: D.body, emissive: D.emissive, emissiveIntensity: 0.62, roughness: 0.5, transparent: true, opacity: 0.96, side: THREE.DoubleSide });
+      const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 18), bodyMat);
+      body.position.y = -0.49; g.add(body);
+      const capT = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.088, 0.045, 12), M.gold); capT.position.y = -0.29; g.add(capT);
+      const capB = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.055, 0.045, 12), M.gold); capB.position.y = -0.69; g.add(capB);
+      const petalMat = new THREE.MeshStandardMaterial({ color: 0xffe9c8, emissive: D.glow, emissiveIntensity: 0.55, roughness: 0.55 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const pt = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), petalMat);
+        pt.position.set(Math.cos(a) * 0.168, -0.49, Math.sin(a) * 0.168);
+        pt.scale.set(0.85, 0.52, 0.3); pt.rotation.y = -a + Math.PI / 2; g.add(pt);
+      }
+      const tasselMat = new THREE.MeshStandardMaterial({ color: D.tassel, emissive: D.tassel, emissiveIntensity: 0.3, roughness: 0.7 });
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), M.gold); knot.position.y = -0.72; g.add(knot);
+      const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.17, 8), tasselMat); tassel.position.y = -0.83; g.add(tassel);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: D.glow, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+      glow.position.y = -0.49; glow.scale.set(1.15, 1.15, 1); g.add(glow);
+      g.scale.setScalar(scale);
+      return { group: g, bodyMat, glowMat: glow.material, glow, baseEm: 0.62, glowScale: 1.15, phase: Math.random() * Math.PI * 2 };
+    };
+    const PAV_LANTERNS = [
+      // 처마 네 모서리 (조금 크게)
+      { p: [ 2.62, 3.50,  2.62], k: 'pink',   s: 1.16 },
+      { p: [-2.62, 3.50,  2.62], k: 'gold',   s: 1.16 },
+      { p: [-2.62, 3.50, -2.62], k: 'red',    s: 1.16 },
+      { p: [ 2.62, 3.50, -2.62], k: 'jade',   s: 1.16 },
+      // 처마 앞면 — 현판 「치유의 정자」를 가리지 않게 좌우 두 기, 뒤·남·북면 가운데 한 기씩
+      { p: [ 2.68, 3.50,  1.42], k: 'gold',   s: 0.96 },
+      { p: [ 2.68, 3.50, -1.42], k: 'blue',   s: 0.96 },
+      { p: [-2.70, 3.50,  0.0 ], k: 'orange', s: 1.00 },
+      { p: [ 0.0 , 3.50,  2.70], k: 'red',    s: 1.00 },
+      { p: [ 0.0 , 3.50, -2.70], k: 'white',  s: 1.00 },
+      // 네 기둥 안쪽 (작은 나무 괄호에 매단 연등)
+      { p: [ 1.76, 3.04,  1.76], k: 'orange', s: 0.86, pillar: [ 1,  1] },
+      { p: [-1.76, 3.04,  1.76], k: 'white',  s: 0.86, pillar: [-1,  1] },
+      { p: [-1.76, 3.04, -1.76], k: 'pink',   s: 0.86, pillar: [-1, -1] },
+      { p: [ 1.76, 3.04, -1.76], k: 'gold',   s: 0.86, pillar: [ 1, -1] }
+    ];
+    PAV_LANTERNS.forEach((L) => {
+      const rec = makePavLantern(L.k, L.s);
+      rec.group.position.set(L.p[0], L.p[1], L.p[2]);
+      pavG.add(rec.group);
+      pavRig.lanterns.push(rec);
+      if (L.pillar) {
+        const [sx, sz] = L.pillar;
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.60), M.woodDark);
+        br.position.set(sx * 1.955, 3.09, sz * 1.955);
+        br.rotation.y = Math.atan2(-sx, -sz);
+        pavG.add(br);
+      }
+    });
+    // 관불의식 안내판 (정자 동쪽 계단 옆 북쪽 — 다가오는 길에서 잘 보이고 관불의식 연출 시야를 가리지 않는다)
+    {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.95, 0.10), M.woodDark);
+      post.position.set(3.30, 0.475, -1.35); post.castShadow = true; pavG.add(post);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.34), M.stoneDark);
+      foot.position.set(3.30, 0.06, -1.35); pavG.add(foot);
+      const signTex = texPlaque('관불의식');
+      const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.5, metalness: 0.25, emissive: 0xffe2a8, emissiveMap: signTex, emissiveIntensity: 0.08 });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.52, 0.08), signMat);
+      sign.position.set(3.30, 1.12, -1.35); sign.rotation.y = Math.PI / 2; sign.castShadow = true; pavG.add(sign);
+      pavRig.signMat = signMat;
+    }
 
     // ── 인연의 쉼터 (북쪽) — 큰 인연의 나무 + 둥근 돌벤치 + 작은 돌벤치 4기 ──
     const SH = HEAL_SHELTER;
@@ -5638,11 +5874,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.13.0'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.0'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.13.0'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.0'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -5705,7 +5941,7 @@ export function createWorld(THREE, renderer) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.13.0');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.0');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -7014,7 +7250,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.13.0'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7052,11 +7288,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.13.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.13.0'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.0'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7179,7 +7415,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.13.0');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.0');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -7696,7 +7932,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.13.0'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         hall3TaenghwaInfo.tex = tex;
@@ -7782,11 +8018,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.13.0'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         medPhotoMat.map = tex; medPhotoMat.emissiveMap = tex; medPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.13.0'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.0'), (tex) => {
         tex.anisotropy = maxAniso;
         medPhotoMat.normalMap = tex; medPhotoMat.normalScale.set(1.0, 1.0); medPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7899,7 +8135,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.13.0');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.0');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9762,6 +9998,112 @@ export function createWorld(THREE, renderer) {
       healFx.glow.material.opacity = win * 0.34;
       if (healFx.t >= healFx.dur) { healFx.t = 99; healFx.ring.visible = false; healFx.ring.material.opacity = 0; healFx.light.intensity = 0; healFx.glow.visible = false; healFx.glow.material.opacity = 0; }
     }
+    // v3.14.0 — 치유의 정자: 연등 흔들림 · 밤 발광 + 아기 부처님 두광 · 감로수 반짝임
+    {
+      const nightAmt = nightK;
+      const ablPulse = ablFx.t < ablFx.dur ? Math.sin(Math.min(1, ablFx.t / ablFx.dur) * Math.PI) : 0;
+      for (const L of pavRig.lanterns) {
+        L.group.rotation.z = Math.sin(time * 1.22 + L.phase) * 0.06;
+        L.group.rotation.x = Math.cos(time * 0.92 + L.phase * 1.3) * 0.035;
+        L.bodyMat.emissiveIntensity = L.baseEm * (0.86 + 0.60 * nightAmt + 0.07 * Math.sin(time * 2.2 + L.phase));
+        L.glowMat.opacity = Math.min(1, 0.42 + 0.44 * nightAmt + 0.07 * Math.sin(time * 1.9 + L.phase));
+        L.glow.scale.setScalar(L.glowScale * (0.95 + 0.08 * Math.sin(time * 1.6 + L.phase) + 0.42 * nightAmt));
+      }
+      if (pavRig.haloGlow) {
+        pavRig.haloGlow.material.opacity = 0.48 + 0.10 * Math.sin(time * 2.2) + 0.26 * ablPulse;
+        pavRig.haloGlow.scale.set(2.0 + 0.16 * Math.sin(time * 1.8) + 0.42 * ablPulse, 2.0 + 0.16 * Math.sin(time * 1.8) + 0.42 * ablPulse, 1);
+        pavRig.haloDiscMat.opacity = 0.20 + 0.05 * Math.sin(time * 1.7) + 0.16 * ablPulse;
+        pavRig.haloRing.material.emissiveIntensity = 0.85 + 0.22 * Math.sin(time * 2.0) + 0.60 * ablPulse;
+        pavRig.babyGold.emissiveIntensity = 0.45 + 0.16 * nightAmt + 0.35 * ablPulse;
+        if (pavRig.babyLight) pavRig.babyLight.intensity = 2.2 + 3.0 * nightAmt + 11 * ablPulse;
+      }
+      if (pavRig.waterMat) {
+        pavRig.waterMat.opacity = 0.76 + 0.04 * Math.sin(time * 1.5) + 0.05 * ablPulse;
+        pavRig.waterMat.emissiveIntensity = 0.42 + 0.08 * Math.sin(time * 1.2 + 0.7) + 0.34 * ablPulse;
+      }
+      // 밤에도 현판·안내판 글씨가 은은히 보이게 (v3.14.0)
+      if (pavRig.plaqueMat) pavRig.plaqueMat.emissiveIntensity = 0.08 + 0.46 * nightAmt;
+      if (pavRig.signMat) pavRig.signMat.emissiveIntensity = 0.08 + 0.46 * nightAmt;
+    }
+    // v3.14.0 — 관불의식: 감로수 물줄기 · 반짝이는 물방울 · 연꽃 빛 파티클 · 수반 물결 링
+    if (ablFx.t < ablFx.dur) {
+      ablFx.t += dt;
+      const tt = ablFx.t, adur = ablFx.dur;
+      const env = Math.min(1, tt / 0.20) * Math.max(0, Math.min(1, (adur - tt) / 0.45));
+      ablFx.streamMat.opacity = 0.86 * env * (0.82 + 0.18 * Math.sin(time * 26));
+      ablFx.stream.visible = env > 0.01;
+      // 물방울 — ① 물줄기를 타고 흐르는 방울 ② 머리·어깨에서 수반으로 쏟아지는 방울 ③ 수면에 튀는 방울
+      for (let i = 0; i < ablFx.drops.length; i++) {
+        const d = ablFx.drops[i];
+        const lt = tt - d.delay;
+        if (lt < 0 || lt > d.life || !ablFx.curve) {
+          dummy.scale.set(0, 0, 0); dummy.position.set(0, -50, 0); dummy.updateMatrix(); ablFx.dropInst.setMatrixAt(i, dummy.matrix); continue;
+        }
+        const k = lt / d.life;
+        let px, py, pz, sc;
+        if (d.kind === 0) {
+          const u = Math.min(1, k * 1.05);
+          ablFx.curve.getPoint(u, dummy.position);
+          px = dummy.position.x + Math.sin(lt * 9 + d.ph) * 0.03;
+          py = dummy.position.y + Math.cos(lt * 7 + d.ph) * 0.025;
+          pz = dummy.position.z + Math.cos(lt * 8 + d.ph) * 0.03;
+          sc = d.sz * (0.55 + 0.55 * Math.sin(Math.min(1, k * 1.04) * Math.PI));
+        } else if (d.kind === 1) {
+          px = ABL.x + d.ox + d.vx * lt;
+          pz = ABL.z + d.oz + d.vz * lt;
+          py = ABL.cascadeY + d.oy - 0.5 * 4.6 * lt * lt;
+          if (py < ABL.waterY) py = ABL.waterY;
+          sc = d.sz * (0.55 + 0.45 * Math.min(1, k * 4)) * (1 - 0.5 * Math.max(0, (k - 0.85) / 0.15));
+        } else {
+          px = ABL.x + Math.cos(d.a) * (d.r + lt * d.vr);
+          pz = ABL.z + Math.sin(d.a) * (d.r + lt * d.vr);
+          py = ABL.waterY + d.vy * lt - 0.5 * 3.8 * lt * lt;
+          sc = d.sz * Math.sin(Math.min(1, k * 1.06) * Math.PI);
+        }
+        dummy.position.set(px, py, pz);
+        dummy.scale.setScalar(sc);
+        dummy.updateMatrix(); ablFx.dropInst.setMatrixAt(i, dummy.matrix);
+      }
+      ablFx.dropInst.instanceMatrix.needsUpdate = true;
+      // 연꽃 빛 파티클 (금빛 · 연분홍) — 수반 둘레를 돌며 피어오른다
+      for (const inst of [ablFx.petGold, ablFx.petPink]) {
+        const list = inst.userData.list;
+        for (let i = 0; i < list.length; i++) {
+          const s = list[i];
+          const lt = tt - s.delay;
+          const k = Math.min(1, lt / s.life);
+          if (lt <= 0 || k >= 1) {
+            dummy.scale.set(0, 0, 0); dummy.position.set(0, -50, 0); dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix); continue;
+          }
+          const ang = s.a + lt * s.spin;
+          const rad = s.r + Math.sin(k * Math.PI) * 0.35;
+          dummy.position.set(ABL.x + Math.cos(ang) * rad, ABL.petY0 + s.y0 + k * s.rise, ABL.z + Math.sin(ang) * rad);
+          dummy.rotation.set(lt * 1.6 + s.ph, ang, lt * 1.1);
+          dummy.scale.set(s.sz * 1.35 * Math.sin(k * Math.PI), s.sz * 0.55 * Math.sin(k * Math.PI), s.sz * 0.8 * Math.sin(k * Math.PI));
+          dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+      }
+      // 수반 수면 물결 링 (겹치지 않게 0.95초 주기로 잔물결)
+      ablFx.rings.forEach((r, i) => {
+        const lt = (tt + (0.95 - i * 0.32)) % 0.95;
+        const kk = lt / 0.95;
+        const sc = 0.32 + kk * 0.72;
+        r.scale.set(sc, sc, 1);
+        r.material.opacity = Math.max(0, 1 - kk) * 0.8 * env;
+        r.visible = env > 0.02;
+      });
+      ablFx.glowGold.material.opacity = env * (0.24 + 0.06 * Math.sin(time * 5));
+      ablFx.glowAqua.material.opacity = env * (0.20 + 0.05 * Math.sin(time * 4.2 + 1));
+      ablFx.light.intensity = env * (8 + 2 * Math.sin(time * 7));
+      if (ablFx.t >= adur) {
+        ablFx.t = 99;
+        ablFx.stream.visible = false; ablFx.streamMat.opacity = 0;
+        ablFx.glowGold.visible = false; ablFx.glowAqua.visible = false; ablFx.light.intensity = 0;
+        ablFx.dropInst.visible = false; ablFx.petGold.visible = false; ablFx.petPink.visible = false;
+        ablFx.rings.forEach((r) => { r.visible = false; r.material.opacity = 0; });
+      }
+    }
     if (motes) {
       motes.rotation.y = time * 0.018;
       motes.position.y = Math.sin(time * 0.45) * 0.28;
@@ -9843,6 +10185,76 @@ export function createWorld(THREE, renderer) {
     return true;
   }
 
+  /* v3.14.0 — 치유의 정자 관불의식(욕불) 이펙트: 감로수 물줄기 · 반짝이는 물방울 · 연꽃 빛 파티클 · 수반 물결 링 */
+  const ABL = {
+    x: HEAL_PAVILION.x, z: HEAL_PAVILION.z, waterY: 0.728, rimY: 0.845,
+    babyHeadY: 1.37, babyShoulderY: 1.16, cascadeY: 1.24, petY0: 0.80
+  };
+  const ablFx = { t: 99, dur: 2.35, curve: null, stream: null, streamMat: null, drops: [], dropInst: null, petGold: null, petPink: null, rings: [], glowGold: null, glowAqua: null, light: null, start: null, end: null };
+  {
+    // 물줄기 — 발동 때 국자 끝 → 아기 부처님 머리로 곡선을 만들어 붓는다
+    ablFx.streamMat = new THREE.MeshBasicMaterial({ color: 0xd4f4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    ablFx.stream = new THREE.Mesh(new THREE.BufferGeometry(), ablFx.streamMat);
+    ablFx.stream.visible = false; ablFx.stream.frustumCulled = false; root.add(ablFx.stream);
+    // 물방울 — 작은 구슬 72개 (① 물줄기 ② 머리·어깨에서 쏟아짐 ③ 수면 튀김)
+    const N = 72;
+    for (let i = 0; i < N; i++) {
+      if (i < 16) {
+        ablFx.drops.push({ kind: 0, delay: (i / 16) * 1.1 + Math.random() * 0.25, life: 0.55 + Math.random() * 0.15, ph: Math.random() * 6.28, sz: 0.55 + Math.random() * 0.5 });
+      } else if (i < 46) {
+        const a = Math.random() * Math.PI * 2, rr = 0.04 + Math.random() * 0.16;
+        ablFx.drops.push({ kind: 1, delay: 0.15 + Math.random() * 1.35, life: 0.42 + Math.random() * 0.24, ox: Math.cos(a) * rr, oz: Math.sin(a) * rr, oy: -0.08 + Math.random() * 0.22, vx: Math.cos(a) * (0.10 + Math.random() * 0.22), vz: Math.sin(a) * (0.10 + Math.random() * 0.22), sz: 0.5 + Math.random() * 0.45 });
+      } else {
+        ablFx.drops.push({ kind: 2, delay: Math.random() * 1.7, life: 0.5 + Math.random() * 0.25, a: Math.random() * Math.PI * 2, r: 0.18 + Math.random() * 0.62, vr: 0.05 + Math.random() * 0.2, vy: 1.4 + Math.random() * 1.2, sz: 0.42 + Math.random() * 0.4 });
+      }
+    }
+    ablFx.dropInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.038, 8, 6), new THREE.MeshBasicMaterial({ color: 0xdcf7ff, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }), N);
+    ablFx.dropInst.frustumCulled = false; ablFx.dropInst.visible = false; root.add(ablFx.dropInst);
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < N; i++) ablFx.dropInst.setMatrixAt(i, zero);
+    // 연꽃 빛 파티클 (금빛 18 · 연분홍 16) — 수반 둘레를 돌며 피어오른다
+    const mkPet = (n, color, colorDim) => {
+      const list = [];
+      for (let i = 0; i < n; i++) list.push({ a: (i / n) * Math.PI * 2 + Math.random() * 0.5, r: 0.45 + Math.random() * 0.85, spin: (Math.random() > 0.5 ? 1 : -1) * (0.7 + Math.random() * 0.8), delay: Math.random() * 0.7, life: 1.2 + Math.random() * 0.7, y0: 0.0 + Math.random() * 0.4, rise: 0.55 + Math.random() * 0.7, sz: 0.6 + Math.random() * 0.7, ph: Math.random() * 6.28 });
+      const inst = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), n);
+      inst.frustumCulled = false; inst.visible = false; inst.userData.list = list; root.add(inst);
+      for (let i = 0; i < n; i++) inst.setMatrixAt(i, zero);
+      return inst;
+    };
+    ablFx.petGold = mkPet(18, 0xffc24a); ablFx.petPink = mkPet(16, 0xff9ecb);
+    // 수반 수면 물결 링 3겹
+    const rgeo = new THREE.RingGeometry(0.86, 1.0, 44);
+    for (let i = 0; i < 3; i++) {
+      const r = new THREE.Mesh(rgeo, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xbfeeff : 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      r.rotation.x = -Math.PI / 2; r.position.set(ABL.x, ABL.waterY + 0.012, ABL.z); r.visible = false; root.add(r); ablFx.rings.push(r);
+    }
+    // 빛망울 · 조명
+    ablFx.glowGold = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffe2a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ablFx.glowGold.position.set(ABL.x, 1.28, ABL.z); ablFx.glowGold.scale.set(3.0, 3.0, 1); ablFx.glowGold.visible = false; root.add(ablFx.glowGold);
+    ablFx.glowAqua = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x9fe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ablFx.glowAqua.position.set(ABL.x + 0.2, 1.0, ABL.z - 0.1); ablFx.glowAqua.scale.set(3.0, 2.4, 1); ablFx.glowAqua.visible = false; root.add(ablFx.glowAqua);
+    ablFx.light = new THREE.PointLight(0xffe6b8, 0, 8.0, 1.8); ablFx.light.position.set(ABL.x + 0.35, 1.5, ABL.z); root.add(ablFx.light);
+  }
+  function ablutionRitual(start) {
+    const F = ablFx;
+    const S = start && start.x != null ? new THREE.Vector3(start.x, start.y, start.z) : new THREE.Vector3(ABL.x + 1.24, 1.24, ABL.z - 0.12);
+    const E = new THREE.Vector3(ABL.x, ABL.babyHeadY - 0.02, ABL.z - 0.04);
+    const M1 = S.clone().lerp(E, 0.5); M1.y = Math.max(S.y, E.y) + 0.24;
+    const curve = new THREE.QuadraticBezierCurve3(S, M1, E);
+    if (F.stream.geometry) F.stream.geometry.dispose();
+    F.stream.geometry = new THREE.TubeGeometry(curve, 24, 0.034, 8, false);
+    F.curve = curve;
+    F.start = { x: +S.x.toFixed(3), y: +S.y.toFixed(3), z: +S.z.toFixed(3) };
+    F.end = { x: +E.x.toFixed(3), y: +E.y.toFixed(3), z: +E.z.toFixed(3) };
+    F.t = 0;
+    F.stream.visible = true; F.streamMat.opacity = 0.86;
+    F.dropInst.visible = true; F.petGold.visible = true; F.petPink.visible = true;
+    F.glowGold.visible = true; F.glowAqua.visible = true;
+    for (const r of F.rings) { r.visible = true; r.material.opacity = 0; }
+    return { start: F.start, end: F.end };
+  }
+  function setRimLadle(v) { if (pavRig.rimLadle) pavRig.rimLadle.visible = !!v; return !!v; }
+
   function counts() {
     return {
       lanterns: lanternList.filter((r) => !r.isDefault).length,
@@ -9882,7 +10294,8 @@ export function createWorld(THREE, renderer) {
       bellWaves: bellWaves.filter((r) => r.visible && r.userData.t < r.userData.dur).length,
       restPointLight: restGroup.children.some((ch) => ch.isPointLight),
       timeKey: timeMood.key, timeT: Number(timeMood.cur.toFixed(3)),
-      lotusRipple: lotusRingFx.t < lotusRingFx.dur, shelterPetals: shelterFx.t < shelterFx.dur, healPulse: healFx.t < healFx.dur
+      lotusRipple: lotusRingFx.t < lotusRingFx.dur, shelterPetals: shelterFx.t < shelterFx.dur, healPulse: healFx.t < healFx.dur,
+      ablutionFx: ablFx.t < ablFx.dur, pavLanterns: pavRig.lanterns.length, pavLadle: !!(pavRig.rimLadle && pavRig.rimLadle.visible), pavBaby: !!pavRig.babyG
     };
   }
 
@@ -9923,11 +10336,15 @@ export function createWorld(THREE, renderer) {
       CHEONWANG, CHEONWANG_GUARDIANS, PARK_OBSTACLES, group: healPark, bridge4, gate: cheonwangmun,
       buddha: healBuddha, water: parkWater, light: parkLight, releaseLotus: releaseWishLotus, parkR,
       lotusRipple, shelterPetals, healPulse,
+      ablution: ablutionRitual, setRimLadle, ABL,
       get lotusCount() { return wishLotusState.items.filter(Boolean).length; },
       get lotusNext() { return wishLotusState.next + 1; },
       get lotusRippleOn() { return lotusRingFx.t < lotusRingFx.dur; },
       get shelterPetalsOn() { return shelterFx.t < shelterFx.dur; },
-      get healPulseOn() { return healFx.t < healFx.dur; }
+      get healPulseOn() { return healFx.t < healFx.dur; },
+      get ablutionFxOn() { return ablFx.t < ablFx.dur; },
+      get ablutionFx() { return { on: ablFx.t < ablFx.dur, t: Number(Math.min(ablFx.t, 99).toFixed(2)), dur: ablFx.dur, start: ablFx.start, end: ablFx.end, stream: !!(ablFx.stream && ablFx.stream.visible), drops: !!(ablFx.dropInst && ablFx.dropInst.visible), petals: !!(ablFx.petGold && ablFx.petGold.visible), rings: ablFx.rings.filter((r) => r.visible).length, ladleRim: !!(pavRig.rimLadle && pavRig.rimLadle.visible) }; },
+      get pavilion() { return { lanterns: pavRig.lanterns.length, baby: !!pavRig.babyG, ladleRim: !!(pavRig.rimLadle && pavRig.rimLadle.visible), halo: !!(pavRig.haloGlow && pavRig.haloGlow.material.opacity > 0.2), babyLight: pavRig.babyLight ? Number(pavRig.babyLight.intensity.toFixed(2)) : 0 }; }
     },
     zodiac: { ZODIAC, statues: ZODIAC_STATUES, group: zodiacPlaza, altar: { x: ZODIAC.cx, z: ZODIAC.cz } },
     shop: { ...SHOP, group: shopGroup, obstacles: SHOP_OBSTACLES },
@@ -9959,7 +10376,7 @@ export function createWorld(THREE, renderer) {
       }
     },
     fx: {
-      bellWave, wishLantern, vowBurst, setAltarOffering, lotusRipple, shelterPetals, healPulse,
+      bellWave, wishLantern, vowBurst, setAltarOffering, lotusRipple, shelterPetals, healPulse, ablution: ablutionRitual,
       get skyLanterns() { return skyLanterns.filter((g) => g.userData.active).length; }
     },
     taenghwa: { mesh: taenghwaMesh, get texture() { return taenghwaTex; } },

@@ -4,7 +4,7 @@
    v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
 
-import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.13.0';
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.14.0';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -34,7 +34,7 @@ export const DONATE_ACTION_DUR = 3.85;
 /* v3.12.0 — 전수 3D 모션: 소원 연꽃 띄우기 · 인연의 쉼터 · 수능 촛불 · 소원 연등 · 범종(산언덕·마당) · 동전 던지기 · 소원 돌탑 · 12지신 참배 · 대불 참배 · 소원등 띄우기 */
 export const SEEK_ACTION_DUR = {
   lotus: 3.30, shelter: 4.40, candle: 3.30, lantern: 3.30, bell3: 2.90, bell1: 2.50,
-  coin: 2.60, tower: 3.05, zodiac: 2.90, healworship: 3.45, wish: 3.20
+  coin: 2.60, tower: 3.05, zodiac: 2.90, healworship: 3.45, wish: 3.20, ablution: 4.35
 };
 
 /**
@@ -891,12 +891,27 @@ export function createMonk(THREE, opts = {}) {
     gl.scale.set(0.95, 0.95, 1); gl.position.y = 0.0; carrySkyLanternW.add(gl);
   }
   carrySkyLanternW.visible = false;
+  // ⑦ 감로수 국자 (나무 손잡이 · 금빛 국자 통 · 맑은 감로수) — v3.14.0 관불의식(욕불)
+  const carryLadle = new THREE.Group(); carryLadle.name = 'seek-ladle'; carryBox.add(carryLadle);
+  {
+    const woodL = new THREE.MeshStandardMaterial({ color: 0x9a6a3c, roughness: 0.55, metalness: 0.08, emissive: 0x2a1a08, emissiveIntensity: 0.3 });
+    const goldL = new THREE.MeshStandardMaterial({ color: 0xffd76a, metalness: 0.85, roughness: 0.24, emissive: 0x6a4208, emissiveIntensity: 0.55, side: THREE.DoubleSide });
+    const handle = addP(carryLadle, new THREE.CylinderGeometry(0.022, 0.030, 0.46, 10), woodL, 0, 0, -0.14);
+    handle.rotation.x = Math.PI / 2;
+    [0.07, -0.33].forEach((hz) => { addP(carryLadle, new THREE.TorusGeometry(0.028, 0.011, 6, 12), goldL, 0, 0, hz); });
+    addP(carryLadle, new THREE.SphereGeometry(0.03, 8, 6), goldL, 0, 0, -0.375).scale.set(1, 1, 0.7);
+    addP(carryLadle, new THREE.SphereGeometry(0.115, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), goldL, 0, 0.05, 0.20);
+    const cr = addP(carryLadle, new THREE.TorusGeometry(0.115, 0.012, 6, 20), goldL, 0, 0.05, 0.20); cr.rotation.x = Math.PI / 2;
+    const cw = addP(carryLadle, new THREE.CircleGeometry(0.102, 16), new THREE.MeshStandardMaterial({ color: 0xa8ecf6, transparent: true, opacity: 0.88, roughness: 0.1, emissive: 0x2b7f90, emissiveIntensity: 0.55, side: THREE.DoubleSide }), 0, 0.036, 0.20);
+    cw.rotation.x = -Math.PI / 2;
+  }
+  carryLadle.visible = false;
   function resetProps() {
     handCup.visible = false; handSpoon.visible = false;
     carryIncense.visible = false; carryFlower.visible = false; carryTea.visible = false;
     carryDonate.visible = false;
     carryLotus.visible = false; carryCandleW.visible = false; carryLanternW.visible = false;
-    carryCoinW.visible = false; carryStoneW.visible = false; carrySkyLanternW.visible = false;
+    carryCoinW.visible = false; carryStoneW.visible = false; carrySkyLanternW.visible = false; carryLadle.visible = false;
   }
 
   const REST_STAGES = {
@@ -919,7 +934,8 @@ export function createMonk(THREE, opts = {}) {
     tower: [[0.32, 'pickup'], [1.40, 'place'], [2.12, 'hapjang']],
     zodiac: [[0.34, 'hapjang'], [1.42, 'bow'], [2.30, 'rise']],
     healworship: [[0.34, 'hapjang'], [1.62, 'bow'], [2.72, 'rise']],
-    wish: [[0.32, 'item'], [1.24, 'release'], [2.02, 'watch']]
+    wish: [[0.32, 'item'], [1.24, 'release'], [2.02, 'watch']],
+    ablution: [[0.34, 'grab'], [1.35, 'pour'], [3.20, 'endpour'], [3.48, 'hapjang']]
   };
 
   function canAct() { return !act.type; }
@@ -997,7 +1013,7 @@ export function createMonk(THREE, opts = {}) {
     act.stageI = 0; act.stages = SEEK_STAGES[kind] || [];
     act.cb = opts.onStage || null; act.done = opts.onDone || null;
     ringT = 0; ringKind = kind === 'shelter' ? 'peace' : 'soft';
-    ringMat.color.setHex(kind === 'shelter' ? 0xffd6e6 : (kind === 'lotus' ? 0xffc4dc : 0xffe08a));
+    ringMat.color.setHex(kind === 'shelter' ? 0xffd6e6 : (kind === 'lotus' ? 0xffc4dc : (kind === 'ablution' ? 0xb9f0ff : 0xffe08a)));
     return true;
   }
 
@@ -1304,6 +1320,16 @@ export function createMonk(THREE, opts = {}) {
       az = K(t, [[0, 0.13], [0.34, 0.50], [0.96, 0.48], [1.24, 0.40], [1.55, 0.34], [1.86, 0.36], [2.16, 0.49], [2.86, 0.49], tail]);
       lean = K(t, [[0, 0], [0.34, 0.10], [0.96, 0.14], [1.24, 0.02], [1.55, -0.10], [1.86, -0.08], [2.16, 0.10], [2.86, 0.10], tail]);
       headX = K(t, [[0, 0], [0.34, 0.22], [0.96, 0.24], [1.24, 0.0], [1.55, -0.38], [1.86, -0.36], [2.16, 0.32], [2.86, 0.30], tail]);
+    } else if (kind === 'ablution') {
+      // v3.14.0 관불의식 — 수반 테두리의 국자를 들어 아기 부처님께 감로수를 붓고 합장·목례
+      ax = K(t, [[0, 0.13], [0.34, -1.16], [0.86, -1.58], [1.35, -2.32], [3.20, -2.32], [3.46, -1.29], [4.02, -1.29], tail]);
+      az = K(t, [[0, 0.13], [0.34, 0.30], [0.86, 0.34], [1.35, 0.30], [3.20, 0.30], [3.46, 0.49], [4.02, 0.49], tail]);
+      lean = K(t, [[0, 0], [0.34, 0.15], [0.86, 0.10], [1.35, 0.13], [2.10, 0.17], [3.20, 0.13], [3.48, 0.10], [3.74, 0.32], [4.02, 0.12], tail]);
+      headX = K(t, [[0, 0], [0.34, 0.16], [0.86, 0.30], [1.35, 0.37], [2.10, 0.34], [3.20, 0.35], [3.48, 0.34], [3.74, 0.46], [4.02, 0.30], tail]);
+      if (t > 1.45 && t < 3.16) {
+        headX += 0.04 * Math.sin((t - 1.45) * 3.1);
+        ax += 0.025 * Math.sin((t - 1.45) * 2.4);
+      }
     }
     armL.rotation.x = ax; armR.rotation.x = ax;
     armL.rotation.z = -az; armR.rotation.z = az;
@@ -1314,11 +1340,18 @@ export function createMonk(THREE, opts = {}) {
     legL.rotation.set(legX, 0, legZ); legR.rotation.set(legX, 0, -legZ);
     // 소품이 두 손에 쥐어지는 위치 + 표시 구간
     placeSeekCarry(-0.02, 0.04);
+    if (kind === 'ablution') placeSeekCarry(-0.02, 0.05, -0.10);
     if (kind === 'lotus') { carryLotus.visible = t >= 0.30 && t < 1.40; carryLotus.rotation.set(-0.22, 0.4 * Math.sin(t * 1.1), 0); }
     else if (kind === 'candle') { carryCandleW.visible = t >= 0.32 && t < 1.55; carryCandleW.rotation.set(-lean * 0.8, 0, 0); }
     else if (kind === 'lantern') { carryLanternW.visible = t >= 0.34 && t < 1.50; carryLanternW.rotation.set(0, 0.5 * Math.sin(t * 1.2), 0); }
     else if (kind === 'tower') { carryStoneW.visible = t >= 0.30 && t < 1.42; carryStoneW.rotation.set(t * 0.8, t * 1.1, 0); }
     else if (kind === 'wish') { carrySkyLanternW.visible = t >= 0.30 && t < 1.30; carrySkyLanternW.rotation.set(0, 0.3 * Math.sin(t * 1.3), 0); }
+    else if (kind === 'ablution') {
+      carryLadle.visible = t >= 0.34 && t < 3.36;
+      let tip = K(t, [[0.34, -0.06], [0.90, -0.10], [1.12, -0.16], [1.42, -0.82], [2.95, -0.82], [3.20, -0.70], [3.34, -0.10]]);
+      if (t > 1.42 && t < 3.02) tip = -0.82 + 0.10 * Math.sin((t - 1.42) * 7.2);
+      carryLadle.rotation.set(tip, 0, 0.06 * Math.sin(t * 2.1));
+    }
   }
 
   function update(dt, time, speed) {
@@ -1428,9 +1461,21 @@ export function createMonk(THREE, opts = {}) {
       cup: handCup.visible, spoon: handSpoon.visible,
       incense: carryIncense.visible, flower: carryFlower.visible, tea: carryTea.visible,
       envelope: carryDonate.visible,
-      lotus: carryLotus.visible, candle: carryCandleW.visible, lantern: carryLanternW.visible, coin: carryCoinW.visible, stone: carryStoneW.visible, skylantern: carrySkyLanternW.visible,
+      lotus: carryLotus.visible, candle: carryCandleW.visible, lantern: carryLanternW.visible, coin: carryCoinW.visible, stone: carryStoneW.visible, skylantern: carrySkyLanternW.visible, ladle: carryLadle.visible,
       armR: Number(armR.rotation.x.toFixed(2)), armL: Number(armL.rotation.x.toFixed(2)), armRz: Number(armR.rotation.z.toFixed(2)), head: Number(head.rotation.x.toFixed(2)), legL: Number(legL.rotation.x.toFixed(2)), rigY: Number(rig.position.y.toFixed(3)), ring: Number(ringMat.opacity.toFixed(2))
     };
+  }
+
+  /* v3.14.0 — 관불의식 국자 끝(감로수가 흐르는 자리)의 월드 좌표 — 물줄기 시작점 */
+  const ladleTipV = new THREE.Vector3();
+  function ladleTip() {
+    if (!carryLadle.visible) return null;
+    try {
+      carryLadle.updateWorldMatrix(true, false);
+      ladleTipV.set(0, 0.05, 0.24);
+      carryLadle.localToWorld(ladleTipV);
+      return { x: +ladleTipV.x.toFixed(3), y: +ladleTipV.y.toFixed(3), z: +ladleTipV.z.toFixed(3) };
+    } catch (e) { return null; }
   }
 
   return {
@@ -1438,7 +1483,7 @@ export function createMonk(THREE, opts = {}) {
     ring,
     figure: fig,
     dispose: fig.dispose,
-    update, playHapjang, playBow, playRest, playOffer, playVow, playDonate, playSeek, cancel, canAct, restState,
+    update, playHapjang, playBow, playRest, playOffer, playVow, playDonate, playSeek, cancel, canAct, restState, ladleTip,
     get busy() { return !!act.type; },
     get action() { return act.type; },
     get progress() { return act.type === 'bow' ? act.t / act.dur : 0; }
