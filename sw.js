@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.14.7) 서비스 워커 · 캐시 online-temple-v3.14.7
+/* 용궁사 — 소원이 이루어지는 절 (v3.14.8) 서비스 워커 · 캐시 online-temple-v3.14.8
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -122,28 +122,29 @@
    v3.14.3: 🖼️ 제3대웅전 약사여래 뒤 후불탱화 복구(v3.14.2 야간 경관조명의 재질 복제로 텍스처가 사라지던 문제 수정 · 밤에는 은은한 금빛 온백색 발광) — 🏮 12지신 광장 야간 무드등(석상 12기 앞 지중 업라이트 24기 · 은은한 빛 원뿔 · 빛망울 · 발치 빛 웅덩이 · 광장 재질 야간 발광) + ☯️ 중앙 태극팔괘 제단 조명(둘레 지중등 8기 · 상향 빛 · 바닥 빛 고리 · 중심광 · 태극팔괘 발광) · sw 캐시 online-temple-v3.14.3
    v3.14.2: 🔦 사찰 야간 경관조명 — 🌕 대형 청동 대불 연못 돌 테두리 투광등 4기(3D 금속 하우징·발광 렌즈·빛 원뿔·스포트라이트 4기·머리 뒤 금빛 후광)로 밤에도 대불 전신·얼굴·광배가 장엄하게 — 🏮 천왕문·해탈문·일주문·제1·2·3대웅전·범종각·산언덕 큰 범종각·치유의 정자 처마등 30기 + 핵심 포인트라이트 5기 + 단청·기와·목재·금빛 현판 emissiveMap 야간 발광 — 🕉️ 와불상·약사여래·포대화상·입상 부처님·사천왕 야간 발광 보강 · sw 캐시 online-temple-v3.14.2
    v3.13.0: 💬 채팅 비공개 전환(공용 광장은 접속 이후 실시간 대화만 · 과거 저장 이력 삭제) · 👥 친구 추가(검색 · 접속자 · 요청/수락/거절) · 1:1·단체방(초대·나가기·실시간 폴링 · 참여자만 조회) · 🎨 공양품점/아바타 꾸미기 45종 대폭 확장(의상 11 · 가사 5 · 머리모양 8 · 모자 12 · 소품 10 — 머리모양 슬롯 추가) · sw 캐시 online-temple-v3.13.0
-   v3.14.7: ☯️ 12지신 광장 중앙 태극팔괘 제단 빛(빛 원뿔 8기) 거리 소멸 수정 — 빛 원뿔·계단 금빛 라인 텍스처(texNLBeam·texStLine)의 밉맵을 끄고 선형 필터로 샘플링해 멀리서 비스듬히 볼 때 밉맵 평균에 빛줄기 알파가 흐려져 사라지지 않게 함 · 12지신 빛망울·빛 원뿔 메시를 광장 중앙 기준 로컬 좌표로 옮겨 투명 객체 정렬을 정상화(석상 무드등 24기·원판 무드등 12기·대불 투광등 원뿔 함께 적용) · sw 캐시 online-temple-v3.14.7 */
-const CACHE = 'online-temple-v3.14.7';
+   v3.14.7: ☯️ 12지신 광장 중앙 태극팔괘 제단 빛(빛 원뿔 8기) 거리 소멸 수정 — 빛 원뿔·계단 금빛 라인 텍스처(texNLBeam·texStLine)의 밉맵을 끄고 선형 필터로 샘플링 · 12지신 빛망울·빛 원뿔 메시를 광장 중앙 기준 로컬 좌표로 옮겨 투명 객체 정렬 정상화 · sw 캐시 online-temple-v3.14.7
+   v3.14.8: 🪑 앉아있기 기능 — 하단 행동 버튼에 '앉아있기 / 일어나기'(🪑 / 🧍) 추가(첫 줄 4버튼 격자) · 누르면 가까운 법당 방석(제1·2·3대웅전 64·40·40석 + 입상 광장 기도 방석 8석)이나 인연의 쉼터 둥근 돌벤치·작은 돌벤치 4기·치유의 정자 돌벤치·해돋이 전망대 돌벤치로 옮겨 무릎 꿇고 단정히 앉음(가까운 자리가 없으면 제자리에 앉음) · 일어나기 버튼·조이스틱·방향키·합장/절하기·구역 이동으로 자연스럽게 기립 · 호흡·머리 움직임이 있는 앉은 자세(방석·벤치 높이에 맞춰 공중에 뜨거나 파묻히지 않게) · 한/영 Sit/Stand · 실시간 참배객에게도 앉은 자세·벤치 높이까지 동기화 · 💛 공양품점 모달·결제 확인 모달에 '공양 수익금의 일부는 도움이 필요한 아동을 위해 기부됩니다' 안내 배너(한/영) · sw 캐시 online-temple-v3.14.8 */
+const CACHE = 'online-temple-v3.14.8';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.14.7',
-  './styles-live.css?v=3.14.7',
+  './styles.css?v=3.14.8',
+  './styles-live.css?v=3.14.8',
   './manifest.json',
-  './js/game.js?v=3.14.7',
-  './js/strings.js?v=3.14.7',
-  './js/mala.js?v=3.14.7',
-  './js/world.js?v=3.14.7',
-  './js/avatar.js?v=3.14.7',
-  './js/deco.js?v=3.14.7',
-  './js/devotees.js?v=3.14.7',
-  './js/live.js?v=3.14.7',
-  './js/social.js?v=3.14.7',
-  './js/audio.js?v=3.14.7',
-  './js/data.js?v=3.14.7',
-  './js/store.js?v=3.14.7',
-  './js/auth.js?v=3.14.7',
+  './js/game.js?v=3.14.8',
+  './js/strings.js?v=3.14.8',
+  './js/mala.js?v=3.14.8',
+  './js/world.js?v=3.14.8',
+  './js/avatar.js?v=3.14.8',
+  './js/deco.js?v=3.14.8',
+  './js/devotees.js?v=3.14.8',
+  './js/live.js?v=3.14.8',
+  './js/social.js?v=3.14.8',
+  './js/audio.js?v=3.14.8',
+  './js/data.js?v=3.14.8',
+  './js/store.js?v=3.14.8',
+  './js/auth.js?v=3.14.8',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -154,15 +155,15 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.14.7',
-  './assets/recline-v382-normal.webp?v=3.14.7',
-  './assets/recline-v382-height.png?v=3.14.7',
-  './assets/hall2-taenghwa.webp?v=3.14.7',
-  './assets/hotei-v3101.webp?v=3.14.7',
-  './assets/hotei-v3101-normal.webp?v=3.14.7',
-  './assets/hotei-v3101-height.png?v=3.14.7',
-  './assets/baby-buddha.webp?v=3.14.7',
-  './assets/baby-buddha-normal.webp?v=3.14.7',
+  './assets/recline-v382.webp?v=3.14.8',
+  './assets/recline-v382-normal.webp?v=3.14.8',
+  './assets/recline-v382-height.png?v=3.14.8',
+  './assets/hall2-taenghwa.webp?v=3.14.8',
+  './assets/hotei-v3101.webp?v=3.14.8',
+  './assets/hotei-v3101-normal.webp?v=3.14.8',
+  './assets/hotei-v3101-height.png?v=3.14.8',
+  './assets/baby-buddha.webp?v=3.14.8',
+  './assets/baby-buddha-normal.webp?v=3.14.8',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',

@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.14.7">
-<link rel="stylesheet" href="./styles-live.css?v=3.14.7">
+<link rel="stylesheet" href="./styles.css?v=3.14.8">
+<link rel="stylesheet" href="./styles-live.css?v=3.14.8">
 </head>
 <body>
 <div id="app" class="app">
@@ -187,6 +187,9 @@
       </button>
       <button type="button" id="btnBow" class="act-btn">
         <span class="act-ico" aria-hidden="true">🙇</span><span class="act-label">절하기</span>
+      </button>
+      <button type="button" id="btnSit" class="act-btn act-btn--sit" aria-pressed="false" aria-label="앉아있기" title="앉아있기">
+        <span class="act-ico" aria-hidden="true">🪑</span><span class="act-label">앉아있기</span>
       </button>
       <button type="button" id="btnMala" class="act-btn">
         <span class="act-ico" aria-hidden="true">📿</span><span class="act-label">108염주</span>
@@ -540,6 +543,9 @@
       <div class="sheet-body">
         <p class="shop-lead" data-i18n-html="shopLead">부처님께 올릴 공양품을 모셨습니다. 고르신 공양품은 <b>선택하신 대웅전 부처님 앞</b>에 바로 올라갑니다.</p>
 
+        <!-- v3.14.8 — 공양 수익금 기부 안내 배너 -->
+        <p class="shop-donation" id="shopDonationBanner" role="note">💛 공양 수익금의 일부는 도움이 필요한 아동을 위해 기부됩니다.</p>
+
         <div class="shop-hall-box">
           <p class="field-label">올릴 법당 선택 <span class="label-hint">어느 부처님 앞에 올릴까요?</span></p>
           <div class="hall-picker" id="shopHallPicker" role="radiogroup" aria-label="올릴 법당 선택">
@@ -671,6 +677,8 @@
       </div>
       <div class="pay-sum"><span>결제 예정 금액</span><b>3,000원</b></div>
       <p class="pay-notice">지금은 <b>테스트 버전</b>이라 실제 결제가 이루어지지 않습니다. 정식 출시 후에는 <b>Google Play 인앱결제</b>로 1건 3,000원에 이용할 수 있어요.</p>
+      <!-- v3.14.8 — 공양 수익금 기부 안내 -->
+      <p class="pay-donation" id="payDonationNote" role="note">💛 공양 수익금의 일부는 도움이 필요한 아동을 위해 기부됩니다.</p>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="payCancel">취소</button>
         <button type="button" class="btn btn-gold" id="payTest">테스트로 달기</button>
@@ -822,6 +830,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.14.7"></script>
+<script type="module" src="./js/game.js?v=3.14.8"></script>
 </body>
 </html>

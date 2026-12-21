@@ -12,35 +12,36 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.14.7';
+} from './data.js?v=3.14.8';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.14.7';
-import { Sfx } from './audio.js?v=3.14.7';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.7';
+} from './store.js?v=3.14.8';
+import { Sfx } from './audio.js?v=3.14.8';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.8';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.14.7';
-import { createDevotees } from './devotees.js?v=3.14.7';
+} from './deco.js?v=3.14.8';
+import { createDevotees } from './devotees.js?v=3.14.8';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
   ZODIAC, BRIDGE3, ZODIAC_STATUES,
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
-  ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES
-} from './world.js?v=3.14.7';
+  ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
+  nearestSitBench, SIT_BENCHES
+} from './world.js?v=3.14.8';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.14.7';
-import { createLive } from './live.js?v=3.14.7';
+} from './strings.js?v=3.14.8';
+import { createLive } from './live.js?v=3.14.8';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.14.7';
+} from './mala.js?v=3.14.8';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.14.7';
+} from './auth.js?v=3.14.8';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -77,6 +78,8 @@ const pointerV = new THREE.Vector2();
 const projV = new THREE.Vector3();
 let elapsed = 0;
 let bowSeat = null;          // 큰절 중인 방석 슬롯 id
+/* v3.14.8 — 앉아있기 상태 (active: 앉아 있음 · spot: 앉은 자리 · from: 앉기 전 서 있던 자리 · seatId: 점유한 방석) */
+const sit = { active: false, spot: null, from: null, seatId: null };
 let devoteeToastAt = 22;     // 도반 인사 토스트 타이머
 
 /* 스포트라이트 부스트 */
@@ -121,6 +124,25 @@ const __temple = {
   get sfxReady() { return Sfx.ready; },
   get audio() { return Sfx.audioStatus(); },
   get bow() { return { busy: !!(monk && monk.busy), action: monk ? monk.action : null, seat: bowSeat }; },
+  /* v3.14.8 — 앉아있기 (검증 · 디버그용) */
+  sit: {
+    toggle: () => doSitToggle(),
+    stand: () => standUpSit(),
+    active: () => sit.active,
+    benches: () => SIT_BENCHES.map((b) => ({ ...b })),
+    state: () => ({
+      active: sit.active, sitting: !!(monk && monk.sitting), amt: monk && monk.sitAmt != null ? monk.sitAmt : 0,
+      spot: sit.spot ? { id: sit.spot.id || null, kind: sit.spot.kind, x: +sit.spot.x.toFixed(3), y: +sit.spot.y.toFixed(3), z: +sit.spot.z.toFixed(3), facing: +sit.spot.facing.toFixed(3) } : null,
+      seatId: sit.seatId, from: sit.from ? { x: +sit.from.x.toFixed(3), z: +sit.from.z.toFixed(3) } : null,
+      label: (() => { const el = document.querySelector('#btnSit .act-label'); return el ? el.textContent : null; })(),
+      ico: (() => { const el = document.querySelector('#btnSit .act-ico'); return el ? el.textContent : null; })(),
+      pressed: (() => { const el = document.querySelector('#btnSit'); return el ? el.getAttribute('aria-pressed') : null; })(),
+      tab: (() => { const el = document.querySelector('#btnSit .act-label'); return el ? (el.textContent || '').trim() : null; })(),
+      pose: monk && monk.restState ? monk.restState() : null,
+      player: { x: +player.x.toFixed(3), y: +player.y.toFixed(3), z: +player.z.toFixed(3), rot: +player.rot.toFixed(3) },
+      groundY: +groundHeightAt(player.x, player.z).toFixed(3)
+    })
+  },
   setGender: (g) => setProfile({ gender: g }),
   setNickname: (n) => setProfile({ nickname: n }),
   setChant: (t) => setChant(t, { restart: false }),
@@ -129,7 +151,7 @@ const __temple = {
   setDonationAmount: (n) => { donateValue = Number(n) || 1000; paintDonate(); },
   donate: () => placeDonation(),
   counts: () => (world ? world.counts() : null),
-  teleport: (x, z) => { if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
+  teleport: (x, z) => { if (sit.active) standUpSit({ quiet: true }); if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
   travelTo: (key) => travelTo(key),
   goViewOffering: (hall, kind, id) => goViewOffering(hall, kind, id),
   openShop: () => openShopModal(),
@@ -291,7 +313,8 @@ function startLive() {
     isModalOpen, toast, groundHeightAt,
     devotees: () => devotees,
     getAvatar: () => state.avatar,
-    getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : (monk.action === 'hapjang' ? 'hapjang' : null)) : null),
+    // v3.14.8: 앉아있기 상태도 'sit' 으로 실시간 동기화해 다른 참배객에게 앉은 모습이 보이게 한다
+    getAction: () => (monk && monk.busy ? (monk.action === 'bow' ? 'bow' : (monk.action === 'hapjang' ? 'hapjang' : null)) : (monk && monk.sitting ? 'sit' : null)),
     onEvent: (e, me) => onLiveEvent(e, me)
   });
   live.start();
@@ -390,6 +413,7 @@ function travelTo(key) {
   if (!s || !introDone || travelBusy) return false;
   if (sceneShow.active || sceneShow.returning) abortSceneShow();
   if (monk && monk.busy) stopBow();
+  if (sit.active) standUpSit({ quiet: true });
   travelBusy = true;
   const fade = $('#fade');
   if (fade) fade.classList.add('is-on');
@@ -429,6 +453,7 @@ function goViewOffering(hall, kind, id) {
   if (!s || !introDone || viewBusy) return false;
   if (sceneShow.active || sceneShow.returning) abortSceneShow();
   if (monk && monk.busy) stopBow();
+  if (sit.active) standUpSit({ quiet: true });
   viewBusy = true;
   const spot = { ...s };
   // 내 연등·촛불이 놓인 자리 쪽으로 시점을 맞춘다 (내 공양이 화면 가운데 보이도록)
@@ -536,6 +561,8 @@ function rebuildMonk() {
   if (!scene || !monk) return;
   // 절하는 중에 성별을 바꾸면 자세·방석 점유를 먼저 정리한다
   if (monk.busy) { monk.cancel(); setBowButton(false); releaseBowSeat(); }
+  // v3.14.8: 앉아있기 중에 성별을 바꾸면 앉아있기 점유도 정리한다
+  if (sit.active) { sit.active = false; releaseSitSeat(); sit.spot = null; sit.from = null; setSitButton(false); }
   const pos = monk.group.position.clone();
   const rot = monk.group.rotation.y;
   scene.remove(monk.group);
@@ -556,6 +583,7 @@ function setChant(track, opts = {}) {
 /* ───────────── 동자승 행동 ───────────── */
 function doHapjang() {
   if (MENU_OPEN || !monk || monk.busy || isModalOpen() || sceneShow.active) return;
+  if (sit.active) standUpSit({ quiet: true });
   Sfx.wake();
   const ok = monk.playHapjang(() => {
     state.hapjang += 1;
@@ -601,9 +629,108 @@ function stopBow() {
   return true;
 }
 
+/* ───────────── v3.14.8 — 앉아있기 ─────────────
+   버튼을 누르면 가까운 법당 방석이나 쉼터 둥근 돌벤치·작은 돌벤치·정자 돌벤치·전망대 돌벤치로 옮겨
+   무릎 꿇고 단정히 앉는다. 가까운 자리가 없으면 지금 서 있는 자리(바닥)에 앉는다.
+   일어나기 버튼 · 조이스틱 · 방향키 · 합장/절하기 · 구역 이동을 하면 자연스럽게 일어서 걷는다. */
+function setSitButton(active) {
+  const btn = $('#btnSit');
+  if (!btn) return;
+  btn.classList.toggle('is-sitting', !!active);
+  btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  const label = btn.querySelector('.act-label');
+  const ico = btn.querySelector('.act-ico');
+  const text = t(active ? '일어나기' : '앉아있기');
+  if (label) label.textContent = text;
+  if (ico) ico.textContent = active ? '🧍' : '🪑';
+  btn.setAttribute('aria-label', text);
+  btn.setAttribute('title', text);
+}
+
+function releaseSitSeat() {
+  if (sit.seatId && world && world.cushions) world.cushions.release(sit.seatId);
+  sit.seatId = null;
+}
+
+function nearestSitSpot() {
+  if (!world) return null;
+  const px = player.x, pz = player.z;
+  let best = null, bd = Infinity;
+  // 1) 법당 방석 (제1·2·3대웅전 + 입상 광장 기도 방석) — 다른 사람·도반이 앉은 방석은 피한다
+  if (world.cushions) {
+    const hHere = hallAt(px, pz);
+    for (const c of world.cushions.list) {
+      if (c.occupied && !(c.occupied.kind === 'player' && c.occupied.id === 'me')) continue;
+      const d = Math.hypot(c.x - px, c.z - pz);
+      const lim = c.kind === 'pray' ? 2.6 : (hHere > 0 ? 4.2 : 1.8);
+      if (d > lim || d >= bd) continue;
+      const hOf = c.hall === 3 ? 3 : hallAt(c.x, c.z);
+      const facing = c.kind === 'pray' ? c.facing : (hOf === 3 ? Math.PI / 2 : Math.PI);
+      bd = d;
+      best = { id: c.id, kind: 'cushion', x: c.x, z: c.z, y: groundHeightAt(c.x, c.z), facing };
+    }
+  }
+  // 2) 돌벤치 (인연의 쉼터 · 치유의 정자 · 해돋이 전망대)
+  const bench = nearestSitBench(px, pz);
+  if (bench) {
+    const d = Math.hypot(bench.x - px, bench.z - pz);
+    if (d < bd) { bd = d; best = { id: bench.id, kind: 'bench', x: bench.x, z: bench.z, y: bench.y, facing: bench.facing }; }
+  }
+  return best;
+}
+
+function doSitToggle() {
+  if (!introDone || MENU_OPEN || !monk || isModalOpen() || sceneShow.active || cine.active) return;
+  if (monk.busy) return;
+  Sfx.wake();
+  if (sit.active) { standUpSit(); return; }
+  const spot = nearestSitSpot();
+  sit.from = { x: player.x, z: player.z, rot: player.rot };
+  sit.seatId = null;
+  if (spot) {
+    if (spot.kind === 'cushion' && world && world.cushions) {
+      world.cushions.occupy(spot.id, { kind: 'player', id: 'me' });
+      sit.seatId = spot.id;
+    }
+    sit.spot = { id: spot.id || null, kind: spot.kind, x: spot.x, z: spot.z, y: spot.y, facing: spot.facing };
+    player.x = spot.x; player.z = spot.z; player.y = spot.y; player.rot = spot.facing; player.speed = 0;
+  } else {
+    sit.spot = { id: null, kind: 'floor', x: player.x, z: player.z, y: groundHeightAt(player.x, player.z), facing: player.rot };
+    player.y = sit.spot.y; player.speed = 0;
+  }
+  if (!monk.setSitting(true)) { releaseSitSeat(); sit.spot = null; sit.from = null; return; }
+  if (monk.group) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+  sit.active = true;
+  setSitButton(true);
+  vibrate(12);
+  const k = sit.spot.kind;
+  toast(t(k === 'cushion' ? '🪑 방석에 단정히 앉았습니다 — 일어나려면 일어나기 버튼이나 이동'
+    : (k === 'bench' ? '🪑 돌벤치에 단정히 앉았습니다 — 일어나려면 일어나기 버튼이나 이동'
+    : '🪑 이 자리에 단정히 앉았습니다 — 일어나려면 일어나기 버튼이나 이동')), 2300);
+}
+
+function standUpSit(opts = {}) {
+  if (!sit.active && !(monk && monk.sitting)) return false;
+  const was = sit.active;
+  const spot = sit.spot;
+  sit.active = false;
+  releaseSitSeat();
+  if (monk) monk.setSitting(false);
+  setSitButton(false);
+  // 돌벤치처럼 장애물 위에 앉는 자리는 서 있던 자리로 돌아가 일어선다
+  if (spot && spot.kind === 'bench' && sit.from && canStand(sit.from.x, sit.from.z)) {
+    player.x = sit.from.x; player.z = sit.from.z; player.y = groundHeightAt(sit.from.x, sit.from.z); player.speed = 0;
+    if (monk) monk.group.position.set(player.x, player.y, player.z);
+  }
+  sit.spot = null; sit.from = null;
+  if (was && !opts.quiet) { Sfx.woodblock(0.12); toast(t('🧍 일어섰습니다'), 1400); }
+  return true;
+}
+
 function doBow() {
   if (MENU_OPEN || !monk || isModalOpen() || sceneShow.active) return;
   if (monk.busy) { stopBow(); return; }
+  if (sit.active) standUpSit({ quiet: true });
   Sfx.wake();
 
   // 대응전 안이면 가장 가까운 빈 방석에, 입상 광장에서는 기도 방석에 자리를 잡고 부처님을 바라본다
@@ -1546,6 +1673,7 @@ function startSceneShow(venue, kind, opts = {}) {
   if (sceneShow.active) abortSceneShow();
   if (sceneShow.returning) { sceneShow.returning = null; }
   if (monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
+  if (sit.active) standUpSit({ quiet: true });
   if (venue === 'rest') closeModal('restModal');
   else if (venue === 'altar') closeModal('altarModal');
   else if (venue === 'vow') closeModal('vowModal');
@@ -1808,6 +1936,7 @@ function abortSceneShow() {
 function startSeekScene(venue, kind, opts = {}) {
   const sk = seekSceneConfig(venue, kind);
   if (!sk) return false;
+  if (sit.active) standUpSit({ quiet: true });
   const sy = sk.seat.y != null ? sk.seat.y : groundHeightAt(sk.seat.x, sk.seat.z);
   const dist = Math.hypot(sk.seat.x - player.x, sk.seat.z - player.z);
   const tryStart = () => {
@@ -2828,6 +2957,7 @@ function addDonationItem({ amount, name, wish, fx = true }) {
 }
 
 function placeDonation(fallback) {
+  if (sit.active) standUpSit({ quiet: true });
   const nameEl = $('#donateName'), wishEl = $('#donateWish');
   const amount = (fallback && fallback.amount) || donateValue;
   const name = ((nameEl && nameEl.value) || '').trim() || (fallback && fallback.name) || state.profile.nickname;
@@ -3553,6 +3683,7 @@ function applyLocale(next, opts = {}) {
 function refreshLocaleUI() {
   try {
     updateHud(); paintSoundBtn(); paintProfile(); paintChant(); paintTimeButtons();
+    setSitButton(sit.active);
     if (!world && !devotees) return;
     renderTypePicker(); paintLanternHall(); paintCandleHall(); updateLanternPreview(); updateCandlePreview();
     renderLanternList(); renderCandleList(); paintShopModal();
@@ -3754,9 +3885,10 @@ function updateCamera(dt, snap) {
   cam.curDist += (targetDist - cam.curDist) * (snap ? 1 : (1 - Math.exp(-dt * (sceneCam ? 9 : 5))));
 
   // 큰절 중에는 시선을 방석 쪽으로 낮춰 자세가 잘 보이게 (서서 하는 야외 공양단 연출은 가슴 높이)
+  // v3.14.8: 앉아있기 중에도 시선을 낮춰(큰절과 같은 0.62) 앉은 자세가 화면 가운데에 오게 한다
   const eyeY = monk && monk.busy
     ? ((sceneShow.active && sceneShow.venue === 'altar') ? 1.18 : 0.62)
-    : (inside ? 1.62 : 1.45);
+    : (sit.active ? 0.62 : (inside ? 1.62 : 1.45));
   _tmpTarget.set(player.x, player.y + eyeY, player.z);
   // v3.11.0: 제3대웅전 안에서 카메라를 아래로 기울이면(음수 pitch) 시선을 위로 올려 거대한 약사여래 좌상을 올려다볼 수 있게
   if (inside3 && cam.pitch < 0 && !sceneShow.active) _tmpTarget.y += Math.min(4.2, -cam.pitch * 7.2);
@@ -3808,6 +3940,11 @@ function updatePlayer(dt) {
   let mag = Math.hypot(ix, iz);
   if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
 
+  // v3.14.8: 앉아있기 — 조이스틱·방향키로 이동하려 하면 먼저 자연스럽게 일어서서 걷는다
+  if (sit.active && (ix !== 0 || iz !== 0) && Math.hypot(ix, iz) > 0.18 && !MENU_OPEN && !isModalOpen() && !cine.active) {
+    standUpSit({ quiet: true });
+  }
+
   // v3.10.1: 공양간 · 야외 공양단 3D 연출 중 — 이동 입력이 들어오면 즉시 일어나 정상 보행으로 복귀
   if (sceneShow.active) {
     const moveInput = mag > 0.18 || input.keys.size > 0;
@@ -3821,6 +3958,8 @@ function updatePlayer(dt) {
 
   const actionLock = !!(monk && monk.busy);
   if (!introDone || MENU_OPEN || isModalOpen() || actionLock || cine.active) { ix = 0; iz = 0; mag = 0; }
+  // v3.14.8: 앉아있는 동안에는 그 자리를 지킨다 (이동 입력이 들어오면 위에서 이미 일어섰다)
+  if (sit.active) { ix = 0; iz = 0; mag = 0; }
 
   const fwdX = -Math.sin(cam.yaw), fwdZ = -Math.cos(cam.yaw);
   const rightX = Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
@@ -3851,7 +3990,7 @@ function updatePlayer(dt) {
     if (player.speed < 0.02) player.speed = 0;
   }
 
-  const gy = groundHeightAt(player.x, player.z);
+  const gy = sit.active && sit.spot ? sit.spot.y : groundHeightAt(player.x, player.z);
   player.y += (gy - player.y) * (1 - Math.exp(-dt * 16));
   if (monk) {
     monk.group.position.set(player.x, player.y, player.z);
@@ -4181,6 +4320,7 @@ function bindUI() {
 
   on('#btnHapjang', doHapjang);
   on('#btnBow', doBow);
+  on('#btnSit', doSitToggle);
   on('#btnTravel', () => {
     const menu = $('#travelMenu');
     const tg = $('#btnTravel');

@@ -7,11 +7,12 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.14.7';
-import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.14.7';
-import { t, isEn } from './strings.js?v=3.14.7';
-import { loadSession } from './auth.js?v=3.14.7';
-import { createSocial } from './social.js?v=3.14.7';
+import { createDevotee } from './avatar.js?v=3.14.8';
+import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.14.8';
+import { t, isEn } from './strings.js?v=3.14.8';
+import { loadSession } from './auth.js?v=3.14.8';
+import { createSocial } from './social.js?v=3.14.8';
+import { sitSeatOffsetAt } from './world.js?v=3.14.8';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';
@@ -232,7 +233,7 @@ export function createLive(ctx) {
         dev, group: dev.group, labelEl: label,
         x, z, rot: Number(u.rot) || 0,
         tx: x, tz: z, trot: Number(u.rot) || 0,
-        action: null, lastSeen: now(), walkPhase: 0, walkAmt: 0, moving: 0
+        action: null, lastSeen: now(), walkPhase: 0, walkAmt: 0, moving: 0, sitAmt: 0
       };
       peers.set(u.id, p);
       updateRosterCount();
@@ -719,7 +720,11 @@ export function createLive(ctx) {
       while (diff < -Math.PI) diff += Math.PI * 2;
       p.rot += diff * (1 - Math.exp(-dt * 8));
 
-      const y = groundHeightAt ? groundHeightAt(p.x, p.z) : 0;
+      // v3.14.8 — 앉아있기(action 'sit') 자세 보간을 먼저 구해 높이 보정(돌벤치)에도 쓴다
+      p.sitAmt = (p.sitAmt || 0) + ((p.action === 'sit' ? 1 : 0) - (p.sitAmt || 0)) * Math.min(1, dt * 8);
+      if (p.sitAmt < 0.001) p.sitAmt = 0;
+
+      const y = (groundHeightAt ? groundHeightAt(p.x, p.z) : 0) + (p.sitAmt > 0.01 ? sitSeatOffsetAt(p.x, p.z) : 0);
       p.group.position.set(p.x, y, p.z);
       p.group.rotation.y = p.rot;
 
@@ -728,9 +733,10 @@ export function createLive(ctx) {
       p.walkAmt += ((p.moving > 0.05 ? 1 : 0) - p.walkAmt) * Math.min(1, dt * 7);
       p.walkPhase += dt * (2.2 + p.moving * 6);
 
-      const pose = { kneel: 0, fold: 0, hapj: 0, extend: 0, walkPhase: p.walkPhase, walkAmt: p.walkAmt, time: t };
+      const pose = { kneel: 0, fold: 0, hapj: 0, extend: 0, sit: 0, walkPhase: p.walkPhase, walkAmt: p.walkAmt, time: t };
       if (p.action === 'hapjang') { pose.hapj = 0.9; pose.walkAmt = 0; }
       else if (p.action === 'bow') { pose.kneel = 1; pose.fold = 0.9; pose.extend = 0.8; pose.hapj = 0.2; pose.walkAmt = 0; }
+      if (p.sitAmt > 0 && p.action !== 'bow') { pose.sit = p.sitAmt; pose.kneel = Math.max(pose.kneel, p.sitAmt); pose.walkAmt = 0; }
       if (p.dev && p.dev.pose) p.dev.pose(pose);
 
       // v3.7.0: 서버의 활성 판정(30초)이 지나고 여유 시간이 더 지나야 사라진 것으로 본다
@@ -902,6 +908,7 @@ export function createLive(ctx) {
       peers: Array.from(peers.values()).map((p) => ({
         id: p.id, nick: p.nick, gender: p.gender, avatar: p.avatar,
         x: rpt(p.x, 100), z: rpt(p.z, 100), rot: rpt(p.rot, 100), action: p.action, lastSeen: p.lastSeen,
+        sitAmt: +(p.sitAmt || 0).toFixed(3), y: rpt(p.group.position.y, 100),
         deco: (p.dev && p.dev.figure) ? p.dev.figure.decoNames.slice() : []
       })),
       bubbles: bubbles.map((b) => ({ kind: b.kind, key: b.key, text: b.text })),

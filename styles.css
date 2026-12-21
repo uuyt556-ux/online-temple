@@ -311,7 +311,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
   width: 196px;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  /* v3.14.8: 첫 줄 4버튼(합장 · 절하기 · 앉아있기 · 108염주) — 8칸 격자에 2칸씩 */
+  grid-template-columns: repeat(8, 1fr);
   gap: 6px;
 }
 .act-btn {
@@ -338,8 +339,16 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .act-btn:disabled { opacity: 0.55; }
 .act-ico { font-size: 20px; line-height: 1.05; }
 .act-label { font-size: 10.5px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+/* v3.14.8: 첫 줄 4버튼은 폭이 좁아 글자를 조금 작게 */
+.actions .act-btn:not(.act-btn--gold):not(.act-btn--donate) .act-label { font-size: 9.5px; letter-spacing: -0.02em; }
+.actions .act-btn:not(.act-btn--gold):not(.act-btn--donate) .act-ico { font-size: 19px; }
+.act-btn--sit.is-sitting {
+  background: linear-gradient(180deg, rgba(52, 96, 128, 0.86), rgba(24, 52, 78, 0.92));
+  border-color: rgba(186, 226, 255, 0.85);
+  box-shadow: 0 6px 16px rgba(8, 26, 40, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 2px rgba(150, 210, 255, 0.25);
+}
 .act-btn--gold {
-  grid-column: span 3;
+  grid-column: span 4;
   height: 58px;
   flex-direction: row;
   gap: 4px;
@@ -1055,6 +1064,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   .act-btn { height: 56px; border-radius: 16px; }
   .act-btn--gold { height: 52px; }
   .act-ico { font-size: 17px; }
+  .actions .act-btn:not(.act-btn--gold):not(.act-btn--donate) .act-label { font-size: 9px; }
+  .actions .act-btn:not(.act-btn--gold):not(.act-btn--donate) .act-ico { font-size: 16px; }
   .prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 140px); }
   .hint { bottom: calc(env(safe-area-inset-bottom, 0px) + 144px); }
   .wish-pop { bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
@@ -1235,7 +1246,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* ── 불전 버튼 ── */
 .act-btn--donate {
-  grid-column: span 6;
+  grid-column: span 8;
   height: 42px;
   flex-direction: row;
   gap: 6px;
@@ -1857,6 +1868,18 @@ html.is-play .pay-note { color: #7a5a1e; font-weight: 700; }
    ══════════════════════════════════════════════════════════ */
 .shop-lead { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; color: #6a5432; word-break: keep-all; }
 .shop-lead b { color: #8a5a12; }
+/* v3.14.8 — 공양 수익금 기부 안내 배너 (공양품점 · 결제 확인) */
+.shop-donation, .pay-donation {
+  margin: 0 0 12px; padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff8e6 0%, #ffedcd 55%, #fde3b8 100%);
+  border: 1px solid rgba(222, 160, 66, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 3px 10px rgba(180, 120, 30, 0.12);
+  color: #7a4a10;
+  font-size: 12px; font-weight: 800; line-height: 1.55;
+  letter-spacing: -0.01em; text-align: center; word-break: keep-all;
+}
+.pay-donation { margin: 10px 0 0; padding: 8px 10px; font-size: 11.5px; }
 .shop-hall-box {
   padding: 10px 12px 12px; border-radius: 16px;
   background: linear-gradient(135deg, #f7efdc 0%, #efe2c4 100%);

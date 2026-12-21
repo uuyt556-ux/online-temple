@@ -4,7 +4,7 @@
    v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
 
-import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.14.7';
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.14.8';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -719,6 +719,8 @@ export function createMonk(THREE, opts = {}) {
   let walkAmt = 0;
   let ringT = 99;
   let ringKind = 'soft';
+  /* v3.14.8 — 앉아있기 상태 (on: 앉기/일어서기 목표 · amt: 0 서 있음 → 1 단정히 앉음 보간값) */
+  const sit = { on: false, amt: 0 };
 
   const BOW_SEG = 3.1;              // 한 배에 3.1초
   const BOW_DUR = BOW_SEG * 3;      // 삼배 = 9.3초
@@ -939,6 +941,36 @@ export function createMonk(THREE, opts = {}) {
   };
 
   function canAct() { return !act.type; }
+
+  /* v3.14.8 — 앉아있기 / 일어서기 (걷기·합장·큰절 등 다른 동작 중에는 앉지 않는다) */
+  function setSitting(on) {
+    if (on && act.type) return false;
+    sit.on = !!on;
+    return true;
+  }
+
+  /* 앉은 자세 — 큰절의 무릎 꿇은 다리(seiza)로 방석·벤치·바닥에 단정히 앉아
+     상체를 곧게 세우고 두 손을 무릎 위에 올린다. 잔잔한 호흡(br)과 머리의 작은 움직임(sway),
+     걷기·서기 자세와는 sit.amt 로 부드럽게 이어진다(앉기 약 0.4초 · 일어서기 약 0.3초). */
+  function applySitPose(a, time) {
+    const br = Math.sin(time * 1.55);
+    const sway = Math.sin(time * 0.42);
+    legL.rotation.x = lerp(legL.rotation.x, 1.15, a);
+    legR.rotation.x = lerp(legR.rotation.x, 1.15, a);
+    legL.rotation.z = lerp(legL.rotation.z, 0.28, a);
+    legR.rotation.z = lerp(legR.rotation.z, -0.28, a);
+    rig.position.y = lerp(rig.position.y, -0.155, a);
+    body.position.y = lerp(body.position.y, 0.46 - 0.02 + 0.010 * br, a);
+    body.position.z = lerp(body.position.z, -0.06, a);
+    body.rotation.x = lerp(body.rotation.x, 0.055 + 0.018 * br, a);
+    body.rotation.z = lerp(body.rotation.z, 0, a);
+    head.rotation.x = lerp(head.rotation.x, 0.14 + 0.03 * br, a);
+    head.rotation.y = lerp(head.rotation.y, 0.085 * sway * (1 - walkAmt), a);
+    armL.rotation.x = lerp(armL.rotation.x, -0.70, a);
+    armR.rotation.x = lerp(armR.rotation.x, -0.70, a);
+    armL.rotation.z = lerp(armL.rotation.z, 0.26, a);
+    armR.rotation.z = lerp(armR.rotation.z, -0.26, a);
+  }
 
   function playHapjang(onPeak) {
     if (act.type) return false;
@@ -1358,6 +1390,11 @@ export function createMonk(THREE, opts = {}) {
     elapsedTime = time;
     const out = { step: null, done: null };
 
+    // v3.14.8 — 앉아있기 자세 보간 (앉기 · 일어서기)
+    sit.amt += ((sit.on ? 1 : 0) - sit.amt) * Math.min(1, dt * (sit.on ? 7.5 : 11));
+    if (sit.amt < 0.001) sit.amt = 0;
+    if (sit.amt > 0.999) sit.amt = 1;
+
     // 걷기
     const moving = speed > 0.2;
     walkAmt += ((moving ? Math.min(1, speed / 3.2) : 0) - walkAmt) * Math.min(1, dt * 10);
@@ -1377,6 +1414,8 @@ export function createMonk(THREE, opts = {}) {
     armR.rotation.z = -0.13 - Math.sin(time * 1.6 + 0.6) * 0.015;
 
     if (act.type) {
+      // 다른 동작(합장·큰절·연출)이 시작되면 앉아있기 상태는 정리한다
+      if (sit.on || sit.amt) { sit.on = false; sit.amt = 0; }
       act.t += dt;
       if (act.type === 'hapjang') {
         const t = act.t;
@@ -1440,6 +1479,9 @@ export function createMonk(THREE, opts = {}) {
       }
     }
 
+    // v3.14.8 — 앉아있기 자세 (다른 동작이 없을 때 걷기/서기 자세 위에 부드럽게 덧입힌다)
+    if (!act.type && sit.amt > 0) applySitPose(sit.amt, time);
+
     // 이펙트 링
     if (ringT < 1.8) {
       ringT += dt;
@@ -1457,6 +1499,7 @@ export function createMonk(THREE, opts = {}) {
   function restState() {
     return {
       action: act.type, kind: act.type === 'rest' ? act.restKind : (act.type === 'offer' ? act.offerKind : (act.type === 'donate' ? 'donate' : (act.type === 'seek' ? act.seekKind : null))),
+      sitting: sit.on, sitAmt: Number(sit.amt.toFixed(3)),
       t: Number(act.t.toFixed(2)), dur: act.dur,
       cup: handCup.visible, spoon: handSpoon.visible,
       incense: carryIncense.visible, flower: carryFlower.visible, tea: carryTea.visible,
@@ -1484,8 +1527,11 @@ export function createMonk(THREE, opts = {}) {
     figure: fig,
     dispose: fig.dispose,
     update, playHapjang, playBow, playRest, playOffer, playVow, playDonate, playSeek, cancel, canAct, restState, ladleTip,
+    setSitting,
     get busy() { return !!act.type; },
     get action() { return act.type; },
+    get sitting() { return sit.on; },
+    get sitAmt() { return Number(sit.amt.toFixed(3)); },
     get progress() { return act.type === 'bow' ? act.t / act.dur : 0; }
   };
 }
@@ -1497,22 +1543,35 @@ export function createDevotee(THREE, opts = {}) {
   const fig = createFigure(THREE, { gender: opts.gender || 'male', detail: 'low', avatar: opts.avatar });
   const { rig, armL, armR, legL, legR, body, head } = fig;
 
-  /** @param {object} p {kneel, fold, hapj, extend, walkPhase, walkAmt, time} */
+  /** @param {object} p {kneel, fold, hapj, extend, sit, walkPhase, walkAmt, time} */
   function pose(p) {
     const kneel = p.kneel || 0;
     const fold = p.fold || 0;
     const hapj = p.hapj || 0;
     const extend = p.extend || 0;
+    const sitAmt = p.sit || 0;
     const sw = Math.sin(p.walkPhase || 0) * 0.66 * (p.walkAmt || 0);
     legL.rotation.set(sw + 1.15 * kneel, 0, 0.28 * kneel);
     legR.rotation.set(-sw + 1.15 * kneel, 0, -0.28 * kneel);
     // 큰절 자세 높이 보정 — 무릎·몸통·머리·손이 방석 윗면(root y=0) 아래로 파묻히지 않게
     rig.position.y = -0.155 * kneel + Math.abs(Math.sin(p.walkPhase || 0)) * 0.04 * (p.walkAmt || 0);
-    body.position.set(0, 0.46 - 0.02 * kneel + 0.035 * fold, -0.06 * kneel - 0.44 * fold);
-    body.rotation.set(1.50 * fold + 0.05 * kneel + 0.04 * (p.walkAmt || 0), 0, 0);
-    head.rotation.set(0.3 * hapj + 0.18 * fold + 0.06 * kneel + Math.sin((p.time || 0) * 1.1) * 0.02, 0, 0);
-    const armX = lerp(lerp(0.13, -1.28, hapj), -0.62, extend);
-    const armZ = lerp(lerp(0.13, -0.5, hapj), -0.30, extend);
+    let armX = lerp(lerp(0.13, -1.28, hapj), -0.62, extend);
+    let armZ = lerp(lerp(0.13, -0.5, hapj), -0.30, extend);
+    let headX = 0.3 * hapj + 0.18 * fold + 0.06 * kneel + Math.sin((p.time || 0) * 1.1) * 0.02;
+    let bodyX = 1.50 * fold + 0.05 * kneel + 0.04 * (p.walkAmt || 0);
+    let bodyY = 0.46 - 0.02 * kneel + 0.035 * fold;
+    if (sitAmt > 0) {
+      // v3.14.8 — 다른 참배객이 앉아있는 모습: 두 손을 무릎 위에 올리고 곧게 앉아 잔잔히 호흡
+      const br = Math.sin((p.time || 0) * 1.55);
+      armX = lerp(armX, -0.70, sitAmt);
+      armZ = lerp(armZ, 0.26, sitAmt);
+      headX = lerp(headX, 0.14 + 0.03 * br, sitAmt);
+      bodyX = lerp(bodyX, 0.055 + 0.018 * br, sitAmt);
+      bodyY = lerp(bodyY, 0.46 - 0.02 + 0.010 * br, sitAmt);
+    }
+    body.position.set(0, bodyY, -0.06 * kneel - 0.44 * fold);
+    body.rotation.set(bodyX, 0, 0);
+    head.rotation.set(headX, 0, 0);
     armL.rotation.set(armX - sw * 0.8, 0, armZ);
     armR.rotation.set(armX + sw * 0.8, 0, -armZ);
   }
