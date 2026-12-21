@@ -6,8 +6,8 @@
    - 방 참여자만 메시지 이력을 조회할 수 있다(서버가 403 not_member 로 막음)
    ============================================================ */
 
-import { loadSession } from './auth.js?v=3.14.2';
-import { t, isEn } from './strings.js?v=3.14.2';
+import { loadSession } from './auth.js?v=3.14.3';
+import { t, isEn } from './strings.js?v=3.14.3';
 
 const POLL_MS = 1500;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
