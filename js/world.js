@@ -373,10 +373,10 @@ export function nearBridgeCorridor(x, z, pad = 0) {
 export const HILL_OBSTACLES = [
   { x: STONE_TOWER.x, z: STONE_TOWER.z, r: 1.15 },
   { x: 80.5, z: -4.6, r: 0.55 },          // 해돋이 전망 표지석
-  { x: 83.6, z: -6.6, r: 0.85 },          // 전망대 돌벤치  { x: 80.4, z: -1.0, r: 0.5 },           // 해탈문 안쪽 북쪽 석등
+  { x: 83.6, z: -6.6, r: 0.85 },          // 전망대 돌벤치
+  { x: 80.4, z: -1.0, r: 0.5 },           // 해탈문 안쪽 북쪽 석등
   { x: 80.4, z: 4.0, r: 0.5 },            // 해탈문 안쪽 남쪽 석등
-  { x: 86.2, z: -8.2, r: 0.5 },           // 제3대웅전 계단 북쪽 석등
-  { x: 80.8, z: 4.4, r: 0.5 },            // 제3대웅전 계단 남쪽 석등
+  { x: 87.2, z: -12.6, r: 0.5 },          // v3.14.6: 소원 돌탑 북쪽 석등 — (86.2,-8.2)에서 옮김(돌탑 연출 카메라 가림 방지) · 0.57m 겹쳐 있던 중복 석등(80.8,4.4) 정리
   { x: 94.4, z: 14.4, r: 0.5 }, { x: 104.5, z: 12.6, r: 0.5 },      // 남쪽 난간가 석등
   { x: 113.0, z: -8.5, r: 0.5 }, { x: 113.0, z: 3.5, r: 0.5 },      // 제3대웅전 동쪽(뒤) 석등
   { x: 79.8, z: -3.6, r: 0.45 }, { x: 84.2, z: 12.6, r: 0.45 },      // 산언덕 안내 표지판
@@ -5379,11 +5379,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.5'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.6'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.5'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.6'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6110,11 +6110,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.5'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.6'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.5'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.6'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6177,7 +6177,7 @@ export function createWorld(THREE, renderer) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.5');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.6');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -6966,8 +6966,9 @@ export function createWorld(THREE, renderer) {
     });
     // 입상 광장 석등 4기 + 제2대웅전 앞 2기
     [[31.8, 8.2, 1.0], [49.6, 10.8, 1.0], [47.3, 14.4, 1.0], [40.5, 14.3, 1.0], [32.2, 0.6, 1.05], [46.4, 0.6, 1.05]].forEach(([x, z, s]) => L.push([x, 0, z, s]));
-    // 산언덕 꼭대기 석등 (돌난간 안쪽) — v3.11.0: 넓어진 광장·앞마당에 맞춰 8기로 재배치 (해탈문 앞 2 · 계단 좌우 2 · 남쪽 난간가 2 · 동쪽 뒤 2)
-    [[80.4, -1.0, 1.05], [80.4, 4.0, 1.05], [86.2, -8.2, 0.95], [80.8, 4.4, 0.95], [94.4, 14.4, 0.95], [104.5, 12.6, 0.95], [113.0, -8.5, 0.95], [113.0, 3.5, 0.95]].forEach(([x, z, s]) => L.push([x, HILL.H, z, s]));
+    // 산언덕 꼭대기 석등 (돌난간 안쪽) — v3.14.6: 소원 돌탑 연출 카메라를 가리던 석등을 (86.2,-8.2) → (87.2,-12.6) 돌탑 북쪽으로 옮기고,
+    //   해탈문 남쪽 석등(80.4,4.0)과 0.57m 겹쳐 있던 중복 석등(80.8,4.4)을 정리해 7기 (해탈문 앞 2 · 돌탑 북쪽 1 · 남쪽 난간가 2 · 동쪽 뒤 2)
+    [[80.4, -1.0, 1.05], [80.4, 4.0, 1.05], [87.2, -12.6, 0.95], [94.4, 14.4, 0.95], [104.5, 12.6, 0.95], [113.0, -8.5, 0.95], [113.0, 3.5, 0.95]].forEach(([x, z, s]) => L.push([x, HILL.H, z, s]));
     // 12지신 광장 석등 4기 (v3.4.3 — 다리 어귀 양옆 · 광장 북서·북동)
     ZODIAC.lanterns.forEach(([x, z]) => L.push([x, ZODIAC.y, z, 1.05]));
     // v3.5.0 — 네 번째 다리(BRIDGE4) 어귀 기둥 위 4기 · 치유의 공원 석등 13기
@@ -7628,7 +7629,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.5'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.6'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7666,11 +7667,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.5'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.6'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.5'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.6'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7794,7 +7795,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.5');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.6');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8311,7 +8312,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.5'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.6'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -8401,7 +8402,7 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.5'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.6'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -8409,7 +8410,7 @@ export function createWorld(THREE, renderer) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.5'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.6'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -8526,7 +8527,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.5');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.6');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
