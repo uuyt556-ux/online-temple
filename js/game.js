@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.14.1';
+} from './data.js?v=3.14.2';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.14.1';
-import { Sfx } from './audio.js?v=3.14.1';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.1';
+} from './store.js?v=3.14.2';
+import { Sfx } from './audio.js?v=3.14.2';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.2';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.14.1';
-import { createDevotees } from './devotees.js?v=3.14.1';
+} from './deco.js?v=3.14.2';
+import { createDevotees } from './devotees.js?v=3.14.2';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -29,18 +29,18 @@ import {
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES
-} from './world.js?v=3.14.1';
+} from './world.js?v=3.14.2';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.14.1';
-import { createLive } from './live.js?v=3.14.1';
+} from './strings.js?v=3.14.2';
+import { createLive } from './live.js?v=3.14.2';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.14.1';
+} from './mala.js?v=3.14.2';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.14.1';
+} from './auth.js?v=3.14.2';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
