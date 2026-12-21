@@ -5379,11 +5379,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.6'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.7'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.6'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.7'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6110,11 +6110,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.6'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.7'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.6'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.7'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6177,7 +6177,7 @@ export function createWorld(THREE, renderer) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.6');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.7');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -7629,7 +7629,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.6'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.7'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7667,11 +7667,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.6'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.7'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.6'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.7'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7795,7 +7795,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.6');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.7');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8312,7 +8312,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.6'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.7'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -8402,7 +8402,7 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.6'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.7'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -8410,7 +8410,7 @@ export function createWorld(THREE, renderer) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.6'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.7'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -8527,7 +8527,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.6');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.7');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9992,6 +9992,10 @@ export function createWorld(THREE, renderer) {
     }
     g.putImageData(img, 0, 0);
   });
+  // v3.14.7 — 빛 원뿔(사각형 두 장이 교차하는 얇은 빛줄기)은 멀리서 비스듬히 보면 밉맵이 좁은 빛줄기 알파를 주변 투명 픽셀과 평균내버려
+  // 거리에 따라 빛 원뿔이 통째로 흐려져 사라진다(특히 비등방성 필터링이 약한 모바일 GPU에서 12지신 제단 빔이 다리 위 거리에서 소멸).
+  // 밉맵을 끄고 선형 필터로만 샘플링해 거리와 무관하게 빛줄기 밝기를 유지한다.
+  texNLBeam.generateMipmaps = false; texNLBeam.minFilter = THREE.LinearFilter; texNLBeam.needsUpdate = true;
   const nlBeamMat = new THREE.MeshBasicMaterial({ map: texNLBeam, color: 0xffd9a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
   const nlBeamGeo = new THREE.PlaneGeometry(1, 1); nlBeamGeo.translate(0, 0.5, 0); nlBeamGeo.rotateX(Math.PI / 2);
 
@@ -10306,17 +10310,28 @@ export function createWorld(THREE, renderer) {
     }
 
     // 4) 빛망울 — 업라이트 24기 + 제단 지중등 8기 = 32기 (Points 1콜) · 빛 원뿔 전체 1콜
+    //    v3.14.7: 정점을 광장 중앙(Z.cx, Z.cz) 기준 로컬 좌표로 바꾸고 메시를 광장 중앙에 둔다 —
+    //    (원점에 두면 투명 객체 정렬에서 카메라보다 훨씬 먼 물체로 취급되어 다른 가산 광층과의 그리기 순서가 뒤틀릴 수 있다)
     {
+      const localize = (arr) => {
+        const out = new Float32Array(arr.length);
+        for (let i = 0; i < arr.length; i += 3) { out[i] = arr[i] - Z.cx; out[i + 1] = arr[i + 1]; out[i + 2] = arr[i + 2] - Z.cz; }
+        return out;
+      };
       const pg = new THREE.BufferGeometry();
-      pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glowPos), 3));
+      pg.setAttribute('position', new THREE.BufferAttribute(localize(glowPos), 3));
+      pg.computeBoundingSphere();
       const pts = new THREE.Points(pg, zodGlowMat);
+      pts.position.set(Z.cx, 0, Z.cz);
       pts.frustumCulled = false; g.add(pts);
       if (beamPos.length) {
         const bgeo = new THREE.BufferGeometry();
-        bgeo.setAttribute('position', new THREE.Float32BufferAttribute(beamPos, 3));
+        bgeo.setAttribute('position', new THREE.Float32BufferAttribute(localize(beamPos), 3));
         bgeo.setAttribute('uv', new THREE.Float32BufferAttribute(beamUv, 2));
         bgeo.setIndex(beamIdx);
+        bgeo.computeBoundingSphere();
         const beamMesh = new THREE.Mesh(bgeo, zodBeamMat);
+        beamMesh.position.set(Z.cx, 0, Z.cz);
         beamMesh.frustumCulled = false; g.add(beamMesh);
       }
     }
@@ -10477,6 +10492,8 @@ export function createWorld(THREE, renderer) {
       }
       c.putImageData(img, 0, 0);
     });
+    // v3.14.7 — 가늘고 긴 금빛 발광 띠도 먼 거리에서 밉맵 평균으로 사라지지 않게 밉맵 없이 선형 필터로 샘플링
+    texStLine.generateMipmaps = false; texStLine.minFilter = THREE.LinearFilter; texStLine.needsUpdate = true;
     const texStPool = canvasTex(128, 128, (c) => {
       const gr = c.createRadialGradient(64, 64, 0, 64, 64, 64);
       gr.addColorStop(0, 'rgba(255,255,255,0.92)');
