@@ -1189,6 +1189,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .name-labels, .name-bubble { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
 .name-bubble {
   inset: auto;
+  left: 0;
+  top: 0;
   position: absolute;
   transform: translate(-50%, -100%);
   display: inline-flex;
@@ -1205,7 +1207,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   white-space: nowrap;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
-  will-change: transform, left, top;
+  will-change: transform;
 }
 .name-bubble b {
   display: inline-grid; place-items: center;
@@ -1218,6 +1220,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 }
 .name-other {
   position: absolute;
+  left: 0;
+  top: 0;
   transform: translate(-50%, -100%);
   padding: 2px 8px;
   border-radius: 99px;
@@ -1229,7 +1233,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   white-space: nowrap;
   opacity: 0;
   transition: opacity 0.3s ease;
-  will-change: transform, left, top;
+  will-change: transform;
 }
 .name-other.is-on { opacity: 0.92; }
 
@@ -2111,3 +2115,28 @@ body.is-scene #liveMeet, body.is-scene #liveChat { display: none !important; }
 }
 .time-opt:active { transform: scale(0.93); }
 @media (max-width: 360px) { .time-opt { font-size: 9px; padding: 3px 5px; } }
+
+
+/* ══════════ v3.14.10 — 일반 스마트폰 성능: 매 프레임 다시 블러하는 캔버스 위 HUD 유리 효과(backdrop-filter) 제거 ══════════
+   (모바일·터치 기기에서만. 배경을 살짝 더 불투명하게 해 글자 가독성은 유지) */
+@media (max-width: 720px), (pointer: coarse) {
+  :root { --glass: rgba(12, 36, 28, 0.72); }
+  .brand, .pill, .icon-btn, .joy, .act-btn, .hint, .profile-chip, .name-bubble,
+  .travel-toggle, .travel-menu, .cine-caption, .time-toggle {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .name-bubble { background: rgba(255, 252, 240, 0.94); }
+  .hint { background: rgba(10, 30, 24, 0.82); }
+  .joy { background: radial-gradient(circle at 50% 45%, rgba(20, 52, 40, 0.62), rgba(10, 32, 25, 0.8)); }
+}
+body.is-mobile { --glass: rgba(12, 36, 28, 0.72); }
+body.is-mobile .brand, body.is-mobile .pill, body.is-mobile .icon-btn, body.is-mobile .joy, body.is-mobile .act-btn,
+body.is-mobile .hint, body.is-mobile .profile-chip, body.is-mobile .name-bubble, body.is-mobile .travel-toggle,
+body.is-mobile .travel-menu, body.is-mobile .cine-caption, body.is-mobile .time-toggle {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.is-mobile .name-bubble { background: rgba(255, 252, 240, 0.94); }
+body.is-mobile .hint { background: rgba(10, 30, 24, 0.82); }
+body.is-mobile .joy { background: radial-gradient(circle at 50% 45%, rgba(20, 52, 40, 0.62), rgba(10, 32, 25, 0.8)); }

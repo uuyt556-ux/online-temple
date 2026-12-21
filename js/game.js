@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.14.9';
+} from './data.js?v=3.14.10';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.14.9';
-import { Sfx } from './audio.js?v=3.14.9';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.9';
+} from './store.js?v=3.14.10';
+import { Sfx } from './audio.js?v=3.14.10';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.10';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.14.9';
-import { createDevotees } from './devotees.js?v=3.14.9';
+} from './deco.js?v=3.14.10';
+import { createDevotees } from './devotees.js?v=3.14.10';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -30,18 +30,18 @@ import {
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES
-} from './world.js?v=3.14.9';
+} from './world.js?v=3.14.10';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.14.9';
-import { createLive } from './live.js?v=3.14.9';
+} from './strings.js?v=3.14.10';
+import { createLive } from './live.js?v=3.14.10';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.14.9';
+} from './mala.js?v=3.14.10';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.14.9';
+} from './auth.js?v=3.14.10';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -309,7 +309,11 @@ const __temple = {
       return w ? { uiMode: timeMode, ...w } : { uiMode: timeMode };
     }
   },
-  frame: 0
+  frame: 0,
+  /* v3.14.10 — 성능 · 적응형 화질 (검증·디버그용) */
+  get quality() { return qualityInfo(); },
+  setQuality: (t) => applyQuality(t, 'manual'),
+  get perf() { return { paused: qual.paused, lightsVisible: trackedLights.filter((l) => l.visible).length, lightsTotal: trackedLights.length, drawCalls: renderer ? renderer.info.render.calls : 0, triangles: renderer ? renderer.info.render.triangles : 0 }; }
 };
 window.__temple = __temple;
 
@@ -374,11 +378,13 @@ function openModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
   el.hidden = false;
+  MENU_OPEN = true;
   resetInput();
 }
 function closeModal(id) {
   const el = document.getElementById(id);
   if (el) el.hidden = true;
+  MENU_OPEN = isModalOpen();
 }
 function isModalOpen() {
   return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal', 'altarModal', 'restModal', 'vowModal'].some((id) => {
@@ -3031,18 +3037,21 @@ function buildNameLabels() {
 }
 
 let labelTick = 0;
+let pbX = -999, pbY = -999;
 function updateNameLabels() {
   if (!camera) return;
   labelTick++;
   const pb = $('#playerBubble');
   if (pb) {
     const show = introDone && !isModalOpen() && !sceneShow.active;
-    pb.hidden = !show;
+    if (pb.hidden === show) pb.hidden = !show;
     if (show) {
       projV.set(player.x, player.y + 1.62, player.z).project(camera);
       if (projV.z < 1) {
-        pb.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-        pb.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+        // v3.14.10 — left/top(레이아웃) 대신 transform(합성 전용) + 위치가 바뀔 때만 DOM 쓰기
+        const x = Math.round((projV.x * 0.5 + 0.5) * window.innerWidth);
+        const y = Math.round((-projV.y * 0.5 + 0.5) * window.innerHeight);
+        if (x !== pbX || y !== pbY) { pbX = x; pbY = y; pb.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`; }
       }
     }
   }
@@ -3076,14 +3085,30 @@ function updateNameLabels() {
   devotees.list.forEach((p, i) => {
     const el = labelEls[i];
     if (!el) return;
-    const gp = p.group.position;
-    const d = Math.hypot(gp.x - player.x, gp.z - player.z);
-    projV.set(gp.x, gp.y + 1.45, gp.z).project(camera);
-    if (projV.z > 1) { el.classList.remove('is-on'); return; }
-    el.style.left = ((projV.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-    el.style.top = ((-projV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-    el.classList.toggle('is-on', !closeMenu && d < 13);
+    let on = false;
+    if (!closeMenu && p.group.visible && !p.lodHidden) {
+      const gp = p.group.position;
+      const d = Math.hypot(gp.x - player.x, gp.z - player.z);
+      if (d < 13) {
+        projV.set(gp.x, gp.y + 1.45, gp.z).project(camera);
+        if (projV.z <= 1) {
+          on = true;
+          const x = Math.round((projV.x * 0.5 + 0.5) * window.innerWidth);
+          const y = Math.round((-projV.y * 0.5 + 0.5) * window.innerHeight);
+          if (x !== el._lx || y !== el._ly) { el._lx = x; el._ly = y; el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`; }
+        }
+      }
+    }
+    if (el._on !== on) { el._on = on; el.classList.toggle('is-on', on); }
   });
+}
+/* 모달이 화면을 덮는 순간 이름표·안내 프롬프트를 숨긴다(배경 렌더를 멈추므로 DOM 에서도 가린다) */
+function hideLabelsForModal() {
+  const pb = $('#playerBubble');
+  if (pb && !pb.hidden) pb.hidden = true;
+  for (const el of labelEls) { if (el && el._on) { el._on = false; el.classList.remove('is-on'); } }
+  const pr = $('#prompt'); if (pr && !pr.hidden) pr.hidden = true;
+  const rs = $('#restSpeech'); if (rs && (!rs.hidden || rs.classList.contains('is-on'))) { rs.classList.remove('is-on'); rs.hidden = true; }
 }
 
 /* ───────────── 108 염주 ───────────── */
@@ -3113,7 +3138,8 @@ function ensureMalaView() {
   malaView = createMalaView(cv, {
     onCount: (next, prev) => malaCounted(next, prev),
     onComplete: () => completeMala(),
-    onGesture: () => { Sfx.unlock(); }
+    onGesture: () => { Sfx.unlock(); },
+    dprCap: () => (qual.tier >= 2 ? 1.5 : 2)
   });
   malaView.setStyle(malaStyleKey());
   malaView.setValue(state.mala.progress, false);
@@ -3710,6 +3736,100 @@ function refreshLocaleUI() {
   } catch (e) { /* 화면이 아직 준비되지 않은 경우는 조용히 넘어간다 */ }
 }
 
+/* ───────────── v3.14.10 — 일반 스마트폰 성능 최적화 · 적응형 화질 ─────────────
+   · 기기(터치 여부·화면 배율·코어/메모리)에 맞는 pixelRatio 상한을 먼저 고르고,
+     프레임이 계속 느리면 0→1→2→3 단계로 자동으로 낮춘다(해상도·그림자·야간 보조등·도반 표시).
+   · 모달(108염주·불전함·공양품점·설정 등)이 화면을 덮으면 배경 3D 렌더와 월드 애니메이션을 멈춘다. */
+const IS_TOUCH = (() => {
+  try {
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  } catch (e) { return false; }
+})();
+const DEVICE_DPR = Math.max(1, window.devicePixelRatio || 1);
+const Q_CAPS_TOUCH = [1.5, 1.25, 1.0, 0.8];     // 단계별 pixelRatio 상한 (터치 기기)
+const Q_CAPS_DESK = [2.0, 1.5, 1.25, 1.0];
+const Q_TIERS = 4;
+const LOW_POWER_HINT = (() => {
+  const c = navigator.hardwareConcurrency || 8;
+  const m = navigator.deviceMemory || 8;
+  return c <= 4 || m <= 3;
+})();
+const QUAL_START = (IS_TOUCH && LOW_POWER_HINT) ? 1 : 0;
+const qual = { tier: QUAL_START, floor: QUAL_START, auto: true, fps: 0, drops: 0, holds: 0, lastDrop: 0, paused: false, devLod: 0, devLodAt: 0, transitions: 0 };
+const trackedLights = [];
+
+function qualityCap(tier) {
+  const caps = IS_TOUCH ? Q_CAPS_TOUCH : Q_CAPS_DESK;
+  return caps[Math.max(0, Math.min(caps.length - 1, tier))];
+}
+function qualityInfo() {
+  return {
+    tier: qual.tier, floor: qual.floor, cap: qualityCap(qual.tier), pixelRatio: renderer ? renderer.getPixelRatio() : 0,
+    shadows: !!(renderer && renderer.shadowMap.enabled), antialias: !!(renderer && renderer.getContextAttributes && (renderer.getContextAttributes() || {}).antialias),
+    touch: IS_TOUCH, deviceDpr: DEVICE_DPR, lowPowerHint: LOW_POWER_HINT, auto: qual.auto, fps: qual.fps, drops: qual.drops,
+    paused: qual.paused, devoteeLod: qual.devLod, transitions: qual.transitions
+  };
+}
+/* 켜져 있는(강도 > 0) 라이트만 셰이더가 계산한다 — 꺼진 야간등·보조등은 visible=false 로 빼서 라이트 수를 크게 줄인다.
+   (낮: 39개 중 16개만 / 밤에도 꺼진 것은 제외) */
+function syncLightVisibility() {
+  for (let i = 0; i < trackedLights.length; i++) {
+    const l = trackedLights[i];
+    const on = !(l.userData && l.userData.perfOff) && (l.intensity || 0) > 0.002;
+    if (l.visible !== on) l.visible = on;
+  }
+}
+function applyDevoteeLod(force) {
+  if (!devotees || !devotees.list) return;
+  const now = performance.now();
+  if (!force && now - qual.devLodAt < 1200) return;
+  qual.devLodAt = now;
+  const t = qual.devLod;
+  devotees.list.forEach((p, i) => {
+    if (!p.group) return;
+    let show = true;
+    if (t >= 2) {
+      const d = Math.hypot(p.group.position.x - player.x, p.group.position.z - player.z);
+      if (d > 24) show = false;
+    }
+    if (t >= 3 && (i % 2 === 1)) show = false;
+    p.lodHidden = !show;
+    if (p.group.visible !== show) p.group.visible = show;
+  });
+}
+function applyQuality(tier, reason) {
+  if (!renderer) return;
+  const t = Math.max(0, Math.min(Q_TIERS - 1, tier));
+  const changed = qual.tier !== t || !qual.transitions;
+  qual.tier = t;
+  renderer.setPixelRatio(Math.min(DEVICE_DPR, qualityCap(t)));
+  resize();
+  const wantShadow = (t === 0) || (!IS_TOUCH && t === 1);
+  if (renderer.shadowMap.enabled !== wantShadow) {
+    renderer.shadowMap.enabled = wantShadow;
+    if (scene) scene.traverse((o) => {
+      if (o.isMesh && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => { m.needsUpdate = true; });
+      }
+    });
+  }
+  // 2단계 이상(많이 느린 기기): 밤 경관용 작은 보조 포인트라이트(기본 세기 16 미만)는 잠시 끈다
+  if (world && world.lights && world.lights.nightLights) {
+    const Ls = world.lights.nightLights, Bs = world.lights.nightLightBases || [];
+    for (let i = 0; i < Ls.length; i++) {
+      const l = Ls[i];
+      if (l && l.userData) l.userData.perfOff = (t >= 2) && ((Bs[i] || 0) < 16);
+    }
+  }
+  qual.devLod = t;
+  applyDevoteeLod(true);
+  __temple.lowQuality = t >= 1;
+  __temple.qualityTier = t;
+  if (!qual.transitions || changed) qual.transitions += 1;
+  if (reason) __temple.lastQualityReason = reason;
+}
+
 async function boot() {
   registerSW();
   ensureToday();
@@ -3738,8 +3858,10 @@ async function boot() {
       }
     } catch (e) { /* 무시 */ }
   });
+  // v3.14.10 — 고해상도 휴대폰은 MSAA(antialias) 대신 픽셀 밀도로 선명도를 유지해 GPU 부담을 크게 줄인다
+  const useAA = !IS_TOUCH || DEVICE_DPR < 1.75;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: useAA, powerPreference: 'high-performance', alpha: false });
   } catch (e) {
     showFatal('이 브라우저에서는 3D 그래픽(WebGL)을 열 수 없습니다. 삼성 인터넷 또는 크롬 최신 버전에서 다시 열어 주세요.');
     return;
@@ -3748,19 +3870,19 @@ async function boot() {
     showFatal('이 브라우저에서는 3D 그래픽(WebGL)을 열 수 없습니다.');
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(DEVICE_DPR, qualityCap(qual.tier)));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.96;
-  renderer.shadowMap.enabled = !window.__noShadow;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !window.__noShadow && ((qual.tier === 0) || (!IS_TOUCH && qual.tier === 1));
+  renderer.shadowMap.type = IS_TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xcfeaf2, 46, 135);
 
   setIntro(34, t('푸른 산과 기와지붕을 짓는 중'));
   await nextFrame();
-  world = createWorld(THREE, renderer);
+  world = createWorld(THREE, renderer, { shadowSize: IS_TOUCH ? 512 : 1024 });
   scene.add(world.root);
   scene.environment = world.envMap;
   scene.environmentIntensity = 0.42;
@@ -3804,6 +3926,14 @@ async function boot() {
   if (dvCount) dvCount.textContent = devotees.list.length;
 
   camera = new THREE.PerspectiveCamera(baseFov(), window.innerWidth / window.innerHeight, 0.1, 420);
+
+  // v3.14.10 — 라이트 목록을 모아 두고, 꺼진 라이트(강도 0)는 렌더에서 뺀다
+  trackedLights.length = 0;
+  scene.traverse((o) => { if (o.isLight) trackedLights.push(o); });
+  syncLightVisibility();
+  if (IS_TOUCH || qual.tier > 0) { try { document.body.classList.add('is-mobile'); } catch (e) { /* 무시 */ } }
+  __temple.lowQuality = qual.tier >= 1;
+  __temple.qualityTier = qual.tier;
 
   ensureMalaView();
   renderTypePicker();
@@ -4598,7 +4728,7 @@ function bindControls() {
 }
 
 /* ───────────── 메인 루프 ───────────── */
-let lastNow = 0, fpsFrames = 0, fpsAcc = 0, tuned = false, goodWindows = 0;
+let lastNow = 0, fpsFrames = 0, fpsAcc = 0;
 function frame(nowMs) {
   requestAnimationFrame(frame);
   const now = nowMs / 1000;
@@ -4608,8 +4738,21 @@ function frame(nowMs) {
   const rawDt = Math.min(1, dt);
   if (dt > 0.1) dt = 0.1;
   if (dt <= 0) dt = 0.0001;
-  elapsed += dt;
   __temple.frame += 1;
+
+  // v3.14.10 — 모달(108염주 · 불전함 · 공양품점 · 설정 · 법문 · 12지신 등)이 화면을 덮으면
+  //   배경 3D 씬 렌더와 월드 애니메이션을 멈춘다(CPU/GPU·발열·배터리 절약 → 모달·염주가 훨씬 부드러움).
+  //   닫히는 순간 다음 프레임부터 그대로 이어서 그린다(elapsed 를 멈춰 두어 애니메이션이 건너뛰지 않음).
+  const modalOpen = introDone && isModalOpen();
+  MENU_OPEN = modalOpen;
+  if (modalOpen) {
+    if (!qual.paused) { qual.paused = true; hideLabelsForModal(); }
+    if (live) live.update(dt, elapsed);
+    return;
+  }
+  if (qual.paused) qual.paused = false;
+
+  elapsed += dt;
 
   if (bellCd > 0) bellCd -= dt;
 
@@ -4639,6 +4782,7 @@ function frame(nowMs) {
   }
   updateCamera(dt);
   updateNameLabels();
+  if (qual.devLod >= 2) applyDevoteeLod(false);
 
   // 도반의 합장 인사 토스트
   if (introDone && devotees) {
@@ -4653,30 +4797,27 @@ function frame(nowMs) {
   promptTimer += dt;
   if (promptTimer > 0.12) { promptTimer = 0; updatePrompt(); updateShopProximity(); }
 
+  // v3.14.10 — 꺼진 라이트(야간등·보조등)는 셰이더에서 제외
+  syncLightVisibility();
   renderer.render(scene, camera);
 
-  // 저사양 자동 화질 조정 (30프레임 평균이 28fps 미만이면 해상도·그림자를 낮춤)
-  if (!tuned && !window.__holdQuality) {
+  // v3.14.10 — 적응형 화질: 30프레임 평균 fps 가 26 미만이면 화질 단계를 한 단계 내린다(최대 3단계까지)
+  if (qual.auto && !window.__holdQuality && introDone) {
     fpsFrames++; fpsAcc += rawDt;
-    if (fpsFrames >= 30 && introDone) {
+    if (fpsFrames >= 30) {
       const fps = fpsFrames / Math.max(0.001, fpsAcc);
       __temple.measuredFps = Math.round(fps);
+      qual.fps = Math.round(fps);
       fpsFrames = 0; fpsAcc = 0;
-      if (fps < 28) {
-        renderer.setPixelRatio(1.0);
-        resize();
-        renderer.shadowMap.enabled = false;
-        scene.traverse((o) => {
-          if (o.isMesh && o.material) {
-            const mats = Array.isArray(o.material) ? o.material : [o.material];
-            mats.forEach((m) => { m.needsUpdate = true; });
-          }
-        });
-        __temple.lowQuality = true;
-        tuned = true;
+      const nowP = performance.now();
+      if (fps < 26 && qual.tier < Q_TIERS - 1 && nowP - qual.lastDrop > 2500) {
+        qual.drops += 1; qual.lastDrop = nowP; qual.holds = 0;
+        applyQuality(qual.tier + 1, 'slow ' + Math.round(fps) + 'fps');
+      } else if (fps > 52 && qual.tier > qual.floor && nowP - qual.lastDrop > 20000) {
+        qual.holds += 1;
+        if (qual.holds >= 4) { qual.holds = 0; qual.lastDrop = nowP - 8000; applyQuality(qual.tier - 1, 'fast ' + Math.round(fps) + 'fps'); }
       } else {
-        goodWindows += 1;
-        if (goodWindows >= 3) tuned = true;
+        qual.holds = 0;
       }
     }
   }
@@ -4686,5 +4827,4 @@ function frame(nowMs) {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
-// 메뉴(모달) 열림 상태를 추적해 이동 잠금
-setInterval(() => { MENU_OPEN = isModalOpen(); }, 120);
+// 메뉴(모달) 열림 상태는 openModal/closeModal 과 메인 루프(frame)가 즉시 갱신한다

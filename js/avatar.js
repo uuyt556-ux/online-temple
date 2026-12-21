@@ -4,7 +4,7 @@
    v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
 
-import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.14.9';
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.14.10';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -42,6 +42,70 @@ export const SEEK_ACTION_DUR = {
  * @param {object} THREE three 모듈
  * @param {{gender?:'male'|'female', detail?:'full'|'low'}} opts
  */
+/* v3.14.10 — 일반폰 최적화: 한 골격(그룹) 안에 정적으로 붙은 같은 재질의 부품 메시를 하나로 합친다.
+   도반 1명당 메시 40개 → 약 25개(드로우콜 약 37% 절감). 그룹의 이동·회전(걷기·합장·큰절·고개)은
+   그대로 그룹 단위로 움직이므로 모습과 애니메이션은 바뀌지 않는다. */
+function mergeStaticGroup(THREE, group) {
+  const buckets = new Map();
+  for (const ch of group.children) {
+    if (!ch.isMesh || ch.isInstancedMesh || Array.isArray(ch.material)) continue;
+    if (!ch.geometry || !ch.geometry.attributes || !ch.geometry.attributes.position) continue;
+    let arr = buckets.get(ch.material);
+    if (!arr) { arr = []; buckets.set(ch.material, arr); }
+    arr.push(ch);
+  }
+  const removed = [];
+  for (const [mat, arr] of buckets) {
+    if (arr.length < 2) continue;
+    const ref = arr[0].geometry;
+    const attrs = Object.keys(ref.attributes).sort().join(',');
+    let ok = true;
+    for (const m of arr) {
+      const g = m.geometry;
+      if (Object.keys(g.attributes).sort().join(',') !== attrs || (!!g.index !== !!ref.index)) { ok = false; break; }
+      if (!g.attributes.normal || !g.attributes.uv) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const pos = [], nor = [], uvs = [], idx = [];
+    let vOff = 0;
+    for (const m of arr) {
+      m.updateMatrix();
+      const g = m.geometry.clone();
+      g.applyMatrix4(m.matrix);
+      const p = g.attributes.position.array, n = g.attributes.normal.array, uv = g.attributes.uv.array;
+      for (let i = 0; i < p.length; i++) pos.push(p[i]);
+      for (let i = 0; i < n.length; i++) nor.push(n[i]);
+      for (let i = 0; i < uv.length; i++) uvs.push(uv[i]);
+      if (g.index) { const ia = g.index.array; for (let i = 0; i < ia.length; i++) idx.push(ia[i] + vOff); }
+      vOff += g.attributes.position.count;
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    if (ref.index) geo.setIndex(vOff > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+    geo.computeBoundingSphere();
+    const merged = new THREE.Mesh(geo, mat);
+    merged.castShadow = arr.some((m) => m.castShadow);
+    merged.receiveShadow = arr.some((m) => m.receiveShadow);
+    merged.name = 'merged-' + (mat.type || 'part');
+    for (const m of arr) { group.remove(m); removed.push(m.geometry); }
+    group.add(merged);
+  }
+  return removed;
+}
+
+function compactFigure(THREE, root, groups) {
+  const removed = [];
+  for (const g of groups) { if (g) removed.push(...mergeStaticGroup(THREE, g)); }
+  if (!removed.length) return;
+  // 합쳐서 장면에서 빠진 원래 지오메트리 중, 아직 다른 메시가 쓰지 않는 것만 정리한다
+  const inUse = new Set();
+  root.traverse((o) => { if (o.isMesh && o.geometry) inUse.add(o.geometry); });
+  for (const g of removed) { if (g && !inUse.has(g) && g.dispose) g.dispose(); }
+}
+
 export function createFigure(THREE, opts = {}) {
   const gender = opts.gender === 'female' ? 'female' : 'male';
   const low = opts.detail === 'low';
@@ -691,9 +755,12 @@ export function createFigure(THREE, opts = {}) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 40), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.03;
+  ring.visible = false;   // v3.14.10 — 링 연출이 시작될 때만 보이게(불필요한 투명 드로우콜 제거)
   root.add(ring);
 
   root.traverse((o) => { if (o.isMesh && !low) o.castShadow = true; });
+  // v3.14.10 — 정적 부품 메시 병합 (드로우콜 절감 · 모습/애니메이션 동일)
+  try { compactFigure(THREE, root, [legL, legR, body, armL, armR, head, ...head.children.filter((c) => c && c.isGroup)]); } catch (e) { /* 병합 실패 시 원본 유지 */ }
 
   function dispose() {
     root.traverse((o) => {
@@ -1484,12 +1551,14 @@ export function createMonk(THREE, opts = {}) {
 
     // 이펙트 링
     if (ringT < 1.8) {
+      ring.visible = true;
       ringT += dt;
       const p = ringT / (ringKind === 'bow' ? 1.6 : (ringKind === 'peace' ? 1.35 : 1.0));
       const pr = clamp01(p);
       ring.scale.setScalar(0.6 + pr * 1.4);
       ringMat.opacity = Math.max(0, 1 - pr) * 0.7;
     } else {
+      if (ring.visible) ring.visible = false;
       ringMat.opacity = 0;
     }
 

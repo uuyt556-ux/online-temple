@@ -333,6 +333,8 @@ export function createMalaView(canvas, hooks = {}) {
   const onComplete = typeof hooks.onComplete === 'function' ? hooks.onComplete : () => {};
   // 모든 입력(탭 · 스와이프 · 키보드) 순간에 호출 — 모바일 AudioContext 잠금 해제용 (v3.3.3)
   const onGesture = typeof hooks.onGesture === 'function' ? hooks.onGesture : () => {};
+  // v3.14.10 — 화면 pixel ratio 상한(기본 2 · 저화질 단계에선 1.5). 일반폰의 2.5~3배 캔버스를 줄인다
+  const dprCap = typeof hooks.dprCap === 'function' ? hooks.dprCap : () => 2;
 
   let dpr = 1, W = 0, H = 0;
   let style = styleByKey(DEFAULT_STYLE);
@@ -359,7 +361,26 @@ export function createMalaView(canvas, hooks = {}) {
   let opening = 0;
   let lastItems = [];        // 마지막 draw()에서 그린 알들 (검증·디버그용)
   let lastActiveI = null;
+  let lastDraw = 0;
+  const items = [];          // v3.14.10 — 매 프레임 새 배열을 만들지 않고 재사용
   const rollAngle = () => (offset * ROLL_PER_BEAD) % TAU;   // 알이 구른 각도(rad)
+
+  /* v3.14.10 — 프레임마다 만들던 방사형 그라데이션(광휘·링)을 한 번만 그려 캐시한 스프라이트로 대체 */
+  function makeGlowSprite(size, stops) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const g = cv.getContext('2d');
+    if (!g) return cv;
+    const r = size / 2;
+    const gr = g.createRadialGradient(r, r, 0, r, r, r);
+    stops.forEach(([p, col]) => gr.addColorStop(p, col));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, size, size);
+    return cv;
+  }
+  const glowHalo = makeGlowSprite(128, [[0, 'rgba(255,226,150,1)'], [0.4, 'rgba(255,206,110,0.22)'], [1, 'rgba(255,206,110,0)']]);
+  const glowApex = makeGlowSprite(128, [[0, 'rgba(255,244,210,1)'], [1, 'rgba(255,244,210,0)']]);
+  const glowRim = makeGlowSprite(128, [[0, 'rgba(255,226,150,0)'], [0.685, 'rgba(255,226,150,0)'], [0.95, 'rgba(255,226,150,0.9)'], [1, 'rgba(255,226,150,0)']]);
 
   /* ── 스프라이트 ── */
   function spriteFor(st, marker) {
@@ -379,7 +400,7 @@ export function createMalaView(canvas, hooks = {}) {
     const rect = canvas.getBoundingClientRect();
     W = Math.max(1, Math.round(rect.width));
     H = Math.max(1, Math.round(rect.height));
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    dpr = Math.min(Math.max(1, dprCap()), window.devicePixelRatio || 1);
     const dw = Math.round(W * dpr), dh = Math.round(H * dpr);
     if (canvas.width !== dw || canvas.height !== dh) {
       canvas.width = dw;
@@ -507,30 +528,20 @@ export function createMalaView(canvas, hooks = {}) {
     const stepGlow = anim ? Math.sin(Math.min(1, anim.t / anim.dur) * Math.PI) : 0;
     const roll = rollAngle();
 
-    // 활성 알 뒤 광휘
+    // 활성 알 뒤 광휘 (v3.14.10 — 미리 그린 스프라이트로 대체)
     const haloR = S * (3.6 + stepGlow * 0.35);
-    const hg = ctx.createRadialGradient(activePos.x, activePos.y, 0, activePos.x, activePos.y, haloR);
-    hg.addColorStop(0, `rgba(255, 226, 150, ${0.30 + pulse * 0.12 + stepGlow * 0.10})`);
-    hg.addColorStop(0.4, 'rgba(255, 206, 110, 0.10)');
-    hg.addColorStop(1, 'rgba(255, 206, 110, 0)');
-    ctx.fillStyle = hg;
-    ctx.beginPath();
-    ctx.arc(activePos.x, activePos.y, haloR, 0, TAU);
-    ctx.fill();
+    ctx.globalAlpha = 0.30 + pulse * 0.12 + stepGlow * 0.10;
+    ctx.drawImage(glowHalo, activePos.x - haloR, activePos.y - haloR, haloR * 2, haloR * 2);
 
     // 흰 테두리 하이라이트가 살짝 번지는 효과
-    const hg2 = ctx.createRadialGradient(apexX, apexY, 0, apexX, apexY, S * 7);
-    hg2.addColorStop(0, 'rgba(255, 244, 210, 0.10)');
-    hg2.addColorStop(1, 'rgba(255, 244, 210, 0)');
-    ctx.fillStyle = hg2;
-    ctx.beginPath();
-    ctx.arc(apexX, apexY, S * 7, 0, TAU);
-    ctx.fill();
+    ctx.globalAlpha = 0.10;
+    ctx.drawImage(glowApex, apexX - S * 7, apexY - S * 7, S * 14, S * 14);
+    ctx.globalAlpha = 1;
 
     drawThread();
 
     /* 알 위치 수집 */
-    const items = [];
+    items.length = 0;
     let activeItem = null, activeD = 1e9;
     for (let i = 0; i < MALA_BEADS; i++) {
       let p = (i + offset) % MALA_BEADS;
@@ -571,13 +582,10 @@ export function createMalaView(canvas, hooks = {}) {
       ctx.rotate(roll);
       ctx.drawImage(sp.img || sp.canvas, -w / 2, -w / 2, w, w);
       ctx.restore();
-      const rim = ctx.createRadialGradient(activeItem.x, activeItem.y, r * 0.72, activeItem.x, activeItem.y, r * 1.05);
-      rim.addColorStop(0, 'rgba(255, 226, 150, 0)');
-      rim.addColorStop(1, `rgba(255, 226, 150, ${0.24 + pulse * 0.2})`);
-      ctx.fillStyle = rim;
-      ctx.beginPath();
-      ctx.arc(activeItem.x, activeItem.y, r * 1.05, 0, TAU);
-      ctx.fill();
+      const rimR = r * 1.05;
+      ctx.globalAlpha = 0.24 + pulse * 0.2;
+      ctx.drawImage(glowRim, activeItem.x - rimR, activeItem.y - rimR, rimR * 2, rimR * 2);
+      ctx.globalAlpha = 1;
     }
 
     // 활성 알 링
@@ -665,6 +673,10 @@ export function createMalaView(canvas, hooks = {}) {
     const dt = Math.max(0, Math.min(raw, MAX_FRAME_DT));   // 느린 기기에서도 건너뛰지 않고 굴러가게
     if (opening < 1) opening = Math.min(1, opening + dt * 3.2);
     step(dt);
+    // v3.14.10 — 알이 멈춰 있을 때는 약 30fps 로만 다시 그린다(굴러가는 동안은 매 프레임)
+    const idle = !anim && !dragMode && Math.abs(target - offset) < 1e-4 && opening >= 1;
+    if (idle && lastDraw && now - lastDraw < 31) return;
+    lastDraw = now;
     draw(now);
   }
 
