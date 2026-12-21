@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.14.4) 서비스 워커 · 캐시 online-temple-v3.14.4
+/* 용궁사 — 소원이 이루어지는 절 (v3.14.5) 서비스 워커 · 캐시 online-temple-v3.14.5
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -116,31 +116,32 @@
            동쪽 섬 해안선 안에 드는 해식암은 놓지 않도록 필터 추가 · 제1·제2·제3대웅전 마루·기단 침범 바위 전수 점검 완료 · sw 캐시 online-temple-v3.12.1 
    v3.14.0: 🪷 치유의 정자 관불의식(욕불) — 옥빛 연꽃 수반 · 감로수 물결 위 금빛 아기 부처님(탄생불 · 한 손은 하늘 한 손은 땅 · 둥근 두광) · 감로수 국자 · 정자 처마·기둥 오색 연등 13기(낮 화사 · 밤 발광) · 💧 관불의식 3D 모션(국자 들어 감로수 붓기 → 물줄기·물방울·연꽃 빛 파티클·수반 물결 → 합장 인사 · 공덕 +15 · KO/EN) · 구역 이동 '치유의 정자 · 관불의식' · sw 캐시 online-temple-v3.14.0
    v3.14.1: 🐘 치유의 정자 관불단 — 흰 코끼리 위 아기 부처님(탄생불) 교체 + 3D 보완(대표님 사진 투명 누끼 baby-buddha.webp · 노멀맵 · 실루엣 ExtrudeGeometry 금빛 입체 패널 두께 8.5cm·베벨 1.8cm · 머리 높이 3D 금빛 두광(원광·광선 16기·금테 2겹) · 빛망울 6기 · 감로수 물줄기·물방울·연꽃 파티클 좌표 보정) · sw 캐시 online-temple-v3.14.1
+   v3.14.5: 🪜 제3대웅전 오름길 '웅장한 넓은 화강암 돌계단' — 제2대웅전 섬 다리 끝(석등 입구)에서 해탈문·제3대웅전 앞마당으로 오르던 경사 돌길을 순폭 7.04m · 33단 화강암 대계단으로 교체(디딤판·챌판·밝은 코(nosing) · 계단 기울기를 따라 오르는 좌우 소맷돌(경계석)·덮개돌·기둥돌 3기씩 · 상단 돌 참 · 해탈문 돌난간·축대 개구부 확장) · 아바타가 계단 좌우 어디로든 막힘없이 오르내리도록 바닥 높이(33단 디딤판 단차)·통행 영역을 정확히 연동 · 밤에는 33단 코 밑 은은한 금빛 발광 라인 + 좌우 소맷돌 스텝등 22기(렌즈·빛망울·디딤판 빛 웅덩이) + 보조 PointLight 2기만 추가 · sw 캐시 online-temple-v3.14.5
    v3.14.4: 🪷 제1대웅전 앞마당 '광장 공동 발원' 연꽃 만다라 원판 포인트 인테리어 + 야간 무드등 — 원판 둘레 3겹 금동(청동 금빛) 링 테두리 · 흑운모 화강암 띠(24 방사형 음각 홈) · 등 간격 지중 무드등 12기(바닥 매립 · 최고 높이 ~6cm · 충돌 박스 없음) · 밤에는 연꽃 문양 자체 emissiveMap 발광 + 무드등 렌즈 발광 · 빛망울 · 은은한 상향 빛 · 바닥 빛 웅덩이 · 얇은 금빛 빛 고리 · 보조 PointLight 1기 · sw 캐시 online-temple-v3.14.4
    v3.14.3: 🖼️ 제3대웅전 약사여래 뒤 후불탱화 복구(v3.14.2 야간 경관조명의 재질 복제로 텍스처가 사라지던 문제 수정 · 밤에는 은은한 금빛 온백색 발광) — 🏮 12지신 광장 야간 무드등(석상 12기 앞 지중 업라이트 24기 · 은은한 빛 원뿔 · 빛망울 · 발치 빛 웅덩이 · 광장 재질 야간 발광) + ☯️ 중앙 태극팔괘 제단 조명(둘레 지중등 8기 · 상향 빛 · 바닥 빛 고리 · 중심광 · 태극팔괘 발광) · sw 캐시 online-temple-v3.14.3
    v3.14.2: 🔦 사찰 야간 경관조명 — 🌕 대형 청동 대불 연못 돌 테두리 투광등 4기(3D 금속 하우징·발광 렌즈·빛 원뿔·스포트라이트 4기·머리 뒤 금빛 후광)로 밤에도 대불 전신·얼굴·광배가 장엄하게 — 🏮 천왕문·해탈문·일주문·제1·2·3대웅전·범종각·산언덕 큰 범종각·치유의 정자 처마등 30기 + 핵심 포인트라이트 5기 + 단청·기와·목재·금빛 현판 emissiveMap 야간 발광 — 🕉️ 와불상·약사여래·포대화상·입상 부처님·사천왕 야간 발광 보강 · sw 캐시 online-temple-v3.14.2
    v3.13.0: 💬 채팅 비공개 전환(공용 광장은 접속 이후 실시간 대화만 · 과거 저장 이력 삭제) · 👥 친구 추가(검색 · 접속자 · 요청/수락/거절) · 1:1·단체방(초대·나가기·실시간 폴링 · 참여자만 조회) · 🎨 공양품점/아바타 꾸미기 45종 대폭 확장(의상 11 · 가사 5 · 머리모양 8 · 모자 12 · 소품 10 — 머리모양 슬롯 추가) · sw 캐시 online-temple-v3.13.0 */
-const CACHE = 'online-temple-v3.14.4';
+const CACHE = 'online-temple-v3.14.5';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.14.4',
-  './styles-live.css?v=3.14.4',
+  './styles.css?v=3.14.5',
+  './styles-live.css?v=3.14.5',
   './manifest.json',
-  './js/game.js?v=3.14.4',
-  './js/strings.js?v=3.14.4',
-  './js/mala.js?v=3.14.4',
-  './js/world.js?v=3.14.4',
-  './js/avatar.js?v=3.14.4',
-  './js/deco.js?v=3.14.4',
-  './js/devotees.js?v=3.14.4',
-  './js/live.js?v=3.14.4',
-  './js/social.js?v=3.14.4',
-  './js/audio.js?v=3.14.4',
-  './js/data.js?v=3.14.4',
-  './js/store.js?v=3.14.4',
-  './js/auth.js?v=3.14.4',
+  './js/game.js?v=3.14.5',
+  './js/strings.js?v=3.14.5',
+  './js/mala.js?v=3.14.5',
+  './js/world.js?v=3.14.5',
+  './js/avatar.js?v=3.14.5',
+  './js/deco.js?v=3.14.5',
+  './js/devotees.js?v=3.14.5',
+  './js/live.js?v=3.14.5',
+  './js/social.js?v=3.14.5',
+  './js/audio.js?v=3.14.5',
+  './js/data.js?v=3.14.5',
+  './js/store.js?v=3.14.5',
+  './js/auth.js?v=3.14.5',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -151,15 +152,15 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.14.4',
-  './assets/recline-v382-normal.webp?v=3.14.4',
-  './assets/recline-v382-height.png?v=3.14.4',
-  './assets/hall2-taenghwa.webp?v=3.14.4',
-  './assets/hotei-v3101.webp?v=3.14.4',
-  './assets/hotei-v3101-normal.webp?v=3.14.4',
-  './assets/hotei-v3101-height.png?v=3.14.4',
-  './assets/baby-buddha.webp?v=3.14.4',
-  './assets/baby-buddha-normal.webp?v=3.14.4',
+  './assets/recline-v382.webp?v=3.14.5',
+  './assets/recline-v382-normal.webp?v=3.14.5',
+  './assets/recline-v382-height.png?v=3.14.5',
+  './assets/hall2-taenghwa.webp?v=3.14.5',
+  './assets/hotei-v3101.webp?v=3.14.5',
+  './assets/hotei-v3101-normal.webp?v=3.14.5',
+  './assets/hotei-v3101-height.png?v=3.14.5',
+  './assets/baby-buddha.webp?v=3.14.5',
+  './assets/baby-buddha-normal.webp?v=3.14.5',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',

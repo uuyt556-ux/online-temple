@@ -7,11 +7,11 @@
    - 혼자일 때 가까운 AI 도반이 덕담으로 말풍선 대답
    ============================================================ */
 
-import { createDevotee } from './avatar.js?v=3.14.4';
-import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.14.4';
-import { t, isEn } from './strings.js?v=3.14.4';
-import { loadSession } from './auth.js?v=3.14.4';
-import { createSocial } from './social.js?v=3.14.4';
+import { createDevotee } from './avatar.js?v=3.14.5';
+import { normalizeAvatar, avatarSig, avatarPayload, avatarQuery } from './deco.js?v=3.14.5';
+import { t, isEn } from './strings.js?v=3.14.5';
+import { loadSession } from './auth.js?v=3.14.5';
+import { createSocial } from './social.js?v=3.14.5';
 
 export const LIVE_API = 'https://online-temple-chat.uuyt556.workers.dev';
 export const LIVE_ROOM = 'main';

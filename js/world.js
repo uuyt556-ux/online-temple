@@ -84,14 +84,65 @@ export function hillSFoot(th) {
   return 1 / Math.hypot(Math.cos(th) * HILL.topRx / HILL.Rx, Math.sin(th) * HILL.topRz / HILL.Rz);
 }
 
-/** 산언덕 지형 높이 — 꼭대기 마당은 평평한 H, 바깥은 산기슭까지 완만한 오르막 */
-export function hillHeightAt(x, z) {
+/** 산언덕 자연 지형 높이 — 꼭대기 마당은 평평한 H, 바깥은 산기슭까지 완만한 오르막 (v3.14.5 계단 공사 전 원래 지형) */
+export function hillNaturalHeightAt(x, z) {
   if (hillTopQ(x, z) <= 1) return HILL.H;
   const qF = hillQ(x, z);
   if (qF >= 1) return 0;
   const qT = hillTopQ(x, z);
   const t = Math.max(0, Math.min(1, qT * (1 - qF) / (qT - qF)));
   return HILL.H * (0.7 * t + 0.3 * t * t * (3 - 2 * t));
+}
+
+/* ── v3.14.5: 제3대웅전 오름길 — 해탈문 앞 웅장한 넓은 화강암 돌계단 ──
+   제2대웅전 섬 ↔ 산언덕 아치 목교(BRIDGE2) 동쪽 끝(석등 입구)에서 해탈문·제3대웅전 앞마당으로 오르는
+   경사 돌길 사면을 폭 7m가 넘는 디딤판 + 좌우 소맷돌(경계석)을 갖춘 사찰 대계단으로 바꾼다.
+   x축(서→동)을 따라 오르며 z = zc(1.5 = 다리·해탈문 축) 중심 대칭. 디딤판 단차가 그대로 아바타 바닥 높이다. */
+export const HILL_STAIRS = {
+  x0: 64.25,              // 첫 단 챌판(앞면) x — 다리 끝 석등 기둥 바로 동쪽
+  x1: 74.30,              // 마지막 단 뒤 끝 x (상단 돌 참 시작)
+  zc: 1.5,                // 계단 중심선 z (BRIDGE2 · 해탈문 통로와 같은 축)
+  halfW: 3.52,            // 디딤판 순폭 반폭 (순폭 7.04m)
+  cheekW: 0.56,           // 좌우 소맷돌(경계석) 두께
+  cheekOut: 4.08,         // 소맷돌 바깥선 반폭 (halfW + cheekW)
+  n: 33,                  // 단 수
+  yFoot: 2.50,            // 첫 단 앞 기준 높이
+  yTop: 10.07,            // 상단 돌 참 윗면 (= 해탈문 앞마당 석판 높이)
+  landingX1: 76.80        // 상단 돌 참 동쪽 끝 (= 해탈문 앞마당 서쪽 경계)
+};
+HILL_STAIRS.tread = (HILL_STAIRS.x1 - HILL_STAIRS.x0) / HILL_STAIRS.n;     // 0.3045m
+HILL_STAIRS.rise = (HILL_STAIRS.yTop - HILL_STAIRS.yFoot) / HILL_STAIRS.n; // 0.2294m
+/** 계단 k번째(0 = 맨 아래) 디딤판 윗면 높이 */
+export function hillStairStepY(k) { return HILL_STAIRS.yFoot + (k + 1) * HILL_STAIRS.rise; }
+/** 계단 디딤판·상단 돌 참 윗면 높이 (계단 구간 밖이면 null) */
+export function hillStairTopAt(x, z) {
+  const S = HILL_STAIRS;
+  if (Math.abs(z - S.zc) > S.cheekOut) return null;
+  if (x >= S.x0 && x <= S.x1) {
+    const k = Math.max(0, Math.min(S.n - 1, Math.floor((x - S.x0) / S.tread)));
+    return hillStairStepY(k);
+  }
+  if (x > S.x1 && x <= S.landingX1) return S.yTop;
+  return null;
+}
+
+/** 산언덕 지형 높이 — 꼭대기 마당은 평평한 H, 바깥은 산기슭까지 완만한 오르막.
+    v3.14.5: 계단 폭 안쪽은 계단 밑으로 깎아 낸 흙바닥(계단 발치·소맷돌 옆으로 완만히 이어지게) */
+export function hillHeightAt(x, z) {
+  const base = hillNaturalHeightAt(x, z);
+  const S = HILL_STAIRS;
+  const dz = Math.abs(z - S.zc);
+  if (x > S.x0 - 1.4 && x < S.landingX1 && dz < S.cheekOut + 2.2) {
+    let env;
+    if (x <= S.x0) env = S.yFoot - 0.06;
+    else if (x < S.x1) env = Math.min(HILL.H, S.yFoot + ((x - S.x0) / S.tread) * S.rise - 0.06 - 0.30);
+    else env = HILL.H;
+    const wx = x <= S.x0 ? Math.max(0, (x - (S.x0 - 1.4)) / 1.4) : 1;
+    const wz0 = dz <= S.cheekOut ? 1 : Math.max(0, 1 - (dz - S.cheekOut) / 2.2);
+    const w = wx * (wz0 * wz0 * (3 - 2 * wz0));
+    if (w > 0) return base + (env - base) * w;
+  }
+  return base;
 }
 
 /* 두 번째 다리 — 제2대웅전 섬 동쪽 ↔ 산언덕으로 오르는 아치 목교 */
@@ -130,7 +181,8 @@ export function hall3World(lx, lz) { return { x: HALL3.cx - lz, z: HALL3.cz + lx
    halfW: 중앙 통로 반폭(z 기준) · railGapHalf: 돌난간 개구부 반폭 · depth: 대문 앞뒤 깊이 반폭(x 기준) */
 export const GATE3 = {
   // v3.11.0: 넓어진 꼭대기 마당(서쪽 난간 x≈75.7) 안쪽에 해탈문을 다시 세웠다(기단 x 76.25~78.95 · 남북 통로 x 77.6)
-  x: 77.6, z: 1.5, halfW: 2.2, railGapHalf: 2.85, depth: 1.35,
+  // v3.14.5: 넓어진 돌계단(폭 7m · 소맷돌 포함 8.2m)에 맞춰 돌난간·축대 개구부를 넓혔다 (2.85 → 4.10)
+  x: 77.6, z: 1.5, halfW: 2.2, railGapHalf: 4.10, depth: 1.35,
   lxPillar: 2.95, lzPillar: 0.78, pedInner: 2.2, pedOuter: 4.0
 };
 
@@ -593,6 +645,11 @@ export function groundHeightAt(x, z) {
   if (x <= BRIDGE4.x0 + 0.1 && x >= BRIDGE4.x1 - 0.3 && Math.abs(z - BRIDGE4.z) <= BRIDGE4.outerHalf + 0.05) {
     return bridge4HeightAt(x);
   }
+  // v3.14.5: 제3대웅전 오름길 넓은 돌계단 — 디딤판 단차(33단) · 상단 돌 참
+  {
+    const st = hillStairTopAt(x, z);
+    if (st != null) return st;
+  }
   // 산언덕 지형 · 제3대웅전 · 범종각 기단
   if (x > 60 && hillQ(x, z) < 1) {
     const h3 = hall3Local(x, z);
@@ -713,6 +770,16 @@ export function canStand(x, z) {
     // ── 산언덕 (제3대웅전 · 큰 범종각 · 전망대 · 이벤트 스팟) ──
     if (x > 60 && hillQ(x, z) < 1) {
       const qh = hillQ(x, z);
+      // v3.14.5: 제3대웅전 오름길 넓은 돌계단 — 디딤판(순폭 7.04m) 좌우 어디로든 막힘없이 오르내린다
+      {
+        const S = HILL_STAIRS, dz = Math.abs(z - S.zc);
+        if (x >= S.x0 - 0.95 && x <= S.x1) {
+          if (dz <= S.halfW - 0.05) return true;                 // 계단 디딤판 안 — 전체 폭 통행
+          if (dz <= S.cheekOut + 0.25) return false;              // 좌우 소맷돌·경계석 위
+        } else if (x > S.x1 && x <= S.landingX1 + 0.02) {
+          if (dz <= S.cheekOut - 0.06) return true;               // 상단 돌 참
+        }
+      }
       if (qh >= 0.95) return false;                                  // 산기슭 여백
       // 제3대웅전 (기단 · 마루 · 계단 · 회전된 로컬 좌표)
       const h3 = hall3Local(x, z);
@@ -742,7 +809,7 @@ export function canStand(x, z) {
       // 돌난간(산꼭대기 가장자리) — 서쪽 해탈문 개구부와 남쪽 12지신 광장 다리 어귀만 열어 둔다 (v3.4.1 · v3.4.3 · v3.4.4)
       const qr3 = hillRailQ(x, z);
       if (qr3 >= 0.968 && qr3 <= 1.13) {
-        const gateOpen = z >= GATE3.z - GATE3.halfW && z <= GATE3.z + GATE3.halfW && x < HILL.cx;
+        const gateOpen = ((z >= GATE3.z - GATE3.halfW && z <= GATE3.z + GATE3.halfW) || Math.abs(z - HILL_STAIRS.zc) <= HILL_STAIRS.cheekOut) && x < HILL.cx;
         const bridge3Open = z > HILL.cz && Math.abs(x - BRIDGE3.x) <= BRIDGE3.half + 0.05;
         if (!gateOpen && !bridge3Open) return false;
       }
@@ -3411,7 +3478,8 @@ export function createWorld(THREE, renderer) {
       plaza.position.set(83.05, HILL.H + 0.035, -1.6); plaza.receiveShadow = true; root.add(plaza);
       // 광장 테두리 화강암 띠 (서·남·북)
       const edgeItems = [
-        { p: [76.62, HILL.H + 0.07, -1.6], s: [0.36, 0.12, 12.6] },
+        // v3.14.5: 서쪽 띠는 넓은 돌계단 상단 돌 참(z −2.64 ~ +5.64)을 비우고 북쪽 구간만 남긴다
+        { p: [76.62, HILL.H + 0.07, -5.27], s: [0.36, 0.12, 5.26] },
         { p: [83.05, HILL.H + 0.07, -7.98], s: [12.6, 0.12, 0.36] },
         { p: [83.05, HILL.H + 0.07, 4.78], s: [12.6, 0.12, 0.36] }
       ];
@@ -3471,6 +3539,69 @@ export function createWorld(THREE, renderer) {
       const hillPath = new THREE.Mesh(pg, pathMat3); hillPath.receiveShadow = true; root.add(hillPath);
     }
 
+    /* ══════════ v3.14.5: 제3대웅전 오름길 — 웅장한 넓은 화강암 돌계단 (순폭 7.04m · 33단 · 좌우 소맷돌) ══════════
+       경사 돌길(발치 석등 입구)에서 해탈문·제3대웅전 앞마당까지 오르는 사찰 대계단.
+       디딤판·챌판·코(nosing)·소맷돌·기둥돌·상단 돌 참을 모두 인스턴스로 한 번에 그린다.
+       계단 바로 아래 지형은 hillHeightAt 이 계단 밑으로 깎아 두어 풀이 디딤판을 뚫지 않는다. */
+    {
+      const S = HILL_STAIRS, T = S.tread, R = S.rise, zc = S.zc;
+      const W = S.halfW * 2 + 0.10;                                // 디딤판 폭(소맷돌 안쪽에 살짝 물리게)
+      const stairs = new THREE.Group(); stairs.name = 'hill3Stairs'; root.add(stairs);
+      // 디딤판·소맷돌·돌 참·기둥돌 재질 — texStone 판석 결을 면 크기에 맞춰 repeat 을 달리한다
+      const stClothTex = (rx, ry) => { const t = texStone.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+      const stStepMat = new THREE.MeshStandardMaterial({ map: stClothTex(0.125, 3.0), color: 0xefe8d4, roughness: 0.93 });
+      const stNoseMat = new THREE.MeshStandardMaterial({ color: 0xeee7d6, roughness: 0.86 });
+      const stCheekMat = new THREE.MeshStandardMaterial({ map: stClothTex(5.25, 0.36), color: 0xd8d1bc, roughness: 0.95 });
+      const stCapMat = new THREE.MeshStandardMaterial({ map: stClothTex(5.25, 0.28), color: 0xf2ebd8, roughness: 0.9 });
+      const stLandMat = new THREE.MeshStandardMaterial({ map: stClothTex(1.0, 3.45), color: 0xefe8d4, roughness: 0.93 });
+      const stPostMat = new THREE.MeshStandardMaterial({ map: stClothTex(0.5, 0.5), color: 0xdfd8c3, roughness: 0.95 });
+      const stPostCapMat = new THREE.MeshStandardMaterial({ color: 0xa9a28e, roughness: 0.95 });
+
+      // 1) 디딤판 33단 (각 단 상자: 윗면 = 디딤판 높이, 아래로 0.95m 묻어 챌판·티가 없다) + 밝은 코(nosing) 띄
+      const steps = [], noses = [];
+      for (let k = 0; k < S.n; k++) {
+        const xf = S.x0 + k * T, y = hillStairStepY(k), depth = 0.95;
+        const ox = k < S.n - 1 ? 0.003 : 0;       // 이음 틈 방지 · 맨 윗단은 상단 돌 참과 겹치지 않게
+        steps.push({ p: [xf + T / 2 + ox, y - depth / 2, zc], s: [T + ox * 2, depth, W] });
+        noses.push({ p: [xf + 0.032, y - 0.024, zc], s: [0.075, 0.05, W - 0.2] });
+      }
+      makeInst(UNIT_BOX, stStepMat, steps, stairs);
+      makeInst(UNIT_BOX, stNoseMat, noses, stairs);
+
+      // 2) 좌우 소맷돌(경계석) — 계단 기울기를 따라 오르는 화강암 판벽 + 덮개돌 + 기둥돌 3기씩
+      const slope = Math.atan2(R, T);
+      const slopeLen = Math.hypot(S.x1 - S.x0, S.yTop - S.yFoot);
+      const midX = (S.x0 + S.x1) / 2;
+      const lineY = (x) => S.yFoot + ((x - S.x0) / T) * R;   // 디딤판 뒷모서리를 지나는 계단 경사선
+      const cheekWalls = [], cheekCaps = [], posts = [], postCaps = [], finials = [];
+      [-1, 1].forEach((sd) => {
+        const cz2 = zc + sd * (S.halfW + S.cheekW / 2 + 0.02);
+        // 벽체(경사선 −0.61 ~ +0.25) · 덮개돌(경사선 +0.25 ~ +0.75)
+        cheekWalls.push({ p: [midX, lineY(midX) - 0.18, cz2], r: [0, 0, slope], s: [slopeLen + 0.10, 0.86, S.cheekW] });
+        cheekCaps.push({ p: [midX, lineY(midX) + 0.50, cz2], r: [0, 0, slope], s: [slopeLen + 0.34, 0.50, S.cheekW + 0.10] });
+        // 기둥돌 — 아래·중간·위 3기 (소맷돌 시작·중턱·끝을 단정하게 눌러 준다)
+        [S.x0 + 0.36, midX, S.x1 - 0.34].forEach((xp) => {
+          const baseY = lineY(xp) - 0.78, topY = lineY(xp) + 1.04;
+          posts.push({ p: [xp, (baseY + topY) / 2, cz2], s: [0.78, topY - baseY, 0.78] });
+          postCaps.push({ p: [xp, topY + 0.06, cz2], s: [0.90, 0.12, 0.90] });
+          finials.push({ p: [xp, topY + 0.26, cz2], s: 0.17 });
+        });
+      });
+      makeInst(UNIT_BOX, stCheekMat, cheekWalls, stairs);
+      makeInst(UNIT_BOX, stCapMat, cheekCaps, stairs);
+      makeInst(UNIT_BOX, stPostMat, posts, stairs);
+      makeInst(UNIT_BOX, stPostCapMat, postCaps, stairs);
+      makeInst(UNIT_SPH, stPostCapMat, finials, stairs);
+
+      // 3) 상단 돌 참 — 마지막 단에서 해탈문 앞마당까지 이어지는 넓은 화강암 석판 (윗면 = yTop)
+      const landW = S.cheekOut * 2 + 0.12;
+      makeInst(UNIT_BOX, stLandMat, [
+        { p: [(S.x1 + S.landingX1) / 2, S.yTop - 0.25, zc], s: [S.landingX1 - S.x1, 0.50, landW] }
+      ], stairs);
+
+      stairs.userData.mood = { stepMat: stStepMat, noseMat: stNoseMat, cheekMat: stCheekMat, capMat: stCapMat, landMat: stLandMat, postMat: stPostMat };
+    }
+
     // 산꼭대기 돌난간 — 서쪽 해탈문 개구부와 남쪽 12지신 광장 다리 어귀만 열어 둔다 (v3.4.1 · v3.4.3 · v3.4.4)
     {
       const a = HILL.topRx - 0.14, b = HILL.topRz - 0.16;
@@ -3507,6 +3638,12 @@ export function createWorld(THREE, renderer) {
         const gx = HILL.cx + Math.cos(thG) * a, gz = HILL.cz + Math.sin(thG) * b;
         posts.push({ p: [gx, HILL.H + 0.56, gz], s: [0.34, 1.16, 0.34] });
         caps.push({ p: [gx, HILL.H + 1.19, gz], s: [0.44, 0.12, 0.44] });
+      });
+      // v3.14.5: 서쪽 해탈문 개구부(넓어진 돌계단 상단) 양끝 기둥
+      [thStart, thEnd].forEach((thG) => {
+        const gx = HILL.cx + Math.cos(thG) * a, gz = HILL.cz + Math.sin(thG) * b;
+        posts.push({ p: [gx, HILL.H + 0.58, gz], s: [0.34, 1.2, 0.34] });
+        caps.push({ p: [gx, HILL.H + 1.24, gz], s: [0.44, 0.12, 0.44] });
       });
       makeInst(UNIT_BOX, M.stonePlain, posts, root);
       makeInst(UNIT_BOX, M.stoneDark, caps, root);
@@ -5242,11 +5379,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.4'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.5'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.4'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.5'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -5973,11 +6110,11 @@ export function createWorld(THREE, renderer) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.4'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.5'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.4'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.5'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6040,7 +6177,7 @@ export function createWorld(THREE, renderer) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.4');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.5');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -6440,7 +6577,7 @@ export function createWorld(THREE, renderer) {
   }
 
   /* ── C) 광장 공동 발원석 — 앞마당 한가운데의 원형 연꽃 문양 석판 ──
-     v3.14.4: 원판 둘레에 금동(청동 금빛) 링 테두리 · 화강암 띠 · 등 간격 지중 무드등 12기를 바닥에 낮게 매립(충돌 박스 없음).
+     v3.14.5: 원판 둘레에 금동(청동 금빛) 링 테두리 · 화강암 띠 · 등 간격 지중 무드등 12기를 바닥에 낮게 매립(충돌 박스 없음).
      밤이 되면 연꽃 만다라 문양 자체(emissiveMap)와 무드등 렌즈 · 바닥 빛 고리 · 빛망울이 은은한 금빛으로 살아난다. */
   const vowGroup = new THREE.Group();
   vowGroup.name = 'vowStone';
@@ -6620,7 +6757,7 @@ export function createWorld(THREE, renderer) {
     });
     [housingI, bezelI, lensI].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; g.add(m); });
 
-    // 야간 경관조명 구역에서 참조할 재질·위치 (v3.14.4 원판 무드등)
+    // 야간 경관조명 구역에서 참조할 재질·위치 (v3.14.5 원판 무드등)
     g.userData.mood = { discMat, goldMat, bandMat, lensMat, lampPos, R_DISC, R_BEZEL, R_BAND_IN, R_BAND_OUT, R_LAMP, N_LAMP };
 
     const vHit = new THREE.Mesh(new THREE.CylinderGeometry(V.r, V.r, 0.3, 24), lanternHitMat);
@@ -7491,7 +7628,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.4'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.5'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7529,11 +7666,11 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.4'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.5'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.4'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.5'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7657,7 +7794,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.4');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.5');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8174,7 +8311,7 @@ export function createWorld(THREE, renderer) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.4'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.5'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -8264,7 +8401,7 @@ export function createWorld(THREE, renderer) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.4'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.5'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -8272,7 +8409,7 @@ export function createWorld(THREE, renderer) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.4'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.5'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -8389,7 +8526,7 @@ export function createWorld(THREE, renderer) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.4');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.5');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9358,7 +9495,8 @@ export function createWorld(THREE, renderer) {
     // 산언덕 비탈 · 꼭대기 돌난간 밖 해송 (y = 산언덕 지형 높이 — 아래에서 붙인다)
   ];
   // 산언덕 해송 — 지형 높이를 따로 계산해 붙인다 (v3.11.0: 넓어진 꼭대기 광장 바깥 사면을 따라 14그루 재배치)
-  [[69.5, 5.0], [68.5, -6.5], [72.5, -14.0], [79.0, -18.2], [88.5, -21.3], [100.0, -22.5], [110.0, -20.8], [118.5, -10.0], [120.0, 0.5], [115.5, 11.5], [106.5, 16.0], [96.0, 16.6], [82.0, 14.6], [76.5, 11.2]]
+  // v3.14.5: [69.5, 5.0] 해송은 넓어진 돌계단(소맷돌 바깥선 z 5.58)과 겹쳐 남쪽 사면 [68.4, 8.4] 로 옮겼다
+  [[68.4, 8.4], [68.5, -6.5], [72.5, -14.0], [79.0, -18.2], [88.5, -21.3], [100.0, -22.5], [110.0, -20.8], [118.5, -10.0], [120.0, 0.5], [115.5, 11.5], [106.5, 16.0], [96.0, 16.6], [82.0, 14.6], [76.5, 11.2]]
     .forEach(([x, z]) => pinePositions.push([x, z, hillHeightAt(x, z)]));
   // v3.4.3 — 12지신 광장 담장 너머 소나무 숲 (해동용궁사 12지신상 뒤태 분위기 · v3.9.0 넓어진 담장 바깥으로)
   [14, 38, 62, 86, 110, 134, 158, 176].forEach((deg, i) => {
@@ -10202,7 +10340,7 @@ export function createWorld(THREE, renderer) {
   })();
   nightLand.zodiac = nlZodiac;
 
-  /* ══════════ v3.14.4 — 광장 공동 발원 원판 야간 무드등 (제1대웅전 앞마당 한가운데) ══════════
+  /* ══════════ v3.14.5 — 광장 공동 발원 원판 야간 무드등 (제1대웅전 앞마당 한가운데) ══════════
      · 연꽃 만다라 원판 문양 자체(emissiveMap)가 밤에 은은한 금빛으로 살아나고
      · 둘레 지중 무드등 12기 렌즈 · 작은 빛망울 · 은은한 상향 빛 · 바닥 빛 웅덩이 · 얇은 금빛 빛 고리가 켜진다
      · 실제 라이트는 원판 상공 보조 PointLight 1기만 추가해 모바일 성능 부담을 최소화한다. */
@@ -10302,6 +10440,131 @@ export function createWorld(THREE, renderer) {
     };
   }
 
+  /* ══════════ v3.14.5 — 제3대웅전 오름길 돌계단 야간 스텝등 · 은은한 금빛 발광 라인 ══════════
+     · 33단 디딤판 코(nosing) 아래에서 은은한 금빛 빛이 흘러나오는 발광 띠(인스턴스 1콜 · additive)
+     · 좌우 소맷돌 위 작은 스텝등 11기씩(22기) — 놋테·렌즈·발광체 인스턴스 · 빛망울(Points) · 디딤판 빛 웅덩이
+     · 상단 돌 참에도 은은한 빛 웅덩이 1기 · 보조 PointLight 는 아래·중턱 2기만 추가 */
+  const nlStairs = (() => {
+    const S = HILL_STAIRS, T = S.tread, R = S.rise, zc = S.zc;
+    const grp = root.getObjectByName('hill3Stairs');
+    if (!grp || !grp.userData.mood) return null;
+    const mood = grp.userData.mood;
+    const g = new THREE.Group(); g.name = 'hill3StairsNight'; nightFixtures.add(g);
+    const lineY = (x) => S.yFoot + ((x - S.x0) / T) * R;
+    const slope = Math.atan2(R, T);
+
+      // 1) 재질 야간 발광 — 에강암 디딤판·소맷돌·코(nosing)가 밤에 은은한 온백색으로 살아난다
+    regNightMat(mood.stepMat, { kind: 'stairStone', nightI: 0.065, nightCol: new THREE.Color(0xffd9ac) });
+    regNightMat(mood.cheekMat, { kind: 'stairStone', nightI: 0.06, nightCol: new THREE.Color(0xffd6a6) });
+    regNightMat(mood.noseMat, { kind: 'stairNose', nightI: 0.15, nightCol: new THREE.Color(0xffe2b6) });
+    regNightMat(mood.capMat, { kind: 'stairStone', nightI: 0.055, nightCol: new THREE.Color(0xffd2a0) });
+    regNightMat(mood.landMat, { kind: 'stairStone', nightI: 0.065, nightCol: new THREE.Color(0xffd9ac) });
+    regNightMat(mood.postMat, { kind: 'stairStone', nightI: 0.06, nightCol: new THREE.Color(0xffd6a6) });
+
+    // 2) 공용 텍스처 — 코 밑에서 흘러내리는 빛(위 밝고 아래로 사라짐 · 좌우 끝 부드럽게) · 바닥 빛 웅덩이
+    const texStLine = canvasTex(128, 32, (c, w, h) => {
+      const img = c.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        const v = y / (h - 1);                                   // 0 = 위(밝음) → 1 = 아래(사라짐)
+        for (let x = 0; x < w; x++) {
+          const u = x / (w - 1);
+          const edge = Math.pow(Math.sin(Math.PI * u), 0.55);
+          const a = edge * Math.pow(1 - v, 1.7) * (0.5 + 0.5 * Math.pow(1 - v, 0.5));
+          const k = (y * w + x) * 4;
+          img.data[k] = 255; img.data[k + 1] = 214; img.data[k + 2] = 150; img.data[k + 3] = Math.round(Math.min(1, a) * 255);
+        }
+      }
+      c.putImageData(img, 0, 0);
+    });
+    const texStPool = canvasTex(128, 128, (c) => {
+      const gr = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,0.92)');
+      gr.addColorStop(0.34, 'rgba(255,238,204,0.56)');
+      gr.addColorStop(0.68, 'rgba(255,216,156,0.18)');
+      gr.addColorStop(1, 'rgba(255,206,140,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
+    });
+    const stLineMat = new THREE.MeshBasicMaterial({ map: texStLine, color: 0xffcb80, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+    const stPoolMat = new THREE.MeshBasicMaterial({ map: texStPool, color: 0xffc478, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const stGlowMat = new THREE.PointsMaterial({ map: texGlow, color: 0xffdca4, size: 0.58, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const ST_LENS_DAY = new THREE.Color(0x8f8674), ST_LENS_NIGHT = new THREE.Color(0xfff0c8);
+    const stLensMat = new THREE.MeshBasicMaterial({ color: ST_LENS_DAY.clone(), toneMapped: false });
+
+    // 3) 33단 코 밑 금빛 발광 띠 (인스턴스 1콜 · 해탈문 쪽을 향한 평면)
+    {
+      const W = S.halfW * 2 + 0.10;
+      const lg = new THREE.PlaneGeometry(1, 1); lg.rotateY(-Math.PI / 2);
+      const lineI = new THREE.InstancedMesh(lg, stLineMat, S.n);
+      const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+      for (let k = 0; k < S.n; k++) {
+        const xf = S.x0 + k * T, y = hillStairStepY(k);
+        _p.set(xf - 0.012, y - 0.095, zc); _s.set(1, 0.13, W - 0.22);
+        _m.compose(_p, _q, _s); lineI.setMatrixAt(k, _m);
+      }
+      lineI.instanceMatrix.needsUpdate = true; lineI.frustumCulled = false; lineI.renderOrder = 2; g.add(lineI);
+    }
+
+    // 4) 좌우 소맷돌 스텝등 22기 (3단마다 하나 · 인스턴스) + 빛망울 · 디딤판 빛 웅덩이
+    const FIX_K = [1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31];
+    const N_FIX = FIX_K.length * 2;
+    const glowPos = [];
+    {
+      const housingG = new THREE.CylinderGeometry(0.115, 0.135, 0.035, 14); housingG.translate(0, 0.018, 0);
+      const ringG = new THREE.TorusGeometry(0.088, 0.016, 6, 16); ringG.rotateX(Math.PI / 2); ringG.translate(0, 0.038, 0);
+      const lensG = new THREE.CylinderGeometry(0.076, 0.076, 0.018, 14); lensG.translate(0, 0.048, 0);
+      const poolG = new THREE.PlaneGeometry(1, 1); poolG.rotateX(-Math.PI / 2);
+      const hI = new THREE.InstancedMesh(housingG, nlMetalMat, N_FIX);
+      const rI = new THREE.InstancedMesh(ringG, nlBrassMat, N_FIX);
+      const lI = new THREE.InstancedMesh(lensG, stLensMat, N_FIX);
+      const pI = new THREE.InstancedMesh(poolG, stPoolMat, N_FIX + 1);
+      const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+      const _q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, slope));
+      const _q0 = new THREE.Quaternion();
+      let fi = 0;
+      FIX_K.forEach((k) => {
+        const x = S.x0 + (k + 0.5) * T, capY = lineY(x) + 0.752, sy = hillStairStepY(k);
+        [-1, 1].forEach((sd) => {
+          _p.set(x, capY, zc + sd * (S.halfW + 0.20));
+          _m.compose(_p, _q, _s); hI.setMatrixAt(fi, _m); rI.setMatrixAt(fi, _m); lI.setMatrixAt(fi, _m);
+          glowPos.push(x - Math.sin(slope) * 0.10, capY + Math.cos(slope) * 0.10, zc + sd * (S.halfW + 0.20));
+          // 디딤판 빛 웅덩이 (스텝등 바로 안쪽 계단 단)
+          _p.set(x, sy + 0.013, zc + sd * (S.halfW - 0.82)); _s.set(0.27, 1, 1.7);
+          _m.compose(_p, _q0, _s); pI.setMatrixAt(fi, _m);
+          _s.set(1, 1, 1);
+          fi++;
+        });
+      });
+      // 상단 돌 참 빛 웅덩이 (마지막 인스턴스)
+      _p.set((S.x1 + S.landingX1) / 2 + 0.1, S.yTop + 0.013, zc); _s.set(2.5, 1, 6.6);
+      _m.compose(_p, _q0, _s); pI.setMatrixAt(N_FIX, _m);
+      [hI, rI, lI, pI].forEach((inst) => { inst.instanceMatrix.needsUpdate = true; inst.frustumCulled = false; g.add(inst); });
+      pI.renderOrder = 1;
+    }
+    // 5) 빛망울 22기 (Points 1콜)
+    {
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(glowPos), 3));
+      const pts = new THREE.Points(pg, stGlowMat); pts.frustumCulled = false; pts.renderOrder = 3; g.add(pts);
+    }
+    // 6) 보조 PointLight 2기 — 계단 아래·중턱을 은은한 금빛으로 (모바일 성능 자장)
+    addNLLight(new THREE.PointLight(0xffd096, 0, 11.5, 1.95).translateX(67.3).translateY(5.85).translateZ(zc), 3.2);
+    addNLLight(new THREE.PointLight(0xffd096, 0, 11.5, 1.95).translateX(71.3).translateY(8.85).translateZ(zc), 3.6);
+
+    return {
+      lineMat: stLineMat, lineNight: 0.44,
+      poolMat: stPoolMat, poolNight: 0.24,
+      glowMat: stGlowMat, glowNight: 0.78,
+      lensMat: stLensMat, lensDay: ST_LENS_DAY, lensNight: ST_LENS_NIGHT,
+      counts: { steps: S.n, lines: S.n, fixtures: N_FIX, fixturesPerSide: FIX_K.length, pools: N_FIX + 1, lights: 2 }
+    };
+  })();
+  nightLand.stairs = nlStairs;
+  function stairsNightSnap() {
+    const s = nightLand.stairs;
+    if (!s) return null;
+    return { ...s.counts, lineOpacity: Number(s.lineMat.opacity.toFixed(3)), poolOpacity: Number(s.poolMat.opacity.toFixed(3)), glowOpacity: Number(s.glowMat.opacity.toFixed(3)), lensColor: '#' + s.lensMat.color.getHexString() };
+  }
+
   function applyNightLand(k) {
     for (const r of nightLand.mats) {
       r.mat.emissive.copy(r.dayCol).lerp(r.nightCol, k);
@@ -10326,7 +10589,7 @@ export function createWorld(THREE, renderer) {
       z.centerPoolMat.opacity = z.centerPoolNight * k;
       z.ringMat.opacity = z.ringNight * k;
     }
-    // v3.14.4 — 광장 공동 발원 원판 무드등 (빛 원뿔 · 빛망울 · 바닥 웅덩이 · 빛 고리를 밤에 맞춰 점등)
+    // v3.14.5 — 광장 공동 발원 원판 무드등 (빛 원뿔 · 빛망울 · 바닥 웅덩이 · 빛 고리를 밤에 맞춰 점등)
     const vw = nightLand.vow;
     if (vw) {
       vw.beamMat.opacity = vw.beamNight * k;
@@ -10334,6 +10597,14 @@ export function createWorld(THREE, renderer) {
       vw.poolMat.opacity = vw.poolNight * k;
       vw.lampPoolMat.opacity = vw.lampPoolNight * k;
       vw.ringMat.opacity = vw.ringNight * k;
+    }
+    // v3.14.5 — 제3대웅전 오름길 돌계단 스텝등 · 금빛 발광 라인
+    const st = nightLand.stairs;
+    if (st) {
+      st.lineMat.opacity = st.lineNight * k;
+      st.poolMat.opacity = st.poolNight * k;
+      st.glowMat.opacity = st.glowNight * k;
+      st.lensMat.color.copy(st.lensDay).lerp(st.lensNight, k);
     }
   }
   nightLand.photoRec = nlHealPhotoRec;
@@ -11277,7 +11548,8 @@ export function createWorld(THREE, renderer) {
       ablutionFx: ablFx.t < ablFx.dur, pavLanterns: pavRig.lanterns.length, pavLadle: !!(pavRig.rimLadle && pavRig.rimLadle.visible), pavBaby: !!pavRig.babyG, pavBabyRelief: !!(pavRig.babyExtrude && pavRig.babyPhoto),
       nightMats: nightLand.mats.length, nightLights: nightLand.lights.length, nightFloods: nightLand.floods.length, nightFixtures: nightLand.fixtures.length, nightLamps: nightLand.lamps.length, nightBeams: nightLand.beams.length,
       nightZodiac: nightLand.zodiac ? { ...nightLand.zodiac.counts, lensColor: '#' + nightLand.zodiac.lensMat.color.getHexString(), beamOpacity: Number(nightLand.zodiac.beamMat.opacity.toFixed(3)), glowOpacity: Number(nightLand.zodiac.glowMat.opacity.toFixed(3)), poolOpacity: Number(nightLand.zodiac.poolMat.opacity.toFixed(3)), ringOpacity: Number(nightLand.zodiac.ringMat.opacity.toFixed(3)), centerPoolOpacity: Number(nightLand.zodiac.centerPoolMat.opacity.toFixed(3)), haloOpacity: Number(nightLand.zodiac.haloMat.opacity.toFixed(3)) } : null,
-      nightVow: vowNightSnap()
+      nightVow: vowNightSnap(),
+      nightStairs: stairsNightSnap()
     };
   }
 
@@ -11317,7 +11589,8 @@ export function createWorld(THREE, renderer) {
           healPhotoColor: nlHealPhotoRec ? '#' + nlHealPhotoRec.mat.emissive.getHexString() : null,
           lampPositions: nightLand.lamps.map((l) => [l.x, l.y, l.z]),
           zodiac: nightLand.zodiac ? { ...nightLand.zodiac.counts, lensColor: '#' + nightLand.zodiac.lensMat.color.getHexString(), beamOpacity: Number(nightLand.zodiac.beamMat.opacity.toFixed(3)), glowOpacity: Number(nightLand.zodiac.glowMat.opacity.toFixed(3)), poolOpacity: Number(nightLand.zodiac.poolMat.opacity.toFixed(3)), ringOpacity: Number(nightLand.zodiac.ringMat.opacity.toFixed(3)), centerPoolOpacity: Number(nightLand.zodiac.centerPoolMat.opacity.toFixed(3)), haloOpacity: Number(nightLand.zodiac.haloMat.opacity.toFixed(3)) } : null,
-          vow: vowNightSnap()
+          vow: vowNightSnap(),
+          stairs: stairsNightSnap()
         };
       }
     },
@@ -11325,7 +11598,7 @@ export function createWorld(THREE, renderer) {
     hall2: { group: hall2, HALL: HALL2, triad: reclineInfo, recline: reclineInfo },
     hall3: { group: hall3, HALL: HALL3, buddha: triad3Info },
     bell3: { group: bellPav3, state: bigBellState, BELL3 },
-    hill: { HILL, HILL_OBSTACLES, hall3Local, hall3World, hillQ, hillHeightAt },
+    hill: { HILL, HILL_OBSTACLES, hall3Local, hall3World, hillQ, hillHeightAt, hillNaturalHeightAt, stairs: { ...HILL_STAIRS, stepY: hillStairStepY, topAt: hillStairTopAt, group: root.getObjectByName('hill3Stairs') } },
     eventSpots: {
       pond: COIN_POND, tower: STONE_TOWER, photo: PHOTO_SPOT,
       throwCoin, setStoneTower, addStoneTowerStone, coinFx,
