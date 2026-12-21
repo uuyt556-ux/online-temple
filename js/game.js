@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.14.8';
+} from './data.js?v=3.14.9';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.14.8';
-import { Sfx } from './audio.js?v=3.14.8';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.8';
+} from './store.js?v=3.14.9';
+import { Sfx } from './audio.js?v=3.14.9';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.9';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.14.8';
-import { createDevotees } from './devotees.js?v=3.14.8';
+} from './deco.js?v=3.14.9';
+import { createDevotees } from './devotees.js?v=3.14.9';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -30,18 +30,18 @@ import {
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES
-} from './world.js?v=3.14.8';
+} from './world.js?v=3.14.9';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.14.8';
-import { createLive } from './live.js?v=3.14.8';
+} from './strings.js?v=3.14.9';
+import { createLive } from './live.js?v=3.14.9';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.14.8';
+} from './mala.js?v=3.14.9';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.14.8';
+} from './auth.js?v=3.14.9';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -101,10 +101,18 @@ const __temple = {
   state, isModalOpen,
   get mala3d() {
     return malaView
-      ? { progress: Number(malaView.progress.toFixed(3)), style: malaView.styleKey, running: malaView.running }
+      ? {
+          progress: Number(malaView.progress.toFixed(3)), target: malaView.target, counted: malaView.counted,
+          animating: malaView.animating, roll: Number(malaView.roll.toFixed(4)), style: malaView.styleKey, running: malaView.running
+        }
       : null;
   },
   malaNudge: (n) => malaNudge(n),
+  /* v3.14.9 — 108염주 스텝 애니메이션 검증용 (느린 렌더 환경에서도 결정적으로 확인) */
+  malaDebug: () => (malaView ? malaView.debug() : null),
+  malaPause: () => { if (malaView) malaView.pause(); },
+  malaResume: () => { if (malaView) malaView.resume(); },
+  malaTick: (sec) => { if (malaView) malaView.tick(sec); },
   malaSet: (p) => {
     if (!malaView) return;
     state.mala.progress = clamp(Math.round(Number(p) || 0), 0, BEADS);

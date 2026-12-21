@@ -1,9 +1,11 @@
 /* ============================================================
-   용궁사 — 108염주 입체 뷰 (v3.2.2)
+   용궁사 — 108염주 입체 뷰 (v3.2.2 · v3.14.9 한 알씩 굴러가는 스텝 애니메이션)
    Canvas 2D 로 그리는 3D 원근 염주 고리
    · 나무/옥/보석 재질별 구슬 스프라이트 캐시(나뭇결·광택·하이라이트·그림자)
    · 스와이프(관성) + 탭(한 알) 물리 조작
    · 6가지 염주 재질 · 앞쪽 알은 크고 선명, 위로 갈수록 작아지는 원근
+   · v3.14.9: 탭·스와이프마다 알 전체가 아치를 따라 정확히 한 알 간격씩
+     굴러가고(연타 큐잉), 각 알 스프라이트가 구름 방향으로 회전한다.
    ============================================================ */
 
 const TAU = Math.PI * 2;
@@ -273,6 +275,14 @@ const CAM_DIST = 96;                                 // 원근 카메라 거리
 const TILT_YAW = 0.30;                               // 좌우 원근
 const TILT_PITCH = 0.15;                             // 위쪽이 살짝 앞으로
 
+/* ─────────── v3.14.9 — 한 알씩 굴러가는 스텝 애니메이션 ─────────── */
+const STEP_MS = 330;            // 탭 한 번 — 다음 알이 포커스 링까지 굴러 들어오는 시간
+const STEP_MS_NEXT = 195;       // 연타·밀린 알이 이어서 들어올 때(큐)
+const STEP_MS_FLICK = 115;      // 플릭(관성)으로 여러 알이 빠르게 지나갈 때
+const ROLL_PER_BEAD = SPACING;  // 구슬 반지름 1 · 한 알 간격(SPACING)만큼 구르면 SPACING rad 회전(미끄러짐 없는 굴림)
+const MAX_FRAME_DT = 0.1;       // 프레임이 밀려도 한 번에 0.1초 이상 건너뛰지 않는다(느린 기기에서도 굴러가는 게 보이게 · 메인 루프 dt 상한과 동일)
+const easeRoll = (u) => 1 - Math.pow(1 - u, 3);   // 탭의 손맛: 즉시 굴러나가 부드럽게 멎는다
+
 /* 고리 위 한 점 (호길이 s, 2D) — s=0 은 꼭대기, 시계방향 */
 function loopPoint2D(s) {
   const q = (Math.PI * LOOP_A) / 2;      // 반원 하나의 길이
@@ -332,11 +342,13 @@ export function createMalaView(canvas, hooks = {}) {
   let apexX = 0, apexY = 0;
   let pitchPx = 36;
 
-  let offset = 0;            // 현재 위치(알 단위, 0~108)
-  let target = 0;            // 목표 위치
-  let vel = 0;               // 알/초
-  let counted = 0;
-  let dragging = false;
+  let offset = 0;            // 현재 그려지는 위치(알 단위, 0~108 · 연속값)
+  let target = 0;            // 목표(정수 알) — 연타하면 큐처럼 앞선다
+  let counted = 0;           // 화면 카운트(floor(offset))
+  let anim = null;           // 진행 중인 한 알 스텝 { from, to, t, dur }
+  let pointerDown = false;   // 손가락이 닿아 있는 동안
+  let dragMode = false;      // 실제로 끌고 있는 중(7px 이상 움직임)
+  let downY = 0;             // pointerdown 시작 y
   let dragStartY = 0, dragStartOffset = 0;
   let lastY = 0, lastT = 0, dragVel = 0;   // dragVel: 알/ms
   let moved = 0;
@@ -345,6 +357,9 @@ export function createMalaView(canvas, hooks = {}) {
   let running = false;
   let completed = false;
   let opening = 0;
+  let lastItems = [];        // 마지막 draw()에서 그린 알들 (검증·디버그용)
+  let lastActiveI = null;
+  const rollAngle = () => (offset * ROLL_PER_BEAD) % TAU;   // 알이 구른 각도(rad)
 
   /* ── 스프라이트 ── */
   function spriteFor(st, marker) {
@@ -488,11 +503,14 @@ export function createMalaView(canvas, hooks = {}) {
 
     const activePos = sampleAt(0);          // 꼭대기 = 지금 세는 알 자리
     const pulse = 0.5 + 0.5 * Math.sin(now / 620);
+    // v3.14.9 — 한 알이 링으로 굴러 들어오는 동안 링·광휘가 살짝 밝아진다
+    const stepGlow = anim ? Math.sin(Math.min(1, anim.t / anim.dur) * Math.PI) : 0;
+    const roll = rollAngle();
 
     // 활성 알 뒤 광휘
-    const haloR = S * 3.6;
+    const haloR = S * (3.6 + stepGlow * 0.35);
     const hg = ctx.createRadialGradient(activePos.x, activePos.y, 0, activePos.x, activePos.y, haloR);
-    hg.addColorStop(0, `rgba(255, 226, 150, ${0.30 + pulse * 0.12})`);
+    hg.addColorStop(0, `rgba(255, 226, 150, ${0.30 + pulse * 0.12 + stepGlow * 0.10})`);
     hg.addColorStop(0.4, 'rgba(255, 206, 110, 0.10)');
     hg.addColorStop(1, 'rgba(255, 206, 110, 0)');
     ctx.fillStyle = hg;
@@ -513,26 +531,33 @@ export function createMalaView(canvas, hooks = {}) {
 
     /* 알 위치 수집 */
     const items = [];
+    let activeItem = null, activeD = 1e9;
     for (let i = 0; i < MALA_BEADS; i++) {
       let p = (i + offset) % MALA_BEADS;
       if (p < 0) p += MALA_BEADS;
+      const dApex = Math.min(p, MALA_BEADS - p);       // 꼭대기 포커스 링까지의 거리(알 단위)
       const pos = sampleAt(p / MALA_BEADS);
       const r = S * pos.k;
       if (pos.x + r * 1.4 < 0 || pos.x - r * 1.4 > W) continue;
       if (pos.y - r * 1.4 > H || pos.y + r * 1.4 < 0) continue;
-      items.push({ i, x: pos.x, y: pos.y, r, z: pos.k, marker: i % 27 === 0, p });
+      const it = { i, x: pos.x, y: pos.y, r, z: pos.k, marker: i % 27 === 0, p, dApex };
+      items.push(it);
+      if (dApex < 0.75 && dApex < activeD) { activeD = dApex; activeItem = it; }
     }
     items.sort((a, b) => a.z - b.z);
 
     const spBead = spriteFor(style, false);
     const spMark = spriteFor(style, true);
-    let activeItem = null;
     for (const it of items) {
       const sp = it.marker ? spMark : spBead;
       const k = it.r / sp.radius;
       const w = sp.size * k;
-      ctx.drawImage(sp.img || sp.canvas, it.x - w / 2, it.y - w / 2, w, w);
-      if (it.p < 0.5 || it.p > MALA_BEADS - 0.5) activeItem = it;
+      // v3.14.9 — 구르는 방향(시계)으로 알 스프라이트를 회전시켜 결·광택이 함께 돈다
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(roll);
+      ctx.drawImage(sp.img || sp.canvas, -w / 2, -w / 2, w, w);
+      ctx.restore();
     }
 
     // 지금 세는 알은 한 번 더 크고 밝게
@@ -541,7 +566,11 @@ export function createMalaView(canvas, hooks = {}) {
       const r = activeItem.r * 1.07;
       const k = r / sp.radius;
       const w = sp.size * k;
-      ctx.drawImage(sp.img || sp.canvas, activeItem.x - w / 2, activeItem.y - w / 2, w, w);
+      ctx.save();
+      ctx.translate(activeItem.x, activeItem.y);
+      ctx.rotate(roll);
+      ctx.drawImage(sp.img || sp.canvas, -w / 2, -w / 2, w, w);
+      ctx.restore();
       const rim = ctx.createRadialGradient(activeItem.x, activeItem.y, r * 0.72, activeItem.x, activeItem.y, r * 1.05);
       rim.addColorStop(0, 'rgba(255, 226, 150, 0)');
       rim.addColorStop(1, `rgba(255, 226, 150, ${0.24 + pulse * 0.2})`);
@@ -555,36 +584,44 @@ export function createMalaView(canvas, hooks = {}) {
     const ringR = S * 1.42;
     ctx.beginPath();
     ctx.arc(activePos.x, activePos.y, ringR, 0, TAU);
-    ctx.lineWidth = Math.max(1, S * 0.055);
-    ctx.strokeStyle = `rgba(255, 230, 158, ${0.3 + pulse * 0.35})`;
+    ctx.lineWidth = Math.max(1, S * (0.055 + stepGlow * 0.018));
+    ctx.strokeStyle = `rgba(255, 230, 158, ${0.3 + pulse * 0.35 + stepGlow * 0.18})`;
     ctx.stroke();
 
     ctx.globalAlpha = 1;
+    lastItems = items;
+    lastActiveI = activeItem ? activeItem.i : null;
   }
 
-  /* ── 물리 ── */
-  const SPRING_K = 190;
-  const SPRING_C = 21;
+  /* ── 물리 : 한 알씩 굴러가는 스텝 애니메이션 (v3.14.9) ── */
+  function beginStep() {
+    const diff = target - offset;
+    if (Math.abs(diff) < 1e-4) { anim = null; offset = target; return false; }
+    const dir = diff > 0 ? 1 : -1;
+    // 다음 정수 알 경계(또는 목표)까지 — 정확히 한 알 간격씩 끊어서 굴린다
+    const to = dir > 0
+      ? Math.min(target, Math.floor(offset + 1e-6) + 1)
+      : Math.max(target, Math.ceil(offset - 1e-6) - 1);
+    const dist = Math.abs(to - offset);
+    const remaining = Math.abs(target - offset);
+    let base = STEP_MS;                              // 탭 한 번 — 한 알
+    if (remaining > 4.02) base = STEP_MS_FLICK;      // 플릭·연타로 여러 알이 밀렸을 때
+    else if (remaining > 1.02) base = STEP_MS_NEXT;  // 큐에 쌓인 다음 알
+    const dur = Math.max(0.06, (base * Math.min(1, dist)) / 1000);
+    anim = { from: offset, to, t: 0, dur };
+    return true;
+  }
 
-  function integrate(dt, now) {
-    if (!dragging) {
-      const a = (target - offset) * SPRING_K - vel * SPRING_C;
-      vel += a * dt;
-      offset += vel * dt;
-      if (Math.abs(target - offset) < 0.002 && Math.abs(vel) < 0.05) {
-        offset = target;
-        vel = 0;
-      }
+  function advance(dt) {
+    if (dragMode) return;
+    if (!anim) {
+      if (Math.abs(target - offset) < 1e-4) { offset = target; return; }
+      if (!beginStep()) return;
     }
-    if (offset < 0) { offset = 0; vel = 0; target = 0; }
-    if (offset > MALA_BEADS) { offset = MALA_BEADS; vel = 0; target = MALA_BEADS; }
-
-    const n = Math.floor(offset + 1e-6);
-    if (n !== counted) {
-      const prev = counted;
-      counted = n;
-      onCount(n, prev);
-    }
+    anim.t += dt;
+    const u = Math.min(1, anim.t / anim.dur);
+    offset = anim.from + (anim.to - anim.from) * easeRoll(u);
+    if (u >= 1) { offset = anim.to; anim = null; }
   }
 
   function step(dt) {
@@ -592,14 +629,29 @@ export function createMalaView(canvas, hooks = {}) {
     let left = Math.max(0, Math.min(dt, 0.25));
     while (left > 1e-5) {
       const h = Math.min(left, 1 / 120);
-      integrate(h);
+      advance(h);
       left -= h;
+    }
+    if (offset < 0) { offset = 0; anim = null; }
+    if (offset > MALA_BEADS) { offset = MALA_BEADS; anim = null; }
+
+    const n = Math.floor(offset + 1e-6);
+    if (n !== counted) {
+      const prev = counted;
+      counted = n;
+      onCount(n, prev);
     }
     if (!completed && offset >= MALA_BEADS - 0.002) {
       completed = true;
       offset = MALA_BEADS;
       target = MALA_BEADS;
-      vel = 0;
+      anim = null;
+      // 마지막 108번째 알도 카운트·소리·공덕에 반영한 뒤 완주 처리
+      if (counted !== MALA_BEADS) {
+        const prev = counted;
+        counted = MALA_BEADS;
+        onCount(MALA_BEADS, prev);
+      }
       onComplete();
     }
     if (completed && offset < MALA_BEADS - 0.5) completed = false;
@@ -608,8 +660,9 @@ export function createMalaView(canvas, hooks = {}) {
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
-    const dt = lastFrame ? (now - lastFrame) / 1000 : 1 / 60;
+    const raw = lastFrame ? (now - lastFrame) / 1000 : 1 / 60;
     lastFrame = now;
+    const dt = Math.max(0, Math.min(raw, MAX_FRAME_DT));   // 느린 기기에서도 건너뛰지 않고 굴러가게
     if (opening < 1) opening = Math.min(1, opening + dt * 3.2);
     step(dt);
     draw(now);
@@ -632,37 +685,41 @@ export function createMalaView(canvas, hooks = {}) {
   /* ── 조작 ── */
   function nudge(n) {
     onGesture();
-    if (!running) return;
     if (n > 0) {
-      const base = Math.max(target, offset);
-      target = Math.min(MALA_BEADS, Math.floor(base + 1e-6) + 1);
+      // 탭과 같은 규칙: 이미 목표가 앞서 있으면 그 다음 알로 (연타 큐잉 · 카운트 누락 없음)
+      target = Math.min(MALA_BEADS, Math.max(target, Math.floor(offset + 1e-6)) + 1);
     } else {
-      const base = Math.min(target, offset);
-      target = Math.max(0, Math.ceil(base - 1e-6) - 1);
+      target = Math.max(0, Math.min(target, Math.ceil(offset - 1e-6)) - 1);
     }
   }
 
   function onDown(e) {
     onGesture(e);
-    if (!running) return;
-    dragging = true;
-    dragStartY = e.clientY;
-    dragStartOffset = offset;
+    pointerDown = true;
+    dragMode = false;
+    downY = e.clientY;
     moved = 0;
     lastY = e.clientY;
     lastT = performance.now();
     dragVel = 0;
-    vel = 0;
-    target = offset;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
     canvas.classList.add('is-grabbing');
   }
 
   function onMove(e) {
-    if (!dragging) return;
+    if (!pointerDown) return;
     onGesture(e);
+    if (!dragMode) {
+      moved = Math.max(moved, Math.abs(e.clientY - downY));
+      if (moved < 7) return;                 // 아직 탭 후보 — 진행 중인 스텝 애니메이션을 방해하지 않는다
+      dragMode = true;                        // 여기서부터 끌기 시작(현재 위치에서 이어 받는다)
+      dragStartY = e.clientY;
+      dragStartOffset = offset;
+      lastY = e.clientY;
+      lastT = performance.now();
+      anim = null;
+    }
     const dy = dragStartY - e.clientY;
-    moved = Math.max(moved, Math.abs(dy));
     offset = Math.max(0, Math.min(MALA_BEADS, dragStartOffset + dy / pitchPx));
     target = offset;
     const t = performance.now();
@@ -676,23 +733,24 @@ export function createMalaView(canvas, hooks = {}) {
   }
 
   function onUp(e) {
-    if (!dragging) return;
-    dragging = false;
+    if (!pointerDown) return;
+    pointerDown = false;
     canvas.classList.remove('is-grabbing');
     try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    const cancelled = e.type === 'pointercancel';
 
-    if (moved < 7) {
-      // 탭 → 한 알
-      const base = Math.max(target, offset);
-      target = Math.min(MALA_BEADS, Math.floor(base + 1e-6) + 1);
-      vel = 0;
+    if (!dragMode) {
+      if (cancelled) return;                 // 취소는 탭으로 세지 않는다
+      // 탭 → 정확히 한 알 (연타하면 큐처럼 목표가 한 알씩 앞선다)
+      target = Math.min(MALA_BEADS, Math.max(target, Math.floor(offset + 1e-6)) + 1);
       return;
     }
-    // 플릭 관성 (알/ms → 알)
+    dragMode = false;
+    if (cancelled) { target = Math.round(offset); return; }
+    // 플릭 관성 (알/ms → 알) — 가장 가까운 알 경계로 부드럽게 멎는다
     const glide = Math.max(-26, Math.min(26, dragVel * 150));
     const landed = Math.max(0, Math.min(MALA_BEADS, offset + glide));
     target = Math.round(landed);
-    vel = dragVel * 240;                 // 남은 관성
   }
 
   canvas.addEventListener('pointerdown', onDown);
@@ -722,19 +780,51 @@ export function createMalaView(canvas, hooks = {}) {
     nudge,
     get running() { return running; },
     get progress() { return offset; },
+    get target() { return target; },
+    get counted() { return counted; },
+    get animating() { return !!anim; },
+    get roll() { return rollAngle(); },
     setValue(p, animate) {
       const v = Math.max(0, Math.min(MALA_BEADS, Number(p) || 0));
       if (animate && running) {
-        target = v;
-        if (v < offset) vel = 0;
+        target = Math.round(v);
+        anim = null;
       } else {
         offset = v;
         target = v;
-        vel = 0;
+        anim = null;
       }
       counted = Math.floor(offset + 1e-6);
       completed = offset >= MALA_BEADS - 0.002;
       if (running) draw(performance.now());
+    },
+    /* v3.14.9 — 검증·디버그용: 프레임이 느린 환경에서도 탭·스와이프의 한 알 스텝을 결정적으로 확인 */
+    pause() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    },
+    resume() {
+      if (running) return;
+      running = true;
+      lastFrame = 0;
+      raf = requestAnimationFrame(frame);
+    },
+    tick(seconds) {
+      if (running) return;
+      const dt = Math.max(0, Math.min(Number(seconds) || 0, 0.25));
+      step(dt);
+      draw(performance.now());
+    },
+    debug() {
+      return {
+        offset: +offset.toFixed(4), target: +target.toFixed(4), counted, animating: !!anim,
+        anim: anim ? { from: +anim.from.toFixed(4), to: +anim.to.toFixed(4), t: +anim.t.toFixed(4), dur: +anim.dur.toFixed(4) } : null,
+        roll: +rollAngle().toFixed(4), rollPerBead: ROLL_PER_BEAD,
+        pitchPx: +pitchPx.toFixed(3), S: +S.toFixed(3), stepMs: STEP_MS, nextMs: STEP_MS_NEXT, flickMs: STEP_MS_FLICK,
+        pointerDown, dragMode, activeI: lastActiveI,
+        beads: lastItems.map((it) => ({ i: it.i, p: +it.p.toFixed(3), x: +it.x.toFixed(2), y: +it.y.toFixed(2), r: +it.r.toFixed(2), z: +it.z.toFixed(3), marker: it.marker, d: +it.dApex.toFixed(3) }))
+      };
     },
     setStyle(key) {
       style = styleByKey(key);

@@ -1868,8 +1868,8 @@ html.is-play .pay-note { color: #7a5a1e; font-weight: 700; }
    ══════════════════════════════════════════════════════════ */
 .shop-lead { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; color: #6a5432; word-break: keep-all; }
 .shop-lead b { color: #8a5a12; }
-/* v3.14.8 — 공양 수익금 기부 안내 배너 (공양품점 · 결제 확인) */
-.shop-donation, .pay-donation {
+/* v3.14.8 — 공양 수익금 기부 안내 배너 (공양품점 · 결제 확인) · v3.14.9: 불전함 모달(.donate-donation)에도 같은 스타일 */
+.shop-donation, .pay-donation, .donate-donation {
   margin: 0 0 12px; padding: 10px 12px;
   border-radius: 14px;
   background: linear-gradient(135deg, #fff8e6 0%, #ffedcd 55%, #fde3b8 100%);

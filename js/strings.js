@@ -366,6 +366,7 @@ export const EN_PHRASES = {
   '{n}배 · 마음이 한결 가벼워집니다': '{n} bows · your heart feels lighter',
   '합장하셨습니다. 마음이 고요해집니다.': 'You have joined your palms. The mind grows still.',
   '💛 공양 수익금의 일부는 도움이 필요한 아동을 위해 기부됩니다.': '💛 A portion of offering proceeds is donated to help children in need.',
+  '💛 불전 수익금의 일부는 도움이 필요한 아동을 위해 기부됩니다.': '💛 A portion of offering proceeds is donated to children in need.',
   '공양품점 · 기부 안내': 'Offering Shop · Giving',
   '🪑 방석에 단정히 앉았습니다 — 일어나려면 일어나기 버튼이나 이동': '🪑 Seated neatly on the cushion — press Stand or move to get up',
   '🪑 돌벤치에 단정히 앉았습니다 — 일어나려면 일어나기 버튼이나 이동': '🪑 Seated neatly on the stone bench — press Stand or move to get up',
