@@ -1365,6 +1365,20 @@ export function createWorld(THREE, renderer, opts = {}) {
   backGlowLight.position.set(0, 7.0, -24.0);
   root.add(backGlowLight);
 
+  /* v3.14.11 — 공양 연출 전용 조명 1기 (불전함 · 대불 참배 · 관불의식 공용)
+     PointLight 를 새로 켜고 끄면 라이트 수가 바뀌어 three.js 가 씬의 모든 MeshStandardMaterial 셰이더를
+     다시 컴파일한다 → 불전함에 봉투를 넣는 순간 "잠시 멈춤"의 원인. 그래서 이 1기를 처음부터
+     항상 켜진 상태(강도 0 · alwaysOn)로 두고, 연출 때 위치·색·강도만 바꿔 재사용한다(라이트 수 고정). */
+  const fxLight = new THREE.PointLight(0xffc46a, 0, 6, 1.8);
+  fxLight.position.set(0, 3.0, 0);
+  fxLight.userData.alwaysOn = true;
+  root.add(fxLight);
+  const fxLightCtl = { I: 0, x: 0, y: 3, z: 0, color: 0xffc46a, dist: 6 };
+  function wantFxLight(I, x, y, z, color, dist) {
+    if (I <= fxLightCtl.I) return;
+    fxLightCtl.I = I; fxLightCtl.x = x; fxLightCtl.y = y; fxLightCtl.z = z; fxLightCtl.color = color; fxLightCtl.dist = dist;
+  }
+
   // 해돋이 — 수평선 위로 떠오르는 태양 (은은한 광휘 + 밝은 핵)
   const sunPos = SUN_DIR.clone().multiplyScalar(206);
   const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffc987, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
@@ -2596,7 +2610,7 @@ export function createWorld(THREE, renderer, opts = {}) {
   }
 
   // 불전 올릴 때 티는 금빛 빛망울·공덕 파티클
-  const donateFx = { t: 99, points: null, light: null, seed: [] };
+  const donateFx = { t: 99, points: null, seed: [], glowI: 0 };
   {
     const n = 54;
     const pos = new Float32Array(n * 3);
@@ -2613,11 +2627,8 @@ export function createWorld(THREE, renderer, opts = {}) {
     });
     const pts = new THREE.Points(geo, pmat);
     donationGroup.add(pts);
-    const l = new THREE.PointLight(0xffc46a, 0, 5, 1.9);
-    l.position.set(0, 1.35, 0);
-    l.visible = false;
-    donationGroup.add(l);
-    donateFx.points = pts; donateFx.light = l; donateFx.seed = seed;
+    // v3.14.11: 불전함별 PointLight 를 새로 켜고 끄지 않는다 — 공용 fxLight(alwaysOn)로 빛을 재사용
+    donateFx.points = pts; donateFx.seed = seed;
   }
   function donateBurst() {
     donateFx.t = 0;
@@ -5445,11 +5456,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.10'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.14.11'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.10'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.14.11'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6176,11 +6187,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.10'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.14.11'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.10'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.14.11'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6243,7 +6254,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.10');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.14.11');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -7695,7 +7706,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.10'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.14.11'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7733,11 +7744,11 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.10'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.14.11'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.10'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.14.11'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -7861,7 +7872,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.10');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.14.11');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8378,7 +8389,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.10'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.14.11'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -8468,7 +8479,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.10'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.14.11'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -8476,7 +8487,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.10'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.14.11'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -8593,7 +8604,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.10');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.14.11');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9221,9 +9232,8 @@ export function createWorld(THREE, renderer, opts = {}) {
       for (let i = 0; i < n; i++) { seed.push({ a: Math.random() * Math.PI * 2, r: Math.random() * 0.26, up: 0.7 + Math.random() * 1.5, delay: Math.random() * 0.32 }); pos[i * 3 + 1] = 1.15; }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       const pts = new THREE.Points(geo, pmat2); grp.add(pts);
-      const light = new THREE.PointLight(0xffc46a, 0, 5.5, 1.9);
-      light.position.set(0, 1.55, 0); light.visible = false; grp.add(light);
-      extraDonation.push({ def, group: grp, fx: { t: 99, points: pts, seed, light } });
+      // v3.14.11: 불전함별 PointLight 제거 — 공용 fxLight(alwaysOn)를 연출 순간에만 밟힌다
+      extraDonation.push({ def, group: grp, fx: { t: 99, points: pts, seed, glowI: 0 } });
     });
   }
   const donateFxs = [{ fx: donateFx, def: DONATION_BOXES[0] }, ...extraDonation.map((r) => ({ fx: r.fx, def: r.def }))];
@@ -9303,7 +9313,7 @@ export function createWorld(THREE, renderer, opts = {}) {
     if (fx.coins) { fx.coins.visible = false; for (let i = 0; i < fx.coins.count; i++) fx.coins.setMatrixAt(i, donateFxs.zeroM); fx.coins.instanceMatrix.needsUpdate = true; }
     if (fx.petalMat) fx.petalMat.opacity = 0;
     if (fx.petals) { fx.petals.visible = false; for (let i = 0; i < fx.petals.count; i++) fx.petals.setMatrixAt(i, donateFxs.zeroM); fx.petals.instanceMatrix.needsUpdate = true; }
-    if (fx.light) { fx.light.intensity = 0; fx.light.visible = false; }
+    fx.glowI = 0;
   }
   function donationCelebrate(boxId, opts = {}) {
     let it = boxId ? donateFxs.find((e) => e.def.id === boxId) : null;
@@ -9322,7 +9332,7 @@ export function createWorld(THREE, renderer, opts = {}) {
     fx.beam.visible = true; fx.beamMat.opacity = 0; fx.beam.scale.set(1, 1, 1); fx.beam.rotation.y = 0;
     fx.coins.visible = true; fx.coinMat.opacity = 0;
     fx.petals.visible = true; fx.petalMat.opacity = 0;
-    if (fx.light) { fx.light.visible = true; fx.light.intensity = 10; }
+    fx.glowI = 10;   // v3.14.11 — 실제 조명은 공용 fxLight 가 다음 update() 에서 이 값으로 비춘다(라이트 수 고정)
     // 금빛 시주 봉투가 아바타 손에서 투입구로 날아가 들어간다
     if (opts && opts.from) {
       donateFly.from.set(opts.from.x, opts.from.y, opts.from.z);
@@ -9355,7 +9365,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       boxId: it.def.id, t: fx.t, dur: fx.dur, active: fx.t < fx.dur,
       beam: { visible: fx.beam.visible, opacity: Number(fx.beamMat.opacity.toFixed(2)), y: Number(fx.beam.position.y.toFixed(2)) },
       glow: { opacity: Number(fx.points.material.opacity.toFixed(2)) },
-      light: { intensity: fx.light ? Number(fx.light.intensity.toFixed(2)) : 0, visible: !!(fx.light && fx.light.visible) },
+      light: { intensity: Number((fx.glowI || 0).toFixed(2)), visible: (fx.glowI || 0) > 0.01 },
       coins: { visible: fx.coins.visible, count: fx.coins.count, opacity: Number(fx.coinMat.opacity.toFixed(2)) },
       petals: { visible: fx.petals.visible, count: fx.petals.count, opacity: Number(fx.petalMat.opacity.toFixed(2)) },
       slot: { x: Number(it.slot.x.toFixed(2)), y: Number(it.slot.y.toFixed(2)), z: Number(it.slot.z.toFixed(2)) },
@@ -10787,6 +10797,7 @@ export function createWorld(THREE, renderer, opts = {}) {
     }
     if (opts.instant) {
       timeMood.cur = timeMood.target;
+      timeMood.instant = false;   // v3.14.11 — 즉시 적용 후 예약된 '한 번에 99 점프' 플래그를 꿎는다(프리웜 밤↔낮 복원 뒤 낮→밤으로 튀는 것 방지)
       applyTimeMood(timeMood.cur);
     }
     return m;
@@ -10832,6 +10843,7 @@ export function createWorld(THREE, renderer, opts = {}) {
   function update(time, dt) {
     // v3.12.0: 낮·노을·밤 시간대 갱신 (하늘·바다·조명·별빛·야경)
     updateTimeMood(dt);
+    fxLightCtl.I = 0;   // v3.14.11 — 이번 프레임의 공용 연출 조명 요청 초기화 (아래 연출들이 wantFxLight 로 채운다)
     skyMat.uniforms.uTime.value = time;
     const nightK = timeMood.night, litMul = timeMood.litMul, spotMul = timeMood.spotMul;
     // 연등 흔들림 · 팝 · 스포트라이트
@@ -11101,8 +11113,9 @@ export function createWorld(THREE, renderer, opts = {}) {
           fx.petals.instanceMatrix.needsUpdate = true;
           fx.petalMat.opacity = win * 0.9;
         }
-        // 금빛 조명
-        if (fx.light) fx.light.intensity = Math.max(0, 1 - t / 1.6) * 10;
+        // 금빛 조명 — 공용 fxLight 재사용 (라이트 수 고정 · v3.14.11)
+        fx.glowI = Math.max(0, 1 - t / 1.6) * 10;
+        if (fx.glowI > 0.01) wantFxLight(fx.glowI, it.slot.x, it.slot.y + 0.45 * (it.scale || 1), it.slot.z, 0xffc46a, 6);
         if (fx.t >= fx.dur) resetDonateFx(it);
       }
     }
@@ -11305,9 +11318,10 @@ export function createWorld(THREE, renderer, opts = {}) {
       const sc = 3.2 + k * 7.4;
       healFx.ring.scale.set(sc, sc, 1);
       healFx.ring.material.opacity = win * 0.8;
-      healFx.light.intensity = win * 26;
+      healFx.glowI = win * 26;
+      if (healFx.glowI > 0.01) wantFxLight(healFx.glowI, HEAL_POND.x, 5.5, HEAL_POND.z, 0xffd27a, 26);
       healFx.glow.material.opacity = win * 0.34;
-      if (healFx.t >= healFx.dur) { healFx.t = 99; healFx.ring.visible = false; healFx.ring.material.opacity = 0; healFx.light.intensity = 0; healFx.glow.visible = false; healFx.glow.material.opacity = 0; }
+      if (healFx.t >= healFx.dur) { healFx.t = 99; healFx.ring.visible = false; healFx.ring.material.opacity = 0; healFx.glowI = 0; healFx.glow.visible = false; healFx.glow.material.opacity = 0; }
     }
     // v3.14.0 — 치유의 정자: 연등 흔들림 · 밤 발광 + 아기 부처님 두광 · 감로수 반짝임
     {
@@ -11419,11 +11433,12 @@ export function createWorld(THREE, renderer, opts = {}) {
       });
       ablFx.glowGold.material.opacity = env * (0.24 + 0.06 * Math.sin(time * 5));
       ablFx.glowAqua.material.opacity = env * (0.20 + 0.05 * Math.sin(time * 4.2 + 1));
-      ablFx.light.intensity = env * (5.2 + 1.4 * Math.sin(time * 7));
+      ablFx.glowI = env * (5.2 + 1.4 * Math.sin(time * 7));
+      if (ablFx.glowI > 0.01) wantFxLight(ablFx.glowI, ABL.frontX + 0.30, 1.56, ABL.z, 0xffe6b8, 8);
       if (ablFx.t >= adur) {
         ablFx.t = 99;
         ablFx.stream.visible = false; ablFx.streamMat.opacity = 0;
-        ablFx.glowGold.visible = false; ablFx.glowAqua.visible = false; ablFx.light.intensity = 0;
+        ablFx.glowGold.visible = false; ablFx.glowAqua.visible = false; ablFx.glowI = 0;
         ablFx.dropInst.visible = false; ablFx.petGold.visible = false; ablFx.petPink.visible = false;
         ablFx.rings.forEach((r) => { r.visible = false; r.material.opacity = 0; });
       }
@@ -11439,6 +11454,13 @@ export function createWorld(THREE, renderer, opts = {}) {
       motes.rotation.y = time * 0.018;
       motes.position.y = Math.sin(time * 0.45) * 0.28;
     }
+    // v3.14.11 — 공용 연출 조명 반영 (불전함·대불 참배·관불의식). 라이트 수는 항상 같다.
+    if (fxLightCtl.I > 0.001) {
+      fxLight.intensity = fxLightCtl.I;
+      fxLight.position.set(fxLightCtl.x, fxLightCtl.y, fxLightCtl.z);
+      fxLight.color.setHex(fxLightCtl.color);
+      fxLight.distance = fxLightCtl.dist;
+    } else if (fxLight.intensity !== 0) fxLight.intensity = 0;
   }
 
   /* v3.5.0 — 소원 연꽃 한 송이를 남쪽 연못가(소원 연꽃 자리)에서 띄운다 */
@@ -11503,11 +11525,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     return true;
   }
 
-  const healFx = { t: 99, dur: 2.4, ring: null, light: null, glow: null };
+  const healFx = { t: 99, dur: 2.4, ring: null, glow: null, glowI: 0 };
   {
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.88, 1.0, 64), new THREE.MeshBasicMaterial({ color: 0xffe19a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(HEAL_POND.x, HEAL_POND.waterY + 0.09, HEAL_POND.z); ring.visible = false; root.add(ring); healFx.ring = ring;
-    const light = new THREE.PointLight(0xffd27a, 0, 26, 1.6); light.position.set(HEAL_POND.x, 5.5, HEAL_POND.z); root.add(light); healFx.light = light;
+    // v3.14.11: 전용 PointLight 제거 — 연출 빛은 공용 fxLight(alwaysOn)로 비춘다
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffe2a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     glow.position.set(HEAL_POND.x, 6.5, HEAL_POND.z); glow.scale.set(14, 14, 1); glow.visible = false; root.add(glow); healFx.glow = glow;
   }
@@ -11566,7 +11588,7 @@ export function createWorld(THREE, renderer, opts = {}) {
     ablFx.glowGold.position.set(ABL.x + 0.12, 1.36, ABL.z); ablFx.glowGold.scale.set(2.6, 2.8, 1); ablFx.glowGold.visible = false; root.add(ablFx.glowGold);
     ablFx.glowAqua = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x9fe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     ablFx.glowAqua.position.set(ABL.x + 0.24, 1.04, ABL.z - 0.06); ablFx.glowAqua.scale.set(2.8, 2.4, 1); ablFx.glowAqua.visible = false; root.add(ablFx.glowAqua);
-    ablFx.light = new THREE.PointLight(0xffe6b8, 0, 8.0, 1.8); ablFx.light.position.set(ABL.frontX + 0.30, 1.56, ABL.z); root.add(ablFx.light);
+    // v3.14.11: 전용 PointLight 제거 — 관불의식 빛은 공용 fxLight(alwaysOn)로 버춘다
   }
   function ablutionRitual(start) {
     const F = ablFx;
@@ -11655,7 +11677,7 @@ export function createWorld(THREE, renderer, opts = {}) {
     ringBigBell,
     update,
     counts,
-    lights: { hallLight, lanternLight, candleLight, sun, hemi, buddhaSpots, backGlowLight, statueLight, hall3Light, hall2Light, nightFloods: nightLand.floods.map((f) => f.light), nightLights: nightLand.lights.map((l) => l.light), nightLightBases: nightLand.lights.map((l) => l.base) },
+    lights: { hallLight, lanternLight, candleLight, sun, hemi, buddhaSpots, backGlowLight, statueLight, hall3Light, hall2Light, fxLight, restLights: warmRest.map((r) => r.l), nightFloods: nightLand.floods.map((f) => f.light), nightLights: nightLand.lights.map((l) => l.light), nightLightBases: nightLand.lights.map((l) => l.base) },
     landscape: {
       group: nightFixtures,
       get state() {

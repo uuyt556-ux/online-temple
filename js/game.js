@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.14.10';
+} from './data.js?v=3.14.11';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.14.10';
-import { Sfx } from './audio.js?v=3.14.10';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.10';
+} from './store.js?v=3.14.11';
+import { Sfx } from './audio.js?v=3.14.11';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.11';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.14.10';
-import { createDevotees } from './devotees.js?v=3.14.10';
+} from './deco.js?v=3.14.11';
+import { createDevotees } from './devotees.js?v=3.14.11';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -30,18 +30,18 @@ import {
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES
-} from './world.js?v=3.14.10';
+} from './world.js?v=3.14.11';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.14.10';
-import { createLive } from './live.js?v=3.14.10';
+} from './strings.js?v=3.14.11';
+import { createLive } from './live.js?v=3.14.11';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.14.10';
+} from './mala.js?v=3.14.11';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.14.10';
+} from './auth.js?v=3.14.11';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -3771,13 +3771,29 @@ function qualityInfo() {
   };
 }
 /* 켜져 있는(강도 > 0) 라이트만 셰이더가 계산한다 — 꺼진 야간등·보조등은 visible=false 로 빼서 라이트 수를 크게 줄인다.
-   (낮: 39개 중 16개만 / 밤에도 꺼진 것은 제외) */
+   (낮: 39개 중 16개만 / 밤에도 꺼진 것은 제외)
+   v3.14.11 — userData.alwaysOn 은 강도 0이어도 항상 표시(공용 연출 조명 fxLight — 라이트 수가 바뀌면
+   씬 전체 셰이더가 재컴파일되어 멈추므로 켜고 끄지 않는다). userData.forcedOff 는 터치 기기의 상시 제외 라이트. */
 function syncLightVisibility() {
   for (let i = 0; i < trackedLights.length; i++) {
     const l = trackedLights[i];
-    const on = !(l.userData && l.userData.perfOff) && (l.intensity || 0) > 0.002;
+    const ud = l.userData;
+    if (ud && ud.alwaysOn) { if (!l.visible) l.visible = true; continue; }
+    const on = !(ud && (ud.perfOff || ud.forcedOff)) && (l.intensity || 0) > 0.002;
     if (l.visible !== on) l.visible = on;
   }
+}
+/* v3.14.11 — 모바일(터치) 라이트 다이어트: PBR 셰이더는 보이는 라이트 수만큼 프래그먼트 비용이 커진다.
+   · 낮: 후광 뒤 은은한 역광(backGlowLight)만 빼고 유지 — 입상·공원·공양간 강조등은 빼면 그 구역이 어둡게 찍혀(비교 촬영으로 확인) 그대로 둔다.
+   · 밤: 아주 작은 경관 보조등(기본 강도 16 미만: 범종각·12지신·계단등)은 티어와 무관하게 처음부터 끈다(티어2 규칙과 같은 기준).
+   · 공용 연출 조명 fxLight(alwaysOn)가 +1 되므로 낮 보이는 라이트 수는 v3.14.10 과 같은 16개다. */
+function applyMobileLightDiet() {
+  if (!IS_TOUCH || !world || !world.lights) return;
+  const Ls = world.lights;
+  if (Ls.backGlowLight && Ls.backGlowLight.userData) Ls.backGlowLight.userData.forcedOff = true;
+  const nh = Ls.nightLights || [], nb = Ls.nightLightBases || [];
+  for (let i = 0; i < nh.length; i++) { if (nh[i] && nh[i].userData && (nb[i] || 0) < 16) nh[i].userData.forcedOff = true; }
+  syncLightVisibility();
 }
 function applyDevoteeLod(force) {
   if (!devotees || !devotees.list) return;
@@ -3813,6 +3829,8 @@ function applyQuality(tier, reason) {
         mats.forEach((m) => { m.needsUpdate = true; });
       }
     });
+    renderer.shadowMap.needsUpdate = true;   // v3.14.11: 화질 단계 변경 직후 한 번 다시 그린다
+    shadowInit = false;
   }
   // 2단계 이상(많이 느린 기기): 밤 경관용 작은 보조 포인트라이트(기본 세기 16 미만)는 잠시 끈다
   if (world && world.lights && world.lights.nightLights) {
@@ -3876,6 +3894,8 @@ async function boot() {
   renderer.toneMappingExposure = 0.96;
   renderer.shadowMap.enabled = !window.__noShadow && ((qual.tier === 0) || (!IS_TOUCH && qual.tier === 1));
   renderer.shadowMap.type = IS_TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  // v3.14.11 — 휴대폰: 첫 셰이더 컴파일 때 링크 결과 기다림(getProgramParameter)으로 생기는 멈춤을 없앤다
+  if (IS_TOUCH) { try { renderer.debug.checkShaderErrors = false; } catch (e) { /* 무시 */ } }
 
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xcfeaf2, 46, 135);
@@ -3950,6 +3970,49 @@ async function boot() {
   window.addEventListener('orientationchange', () => setTimeout(resize, 180));
   resize();
   updateCamera(0.016, true);
+
+  /* v3.14.11 — 렌더 프리웜 + 정적 그림자
+     · 불전함 연출(금빛 빛줄기·금화·연꽃잎·시주 봉투)·관불의식·대불 참배처럼 숨겨 두었다가 나중에 켜는 이펙트까지
+       포함해 씬의 모든 재질 셰이더를 지금 한 번에 컴파일해 둔다 → 연출 첫 프레임의 "잠시 멈춤" 제거.
+     · 그림자 맵은 autoUpdate=false 로 두고 필요할 때만(이동 중 0.15초 간격 · 시간대 변경 · 연출) 갱신한다. */
+  applyMobileLightDiet();
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  try { renderer.compile(scene, camera); } catch (e) { __temple.prewarmErr = String(e && e.stack || e); }
+  // 스플래시 뒤에서, 숨겨 둔 이펙트(불전함 금빛 빛줄기·금화·연꽃잎·시주 봉투, 관불의식·대불 참배 파티클 등)까지
+  // 한 번 그려 텍스처·지오메트리 업로드와 셰이더 컴파일을 지금 끝내 둔다 → 연출 첫 순간의 "잠시 멈춤" 제거.
+  // (라이트는 꺼 둔 상태 그대로 그린다 — 라이트 수가 달라지는 셰이더 변형을 헛되게 컴파일하지 않도록)
+  try {
+    const hidden = [];
+    scene.traverse((o) => { if (o.visible === false && !o.isLight) hidden.push(o); });
+    hidden.forEach((o) => { o.visible = true; });
+    renderer.compile(scene, camera);
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    hidden.forEach((o) => { o.visible = false; });
+    // 각 전각 안쪽처럼 화면 밖에 있어아 첫 방문 때 올라가던 텍스처도 지금 미리 GPU에 올려 둔다
+    const seenTex = new Set();
+    const initTex = (t) => { if (t && !seenTex.has(t)) { seenTex.add(t); try { renderer.initTexture(t); } catch (e2) { /* 무시 */ } } };
+    scene.traverse((o) => {
+      const m = o.material; if (!m) return;
+      (Array.isArray(m) ? m : [m]).forEach((mat) => {
+        initTex(mat.map); initTex(mat.normalMap); initTex(mat.emissiveMap); initTex(mat.alphaMap); initTex(mat.roughnessMap); initTex(mat.metalnessMap); initTex(mat.aoMap); initTex(mat.bumpMap);
+      });
+    });
+  } catch (e) { __temple.prewarmErr3 = String(e && e.stack || e); }
+  if (IS_TOUCH && world && world.time) {
+    // 밤 조명(라이트 수가 달라지는 밤 상태) 셰이더도 미리 컴파일해 낮↔밤 전환에 멈춤이 없게
+    try {
+      world.time.setMode('night', { instant: true });
+      syncLightVisibility();
+      renderer.compile(scene, camera);
+      world.time.setMode(timeMode, { instant: true });
+      paintTimeButtons();
+      syncLightVisibility();
+      renderer.compile(scene, camera);
+    } catch (e) { __temple.prewarmErr2 = String(e && e.stack || e); }
+  }
+  renderer.shadowMap.needsUpdate = true;
 
   setIntro(100, t('법당을 여는 중'));
   requestAnimationFrame(frame);
@@ -4729,6 +4792,26 @@ function bindControls() {
 
 /* ───────────── 메인 루프 ───────────── */
 let lastNow = 0, fpsFrames = 0, fpsAcc = 0;
+/* v3.14.11 — 정적 그림자 스케줄러: 그림자 맵을 매 프레임 다시 그리지 않는다(그림자 캐스터 900여 개 재렌더 → 큰 GPU 비용).
+   이동 중에는 0.15초 간격으로, 멈춰 있으면 0회, 시간대·화질·연출이 바뀔 때만 갱신한다. */
+let shadowKey = '', shadowAt = 0, shadowPX = 0, shadowPZ = 0, shadowPR = 0, shadowInit = false;
+function updateShadowSchedule(now) {
+  if (!renderer || !renderer.shadowMap || !renderer.shadowMap.enabled) { shadowInit = false; return; }
+  let dirty = false;
+  const key = world && world.time ? world.time.state.key : '';
+  const inBox = player.x > -32 && player.x < 32 && player.z > -40 && player.z < 26;   // 태양 그림자 카메라(±30m) 범위
+  if (!shadowInit || key !== shadowKey) {
+    dirty = true; shadowInit = true; shadowKey = key;
+    shadowPX = player.x; shadowPZ = player.z; shadowPR = player.rot; shadowAt = now;
+  } else if (boost > 0) {
+    dirty = true; shadowPX = player.x; shadowPZ = player.z; shadowPR = player.rot; shadowAt = now;
+  } else if (inBox) {
+    const moved = Math.abs(player.x - shadowPX) + Math.abs(player.z - shadowPZ) > 0.03
+      || Math.abs(player.rot - shadowPR) > 0.04 || (monk && monk.busy) || sceneShow.active || !!sceneShow.returning;
+    if (moved && now - shadowAt >= 150) { dirty = true; shadowAt = now; shadowPX = player.x; shadowPZ = player.z; shadowPR = player.rot; }
+  }
+  if (dirty) renderer.shadowMap.needsUpdate = true;
+}
 function frame(nowMs) {
   requestAnimationFrame(frame);
   const now = nowMs / 1000;
@@ -4799,6 +4882,7 @@ function frame(nowMs) {
 
   // v3.14.10 — 꺼진 라이트(야간등·보조등)는 셰이더에서 제외
   syncLightVisibility();
+  updateShadowSchedule(performance.now());
   renderer.render(scene, camera);
 
   // v3.14.10 — 적응형 화질: 30프레임 평균 fps 가 26 미만이면 화질 단계를 한 단계 내린다(최대 3단계까지)

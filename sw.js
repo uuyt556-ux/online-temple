@@ -1,4 +1,4 @@
-/* 용궁사 — 소원이 이루어지는 절 (v3.14.10) 서비스 워커 · 캐시 online-temple-v3.14.10
+/* 용궁사 — 소원이 이루어지는 절 (v3.14.11) 서비스 워커 · 캐시 online-temple-v3.14.11
    v3.2.0: 저작권 프리 공유저작물 염불 음원으로 교체(banya/cheonsu)
    v3.2.1: 금동불좌상 사진 릴리프 교체 · 캐릭터 얼굴 개선 · 해안 절벽과 바다 배경
    v3.2.2: 108염주 3D·소리·진동·재질 개편
@@ -123,30 +123,31 @@
    v3.14.2: 🔦 사찰 야간 경관조명 — 🌕 대형 청동 대불 연못 돌 테두리 투광등 4기(3D 금속 하우징·발광 렌즈·빛 원뿔·스포트라이트 4기·머리 뒤 금빛 후광)로 밤에도 대불 전신·얼굴·광배가 장엄하게 — 🏮 천왕문·해탈문·일주문·제1·2·3대웅전·범종각·산언덕 큰 범종각·치유의 정자 처마등 30기 + 핵심 포인트라이트 5기 + 단청·기와·목재·금빛 현판 emissiveMap 야간 발광 — 🕉️ 와불상·약사여래·포대화상·입상 부처님·사천왕 야간 발광 보강 · sw 캐시 online-temple-v3.14.2
    v3.13.0: 💬 채팅 비공개 전환(공용 광장은 접속 이후 실시간 대화만 · 과거 저장 이력 삭제) · 👥 친구 추가(검색 · 접속자 · 요청/수락/거절) · 1:1·단체방(초대·나가기·실시간 폴링 · 참여자만 조회) · 🎨 공양품점/아바타 꾸미기 45종 대폭 확장(의상 11 · 가사 5 · 머리모양 8 · 모자 12 · 소품 10 — 머리모양 슬롯 추가) · sw 캐시 online-temple-v3.13.0
    v3.14.7: ☯️ 12지신 광장 중앙 태극팔괘 제단 빛(빛 원뿔 8기) 거리 소멸 수정 — 빛 원뿔·계단 금빛 라인 텍스처(texNLBeam·texStLine)의 밉맵을 끄고 선형 필터로 샘플링 · 12지신 빛망울·빛 원뿔 메시를 광장 중앙 기준 로컬 좌표로 옮겨 투명 객체 정렬 정상화 · sw 캐시 online-temple-v3.14.7
+   v3.14.11: ⚡ 렉·불전함 멈춤 근본 수정 — 공용 연출 조명 fxLight(alwaysOn)로 불전함·대불 참배·관불의식 라이트 수 고정(전용 PointLight 켜고 끄기 제거 → 씬 전체 셰이더 재컴파일 멈춤 0) · 부팅 프리웜(전체 재질 compile + 숨김 이펙트 1프레임 렌더 + 텍스처 initTexture + 밤 조명 변형 컴파일) · 정적 그림자(renderer.shadowMap.autoUpdate=false, 이동 중 0.15초 간격·시간대·연출 변경 시만 갱신) · 터치 라이트 다이어트(낮 16→13 · 밤 33→21) · 터치 checkShaderErrors=false · timeMood.instant 잔여 플래그 수정 · sw 캐시 online-temple-v3.14.11
    v3.14.10: ⚡ 일반 스마트폰 렉 최적화 — 모달(108염주·불전함·공양품점·설정 등)이 화면을 덮으면 배경 3D 씬 렌더·월드 애니메이션을 멈춰 염주·모달이 부드럽고 발열·배터리를 절약 · 적응형 화질(터치 기기 pixelRatio 1.5 상한, 30프레임 평균 fps<26이면 1.25→1.0→0.8 단계 하향, 저화질 단계 그림자 끔·먼/절반 도반 숨김) · 고해상도 휴대폰 MSAA(antialias) 끔 · 그림자 맵 512(PCF) · 꺼진 야간등·보조등 visible=false 로 라이트 수 39→16(낮) · 도반 아바타 정적 부품 메시 병합(40→25 메시, 드로우콜 약 23%↓) · 108염주 캔버스 DPR 상한 2·정지 시 30fps·글라디언트 스프라이트 캐시·배열 재사용 · 이름표 transform 캐시(0.5px 변할 때만 DOM 쓰기) · 모바일 HUD backdrop-filter 제거 · sw 캐시 online-temple-v3.14.10
    v3.14.9: 💛 불전함 모달('불전함에 마음 올리기') 상단 녹색 카드 아래에 아동 기부 안내 배너 추가(한/영 · 공양품점 배너와 같은 금빛 스타일) · 📿 108염주 한 알씩 굴러가는 스텝 애니메이션 — 탭·스와이프마다 알 전체가 아치 곡선을 따라 정확히 한 알 간격씩 부드럽게 이동·회전(굴림각 = 이동거리/반지름, 스프라이트가 함께 돎) · 위쪽 포커스 링으로 다음 알이 스르르 들어오고 지난 알은 반대쪽으로 내려감(108알 무한 루프) · 연타 큐잉(빠르게 연타해도 카운트 누락 없음) · 플릭 관성 후 알 경계로 스냅 · sw 캐시 online-temple-v3.14.9
    v3.14.8: 🪑 앉아있기 기능 — 하단 행동 버튼에 '앉아있기 / 일어나기'(🪑 / 🧍) 추가(첫 줄 4버튼 격자) · 누르면 가까운 법당 방석(제1·2·3대웅전 64·40·40석 + 입상 광장 기도 방석 8석)이나 인연의 쉼터 둥근 돌벤치·작은 돌벤치 4기·치유의 정자 돌벤치·해돋이 전망대 돌벤치로 옮겨 무릎 꿇고 단정히 앉음(가까운 자리가 없으면 제자리에 앉음) · 일어나기 버튼·조이스틱·방향키·합장/절하기·구역 이동으로 자연스럽게 기립 · 호흡·머리 움직임이 있는 앉은 자세(방석·벤치 높이에 맞춰 공중에 뜨거나 파묻히지 않게) · 한/영 Sit/Stand · 실시간 참배객에게도 앉은 자세·벤치 높이까지 동기화 · 💛 공양품점 모달·결제 확인 모달에 '공양 수익금의 일부는 도움이 필요한 아동을 위해 기부됩니다' 안내 배너(한/영) · sw 캐시 online-temple-v3.14.8 */
-const CACHE = 'online-temple-v3.14.10';
+const CACHE = 'online-temple-v3.14.11';
 const ASSETS = [
   './',
   './index.html',
   './privacy.html',
-  './styles.css?v=3.14.10',
-  './styles-live.css?v=3.14.10',
+  './styles.css?v=3.14.11',
+  './styles-live.css?v=3.14.11',
   './manifest.json',
-  './js/game.js?v=3.14.10',
-  './js/strings.js?v=3.14.10',
-  './js/mala.js?v=3.14.10',
-  './js/world.js?v=3.14.10',
-  './js/avatar.js?v=3.14.10',
-  './js/deco.js?v=3.14.10',
-  './js/devotees.js?v=3.14.10',
-  './js/live.js?v=3.14.10',
-  './js/social.js?v=3.14.10',
-  './js/audio.js?v=3.14.10',
-  './js/data.js?v=3.14.10',
-  './js/store.js?v=3.14.10',
-  './js/auth.js?v=3.14.10',
+  './js/game.js?v=3.14.11',
+  './js/strings.js?v=3.14.11',
+  './js/mala.js?v=3.14.11',
+  './js/world.js?v=3.14.11',
+  './js/avatar.js?v=3.14.11',
+  './js/deco.js?v=3.14.11',
+  './js/devotees.js?v=3.14.11',
+  './js/live.js?v=3.14.11',
+  './js/social.js?v=3.14.11',
+  './js/audio.js?v=3.14.11',
+  './js/data.js?v=3.14.11',
+  './js/store.js?v=3.14.11',
+  './js/auth.js?v=3.14.11',
   './vendor/three.module.min.js',
   './assets/font-serif-ko.woff2',
   './assets/taenghwa.png',
@@ -157,15 +158,15 @@ const ASSETS = [
   './assets/triad-v331.webp?v=3.3.2',
   './assets/triad-v331-normal.webp?v=3.3.2',
   './assets/triad-v331-height.png?v=3.3.2',
-  './assets/recline-v382.webp?v=3.14.10',
-  './assets/recline-v382-normal.webp?v=3.14.10',
-  './assets/recline-v382-height.png?v=3.14.10',
-  './assets/hall2-taenghwa.webp?v=3.14.10',
-  './assets/hotei-v3101.webp?v=3.14.10',
-  './assets/hotei-v3101-normal.webp?v=3.14.10',
-  './assets/hotei-v3101-height.png?v=3.14.10',
-  './assets/baby-buddha.webp?v=3.14.10',
-  './assets/baby-buddha-normal.webp?v=3.14.10',
+  './assets/recline-v382.webp?v=3.14.11',
+  './assets/recline-v382-normal.webp?v=3.14.11',
+  './assets/recline-v382-height.png?v=3.14.11',
+  './assets/hall2-taenghwa.webp?v=3.14.11',
+  './assets/hotei-v3101.webp?v=3.14.11',
+  './assets/hotei-v3101-normal.webp?v=3.14.11',
+  './assets/hotei-v3101-height.png?v=3.14.11',
+  './assets/baby-buddha.webp?v=3.14.11',
+  './assets/baby-buddha-normal.webp?v=3.14.11',
   './assets/statue-v332.webp?v=3.3.2',
   './assets/statue-v332-normal.webp?v=3.3.2',
   './assets/statue-v332-height.png?v=3.3.2',
