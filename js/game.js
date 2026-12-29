@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.15.1';
+} from './data.js?v=3.15.2';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.15.1';
-import { Sfx } from './audio.js?v=3.15.1';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.15.1';
+} from './store.js?v=3.15.2';
+import { Sfx } from './audio.js?v=3.15.2';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.15.2';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.15.1';
-import { createDevotees } from './devotees.js?v=3.15.1';
+} from './deco.js?v=3.15.2';
+import { createDevotees } from './devotees.js?v=3.15.2';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -31,18 +31,18 @@ import {
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES,
   DABO, DABO_TRAIL, daboTrailNearest, daboPlazaSDF
-} from './world.js?v=3.15.1';
+} from './world.js?v=3.15.2';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.15.1';
-import { createLive } from './live.js?v=3.15.1';
+} from './strings.js?v=3.15.2';
+import { createLive } from './live.js?v=3.15.2';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.15.1';
+} from './mala.js?v=3.15.2';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.15.1';
+} from './auth.js?v=3.15.2';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -160,6 +160,15 @@ const __temple = {
   setDonationAmount: (n) => { donateValue = Number(n) || 1000; paintDonate(); },
   donate: () => placeDonation(),
   counts: () => (world ? world.counts() : null),
+  get statue() {
+    const st = world && world.statue ? world.statue : null;
+    if (!st) return null;
+    const I = st.info || {}; const U = I.uplight || null;
+    return {
+      relief: !!I.relief, photo: !!I.photo, normal: !!I.normal, halo: I.halo || null, frontTris: I.frontTris || 0, backTris: I.backTris || 0,
+      uplight: U ? { count: U.count, cone: +U.coneMat.opacity.toFixed(3), lens: '#' + U.lensMat.color.getHexString(), pool: +U.poolMat.opacity.toFixed(3), fixtures: U.fixtures } : null
+    };
+  },
   teleport: (x, z) => { if (sit.active) standUpSit({ quiet: true }); if (canStand(x, z)) { player.x = x; player.z = z; player.y = groundHeightAt(x, z); } },
   travelTo: (key) => travelTo(key),
   goViewOffering: (hall, kind, id) => goViewOffering(hall, kind, id),
@@ -439,7 +448,7 @@ const TRAVEL_SPOTS = {
   rest: { x: 4.35, z: 18.9, yaw: -Math.PI / 2 + 0.2, pitch: 0.12, dist: 8.4, rot: Math.PI / 2, name: '사찰 공양간' },
   // v3.15.0 — 뒷산 다보탑 광장 · 마애여래불
   dabotap: { x: -53.2, z: -44.4, yaw: -0.62, pitch: 0.13, dist: 11.6, rot: 2.45, name: '뒷산 다보탑' },
-  maae: { x: -38.3, z: -48.2, yaw: -1.45, pitch: -0.03, dist: 6.6, rot: Math.PI / 2, name: '마애여래불' }
+  maae: { x: -39.5, z: -48.2, yaw: -1.28, pitch: -0.06, dist: 12.0, rot: Math.PI / 2, name: '마애여래불' }
 };
 let travelBusy = false;
 
@@ -1876,8 +1885,8 @@ function donateSceneConfig(boxId) {
 /* v3.15.0 — 마애여래불께 기원 삼배 연출: 제단 앞에 서서(+x 동쪽을 바라보며) 세 번 절한다 */
 const MAAE_SCENE = {
   seat: { x: DABO.maae.stand.x, z: DABO.maae.stand.z, y: DABO.maae.y + DABO.maae.rise, facing: Math.PI / 2 },
-  look: { x: DABO.maae.buddha.x - 3.2, y: DABO.maae.y + 0.5 + 2.5, z: DABO.maae.cz },
-  cam: { yaw: -1.14, pitch: 0.02, dist: 7.4 },
+  look: { x: -35.2, y: 14.8, z: -48.3 },
+  cam: { yaw: -1.14, pitch: -0.05, dist: 11.0 },
   dur: 9.3
 };
 function sceneConfig(venue, kind) {
