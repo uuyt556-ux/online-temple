@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.15.0';
+} from './data.js?v=3.15.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.15.0';
-import { Sfx } from './audio.js?v=3.15.0';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.15.0';
+} from './store.js?v=3.15.1';
+import { Sfx } from './audio.js?v=3.15.1';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.15.1';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.15.0';
-import { createDevotees } from './devotees.js?v=3.15.0';
+} from './deco.js?v=3.15.1';
+import { createDevotees } from './devotees.js?v=3.15.1';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -30,19 +30,19 @@ import {
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES,
-  DABO, DABO_TRAIL, daboTrailNearest
-} from './world.js?v=3.15.0';
+  DABO, DABO_TRAIL, daboTrailNearest, daboPlazaSDF
+} from './world.js?v=3.15.1';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.15.0';
-import { createLive } from './live.js?v=3.15.0';
+} from './strings.js?v=3.15.1';
+import { createLive } from './live.js?v=3.15.1';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.15.0';
+} from './mala.js?v=3.15.1';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.15.0';
+} from './auth.js?v=3.15.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -1314,13 +1314,14 @@ function daboPromptInfo(hNow) {
   if (tapdol.active) return { type: 'tapdol-stop' };
   const x = player.x, z = player.z, D = DABO, m = D.maae;
   if (Math.hypot(x - m.stand.x, z - m.stand.z) < 2.8) return { type: 'maae' };
-  const dp = Math.hypot(x - D.x, z - D.z);
-  if (dp <= D.walkR) {
-    if (Math.hypot(x - D.x, z - (D.z + 5.15)) < 1.9) return { type: 'pagoda' };
-    return { type: 'tapdol' };
-  }
+  // v3.15.1: 광장 가장자리 바깥으로 옮긴 소원 리본 소나무 — 돌담 가까이 서면 먼저 안내한다
   for (let i = 0; i < D.ribbons.length; i++) {
     if (Math.hypot(x - D.ribbons[i].x, z - D.ribbons[i].z) < 2.9) return { type: 'ribbon', id: i };
+  }
+  // v3.15.1: 넓어진 통합 광장(원형 광장 + 마애불 참배 마당 한 덩어리) 안이면 탑돌이 / 다보탑 기원
+  if (daboPlazaSDF(x, z) <= -D.walkInset) {
+    if (Math.hypot(x - D.x, z - (D.z + 5.15)) < 1.9) return { type: 'pagoda' };
+    return { type: 'tapdol' };
   }
   return null;
 }
