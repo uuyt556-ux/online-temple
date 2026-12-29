@@ -5678,11 +5678,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.15.2'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.15.3'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.15.2'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.15.3'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6409,11 +6409,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.15.2'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.15.3'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.15.2'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.15.3'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6476,7 +6476,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.15.2');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.15.3');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -7928,7 +7928,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.15.2'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.15.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7966,11 +7966,11 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.15.2'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.15.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.15.2'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.15.3'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -8094,7 +8094,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.15.2');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.15.3');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8611,7 +8611,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.15.2'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.15.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -8701,7 +8701,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.15.2'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.15.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -8709,7 +8709,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.15.2'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.15.3'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -8826,7 +8826,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.15.2');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.15.3');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9301,11 +9301,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     };
 
     // 컬러(알파 매트) · 노멀맵 텍스처
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.15.2'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.15.3'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       stoneMat.map = tex; stoneMat.emissiveMap = tex; stoneMat.needsUpdate = true; statueInfo.photo = true;
     }, undefined, () => {});
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.15.2'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.15.3'), (tex) => {
       tex.anisotropy = maxAniso;
       stoneMat.normalMap = tex; stoneMat.normalScale.set(1.1, 1.1); stoneMat.needsUpdate = true; statueInfo.normal = true;
     }, undefined, () => {});
@@ -9370,7 +9370,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 기존 조형 유지 */ }
     };
     stHm.onerror = () => {};
-    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.15.2');
+    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.15.3');
 
     // ── 하단 업라이팅 조명 4기 (3D 지중등 기구) + 밤 금빛 빛 콘 (AdditiveBlending · PointLight 0개) ──
     const statueUplight = { count: 0, cones: [], coneMat: null, lensMat: null, poolMat: null, pool: null, fixtures: [] };
@@ -11573,7 +11573,8 @@ export function createWorld(THREE, renderer, opts = {}) {
         dg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         dg.setIndex(idx); dg.computeVertexNormals();
         const deck = new THREE.Mesh(dg, deckMat); deck.name = 'daboDeck'; deck.receiveShadow = true; plaza.add(deck);
-        regNightMat(deckMat, { kind: 'daboPlaza', nightI: 0.20, nightCol: new THREE.Color(0xffd6a0) });
+        // v3.15.3 — 밤 광장 석판의 누리끼리한 노란 기운을 줄이고 달빛에 은은한 화강암 톤으로(0.20 → 0.14)
+      regNightMat(deckMat, { kind: 'daboPlaza', nightI: 0.14, nightCol: new THREE.Color(0xffe2c0) });
         dabRig.plazaDeck = deck;
       }
 
@@ -11691,7 +11692,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       // 사진 부조 면 재질 — 팔각 8면에 repeat.x = 8 로 한 면당 한 장씩 반복
       const pgFaceMat = (name, nightI = 0.30) => {
         const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0 });
-        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.15.2`), (tex) => {
+        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.15.3`), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(8, 1);
           mat.map = tex; mat.emissiveMap = tex; mat.needsUpdate = true;
@@ -11702,7 +11703,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       };
       // 옥개석 지붕 돌 타일 · 처마 아랫면 재질
       const pgRoofTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0, side: THREE.DoubleSide });
-      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.15.2'), (tex) => {
+      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.15.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(8, 1);
         pgRoofTopMat.map = tex; pgRoofTopMat.emissiveMap = tex; pgRoofTopMat.needsUpdate = true;
@@ -12005,7 +12006,8 @@ export function createWorld(THREE, renderer, opts = {}) {
         const tip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshBasicMaterial({ color: 0xff8a3a, toneMapped: false }));
         tip.position.set(ox - (i - 1) * 0.026, 0.885, 0.02 * i); inc.add(tip);
       });
-      const smokeMat = new THREE.PointsMaterial({ map: texGlow, color: 0xe8e2d8, size: 0.55, sizeAttenuation: true, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending });
+      // v3.15.3 — 가산 합성(밤에 노랗게 빛나는 줄기) → 일반 합성의 연하고 반투명한 회백색 연기
+      const smokeMat = new THREE.PointsMaterial({ map: texGlow, color: 0xf2f4f7, size: 0.8, sizeAttenuation: true, transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.NormalBlending });
       {
         const N = 22, arr = new Float32Array(N * 3);
         for (let i = 0; i < N; i++) { arr[i * 3] = tb.x; arr[i * 3 + 1] = TT + 0.9; arr[i * 3 + 2] = tb.z; }
@@ -12023,8 +12025,8 @@ export function createWorld(THREE, renderer, opts = {}) {
         const fm = new THREE.MeshBasicMaterial({ color: 0xffcf7a, toneMapped: false, transparent: true, opacity: 0.95 });
         const fl = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.17, 8), fm); fl.position.y = 0.66; cg.add(fl);
         const fl2 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2c0, toneMapped: false, transparent: true, opacity: 0.9 })); fl2.position.y = 0.62; cg.add(fl2);
-        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFlameGlow, color: 0xffc070, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-        gl.position.set(0, 0.66, 0); gl.scale.set(0.95, 0.95, 1); cg.add(gl);
+        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFlameGlow, color: 0xffcf8e, transparent: true, opacity: 0.40, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+        gl.position.set(0, 0.66, 0); gl.scale.set(0.70, 0.70, 1); cg.add(gl);   // v3.15.3: 은은한 촛불 글로우(0.95 → 0.70m)
         dabRig.flameMats.push({ fl, fl2, gl, ph: ci * 1.7 });
       });
       // 공양 그릇 2기 (작은 청동 발우 + 흰 쌀 더미)
@@ -12080,18 +12082,19 @@ export function createWorld(THREE, renderer, opts = {}) {
 
         // 야간·기원 때 사진 속 부처님·광배 영역만 따뜻하게 깨어나는 발광 마스크 (사진 UV와 1:1)
         const texGrottoEm = canvasTex(512, 596, (g, w, h) => {
+          // v3.15.3 — 마스크를 대폭 낮춰(몸통 0.78→0.30 · 광배 0.92→0.58) 밤에도 조각 디테일(얼굴·미소·수인·옷주름)이 살아나게
           g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-          g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(0, 0, w, h);              // 은은한 바위 바탕 (달빛 틴트)
+          g.fillStyle = 'rgba(255,255,255,0.02)'; g.fillRect(0, 0, w, h);              // 은은한 바위 바탕 (달빛 틴트)
           // 부처님 몸 (얼굴 ~ 연화대좌) — 부드러운 세로 타원
           g.save(); g.translate(0.49 * w, 0.63 * h); g.scale(0.245 * w, 0.30 * h);
           const bg2 = g.createRadialGradient(0, 0, 0.05, 0, 0, 1);
-          bg2.addColorStop(0, 'rgba(255,255,255,0.78)'); bg2.addColorStop(0.55, 'rgba(255,255,255,0.50)'); bg2.addColorStop(1, 'rgba(255,255,255,0)');
+          bg2.addColorStop(0, 'rgba(255,255,255,0.30)'); bg2.addColorStop(0.55, 'rgba(255,255,255,0.20)'); bg2.addColorStop(1, 'rgba(255,255,255,0)');
           g.fillStyle = bg2; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
-          // 광배 원반 (불꽃·연화 원형 부조) — 가장 밝게
+          // 광배 원반 (불꽃·연화 원형 부조) — 은은하게 가장 밝게
           const hx = MG.haloU * w, hy = MG.haloT * h, hr = MG.haloR * h * 1.05;
           const hg = g.createRadialGradient(hx, hy, hr * 0.06, hx, hy, hr * 1.42);
-          hg.addColorStop(0, 'rgba(255,255,255,0.92)'); hg.addColorStop(0.42, 'rgba(255,255,255,0.80)');
-          hg.addColorStop(0.66, 'rgba(255,255,255,0.54)'); hg.addColorStop(0.86, 'rgba(255,255,255,0.22)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+          hg.addColorStop(0, 'rgba(255,255,255,0.58)'); hg.addColorStop(0.42, 'rgba(255,255,255,0.46)');
+          hg.addColorStop(0.66, 'rgba(255,255,255,0.30)'); hg.addColorStop(0.86, 'rgba(255,255,255,0.12)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
           g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, hr * 1.42, 0, Math.PI * 2); g.fill();
         });
         texGrottoEm.needsUpdate = true;
@@ -12099,16 +12102,16 @@ export function createWorld(THREE, renderer, opts = {}) {
         // 앞면 재질 — 사진(투명 알파 매트 · 노멀맵 · 부처님/광배 발광 마스크)
         const photoMat = new THREE.MeshStandardMaterial({
           color: 0xffffff, roughness: 0.87, metalness: 0.02, envMapIntensity: 0.32,
-          emissive: 0xffb45e, emissiveMap: texGrottoEm, emissiveIntensity: 0.05,
+          emissive: 0xffd6a2, emissiveMap: texGrottoEm, emissiveIntensity: 0.05,   // v3.15.3: 주황(0xffb45e) → 따뜻한 아이보리 금빛
           alphaTest: 0.36, alphaToCoverage: true, side: THREE.FrontSide
         });
         // 뒷면(화강암 바위 볼륨) 재질 — texDaboBoulder 타일 (uv 를 월드 미터로)
         const mGrottoBack = new THREE.MeshStandardMaterial({ map: texDaboBoulder, color: 0xb4ac9b, roughness: 0.96, metalness: 0.01, side: THREE.FrontSide });
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.15.2'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.15.3'), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           photoMat.map = tex; photoMat.needsUpdate = true; grottoInfo.photo = true;
         }, undefined, () => {});
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.15.2'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.15.3'), (tex) => {
           tex.anisotropy = maxAniso; photoMat.normalMap = tex; photoMat.normalScale.set(1.05, 1.05); photoMat.needsUpdate = true; grottoInfo.normal = true;
         }, undefined, () => {});
 
@@ -12204,8 +12207,8 @@ export function createWorld(THREE, renderer, opts = {}) {
         grotto.add(haloRing);
 
         // 광배 뒤 은은한 빛 번짐 (가짜 업라이팅 · 스프라이트)
-        const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffc470, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-        haloGlow.position.set(haloLocalX, haloLocalY, 0.5); haloGlow.scale.set(6.0, 6.0, 1); haloGlow.visible = false; grotto.add(haloGlow);
+        const haloGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0xffd9a8, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+        haloGlow.position.set(haloLocalX, haloLocalY, 0.5); haloGlow.scale.set(5.4, 5.4, 1); haloGlow.visible = false; grotto.add(haloGlow);
 
         // 높이맵 로드 전 임시 — 평면 사진 패널
         const flatG = new THREE.Mesh(new THREE.PlaneGeometry(MG.w, MG.h), photoMat);
@@ -12234,7 +12237,7 @@ export function createWorld(THREE, renderer, opts = {}) {
           } catch (e) { /* 실패 시 평면 사진 유지 */ }
         };
         gHm.onerror = () => {};
-        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.15.2');
+        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.15.3');
 
         // 터치 판정용 — 석굴 부처님을 터치하면 기원 시트
         {
@@ -12363,14 +12366,14 @@ export function createWorld(THREE, renderer, opts = {}) {
     }
 
     /* ══════════ 8) 야간 등록 — emissive 틴트(업라이팅) · 밤 분위기 ══════════ */
-    regNightMat(mGranite, { kind: 'daboPagoda', nightI: 0.34, nightCol: new THREE.Color(0xffd9a0) });
-    regNightMat(mGraniteD, { kind: 'daboPagodaD', nightI: 0.26, nightCol: new THREE.Color(0xffcf90) });
+    regNightMat(mGranite, { kind: 'daboPagoda', nightI: 0.27, nightCol: new THREE.Color(0xffe0ba) });
+    regNightMat(mGraniteD, { kind: 'daboPagodaD', nightI: 0.20, nightCol: new THREE.Color(0xffd9b0) });
     regNightMat(mGold, { kind: 'daboGold', nightI: 0.95, nightCol: new THREE.Color(0xffcf70) });
     regNightMat(mStone, { kind: 'daboStairs', nightI: 0.11, nightCol: new THREE.Color(0xffd8a8) });
     regNightMat(mStoneD, { kind: 'daboStairsD', nightI: 0.09, nightCol: new THREE.Color(0xffd0a0) });
     regNightMat(mWoodPost, { kind: 'daboPost', nightI: 0.20, nightCol: new THREE.Color(0xffc890) });
-    regNightMat(mBronze, { kind: 'maaeBronze', nightI: 0.52, nightCol: new THREE.Color(0xffb860) });
-    regNightMat(mCandle, { kind: 'maaeCandle', nightI: 0.75, nightCol: new THREE.Color(0xffe0a8) });
+    regNightMat(mBronze, { kind: 'maaeBronze', nightI: 0.34, nightCol: new THREE.Color(0xffd09a) });
+    regNightMat(mCandle, { kind: 'maaeCandle', nightI: 0.42, nightCol: new THREE.Color(0xffe8c6) });
     // v3.15.2 — 석굴 화강암 암벽 셸 · 바위 볼륨 (밤에는 달빛에 은은하게)
     regNightMat(mBoulder, { kind: 'maaeShell', nightI: 0.10, nightCol: new THREE.Color(0x9aa0b8) });
     regNightMat(mBoulderB, { kind: 'maaeShellB', nightI: 0.09, nightCol: new THREE.Color(0x939ab4) });
@@ -12394,6 +12397,265 @@ export function createWorld(THREE, renderer, opts = {}) {
     dabRig.setTapdol = function (on) { dabRig.tapOn = !!on; return dabRig.tapOn; };
   }
   nightLand.dabo = { beamMat: dabRig.beamMat, pools: dabRig.pools, padLens: dabRig.padLens, lanternGlow: dabRig.lanternGlow, lanternHalo: dabRig.lanternHalo, stepPool: dabRig.stepPool };
+
+  /* ══════════ v3.15.3 — 들판(치유의 공원 잔디밭) 산책 동물 — 고양이 1 · 토끼 1 · 강아지 1 (정확히 총 3마리) ══════════
+     대표님 요청 "들판에는 고양이 토끼 강아지 가 한마리씩 돌아다니게 보여줘, 너무많지않게"
+     · 위치: 치유의 공원 둘레길(반지름 17.8m) 바깥의 탁 트인 잔디밭 — 연못 중심 반지름 19.7~27m 세 구역을 각자 산책
+       (고양이 남동 · 토끼 남 · 강아지 북서) · 6점 순환로는 석등·정자·쉼터·나무·해안 절벽에서 최소 1.3m ~ 8m 여유
+     · 새 PointLight 0개 · 그림자맵 대신 바닥 타원(가짜 그림자) · 정적 부위는 재질별로 합쳐 동물당 메시 10개 안팎 */
+  const meadowRig = { frozen: false, list: [] };
+  const meadowAnimals = meadowRig.list;
+  {
+    const S = new THREE.SphereGeometry(1, 12, 10);
+    const CONE = new THREE.ConeGeometry(1, 1, 8);
+    // 부드러운 바닥 그림자 텍스처 (검은 타원)
+    const texBlob = canvasTex(64, 64, (g) => {
+      const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+      gr.addColorStop(0, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    });
+    const shadowMat = new THREE.MeshBasicMaterial({ map: texBlob, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false });
+    const blobGeo = new THREE.CircleGeometry(1, 18);
+
+    // 부위 조립 도구 (위치·회전·크기 지정 메시)
+    const pt = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz);
+      return m;
+    };
+    // 정적 부위를 재질별로 한 메시로 합친다 (드로우콜 절약)
+    const mergeStatic = (parts) => {
+      const byMat = new Map();
+      for (const m of parts) { const a = byMat.get(m.material); if (a) a.push(m); else byMat.set(m.material, [m]); }
+      const out = new THREE.Group();
+      for (const [mat, arr] of byMat) {
+        const pos = [], nor = [], idx = []; let off = 0;
+        for (const m of arr) {
+          m.updateMatrix();
+          const g = m.geometry.clone(); g.applyMatrix4(m.matrix);
+          const Pp = g.attributes.position.array, Nn = g.attributes.normal.array;
+          for (let i = 0; i < Pp.length; i++) pos.push(Pp[i]);
+          for (let i = 0; i < Nn.length; i++) nor.push(Nn[i]);
+          if (g.index) { const I = g.index.array; for (let i = 0; i < I.length; i++) idx.push(I[i] + off); }
+          else { const c = g.attributes.position.count; for (let i = 0; i < c; i++) idx.push(i + off); }
+          off += g.attributes.position.count;
+          g.dispose();
+        }
+        const bg = new THREE.BufferGeometry();
+        bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        bg.setIndex(idx); bg.computeBoundingSphere();
+        out.add(new THREE.Mesh(bg, mat));
+      }
+      return out;
+    };
+    const tube = (curvePts, radius, seg = 12) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePts.map((p) => new THREE.Vector3(p[0], p[1], p[2]))), seg, radius, 6, false);
+    const legGeo = (rt, rb, h) => { const g = new THREE.CylinderGeometry(rt, rb, h, 8); g.translate(0, -h / 2, 0); return g; };
+
+    const mkMat = (color, rough = 0.86) => new THREE.MeshStandardMaterial({ color, roughness: rough });
+    const MAT = {
+      catFur: mkMat(0xe8a45c), catStripe: mkMat(0xc27a34), catCream: mkMat(0xf8ead0), catPink: mkMat(0xf0a898), catEye: mkMat(0x2c2622, 0.35), catNose: mkMat(0xe9948a, 0.55),
+      rbFur: mkMat(0xf3f0e9, 0.92), rbPink: mkMat(0xf0a6b4), rbEye: mkMat(0x2c2622, 0.35), rbNose: mkMat(0xec9aa6, 0.55),
+      dogFur: mkMat(0xdba25c), dogCream: mkMat(0xf7ecd4), dogEar: mkMat(0xb97b3a), dogEye: mkMat(0x2c2622, 0.35), dogNose: mkMat(0x3a2c26, 0.5)
+    };
+    // 밤에도 은은히 보이게 (작은 달빛 틴트) — 낮에는 발광 0
+    Object.values(MAT).forEach((m) => regNightMat(m, { kind: 'meadowAnimal', nightI: 0.16, nightCol: new THREE.Color(0xffe8cc) }));
+
+    // ── 고양이 — 치즈 태비(주황 크림 + 진한 줄무늬 · 뾰족귀 · 살랑 꼬리) ──
+    const buildCat = () => {
+      const M = MAT;
+      const grp = new THREE.Group(); grp.name = 'meadowCat';
+      const body = new THREE.Group(); grp.add(body);
+      body.add(mergeStatic([
+        pt(S, M.catFur, 0, 0.235, -0.03, 0, 0, 0, 0.135, 0.135, 0.235),                 // 몸통
+        pt(S, M.catStripe, 0, 0.24, -0.155, 0, 0, 0, 0.141, 0.141, 0.026),              // 등 줄무늬 1
+        pt(S, M.catStripe, 0, 0.24, -0.065, 0, 0, 0, 0.143, 0.143, 0.026),              // 등 줄무늬 2
+        pt(S, M.catStripe, 0, 0.24, 0.03, 0, 0, 0, 0.143, 0.143, 0.024),                // 등 줄무늬 3
+        pt(S, M.catCream, 0, 0.215, 0.155, 0, 0, 0, 0.10, 0.10, 0.10),                  // 가슴 크림
+        pt(S, M.catFur, 0, 0.40, 0.26, 0, 0, 0, 0.115, 0.105, 0.105),                   // 머리
+        pt(S, M.catCream, 0, 0.372, 0.338, 0, 0, 0, 0.056, 0.044, 0.045),               // 입 주변 크림
+        pt(CONE, M.catFur, -0.07, 0.488, 0.245, 0, 0, 0.26, 0.055, 0.10, 0.045),        // 왼 귀
+        pt(CONE, M.catFur, 0.07, 0.488, 0.245, 0, 0, -0.26, 0.055, 0.10, 0.045),        // 오른 귀
+        pt(CONE, M.catPink, -0.068, 0.482, 0.262, 0, 0, 0.26, 0.03, 0.062, 0.022),      // 귀 안쪽
+        pt(CONE, M.catPink, 0.068, 0.482, 0.262, 0, 0, -0.26, 0.03, 0.062, 0.022),
+        pt(S, M.catEye, -0.05, 0.415, 0.33, 0, 0, 0, 0.019, 0.021, 0.014),              // 눈
+        pt(S, M.catEye, 0.05, 0.415, 0.33, 0, 0, 0, 0.019, 0.021, 0.014),
+        pt(S, M.catNose, 0, 0.386, 0.374, 0, 0, 0, 0.015, 0.012, 0.012)                 // 코
+      ]));
+      const tailG = new THREE.Group(); tailG.position.set(0, 0.335, -0.235); body.add(tailG);
+      tailG.add(new THREE.Mesh(tube([[0, 0, 0], [0, 0.06, -0.13], [0, 0.21, -0.18], [0, 0.33, -0.10], [0, 0.37, 0.02]], 0.026, 14), M.catFur));
+      const legs = {
+        fl: new THREE.Mesh(legGeo(0.034, 0.03, 0.172), M.catFur), fr: new THREE.Mesh(legGeo(0.034, 0.03, 0.172), M.catFur),
+        hl: new THREE.Mesh(legGeo(0.038, 0.033, 0.172), M.catFur), hr: new THREE.Mesh(legGeo(0.038, 0.033, 0.172), M.catFur)
+      };
+      legs.fl.position.set(-0.072, 0.172, 0.135); legs.fr.position.set(0.072, 0.172, 0.135);
+      legs.hl.position.set(-0.08, 0.172, -0.15); legs.hr.position.set(0.08, 0.172, -0.15);
+      [legs.fl, legs.fr, legs.hl, legs.hr].forEach((l) => grp.add(l));
+      return { grp, body, legs, tail: tailG, ears: null };
+    };
+
+    // ── 토끼 — 하얀 토끼(분홍 귀·코 · 긴 귀 쫑긋 · 폭신 꼬리) ──
+    const buildRabbit = () => {
+      const M = MAT;
+      const grp = new THREE.Group(); grp.name = 'meadowRabbit';
+      const body = new THREE.Group(); grp.add(body);
+      body.add(mergeStatic([
+        pt(S, M.rbFur, 0, 0.175, -0.02, 0, 0, 0, 0.118, 0.13, 0.175),                  // 몸통(둥근 엉덩이)
+        pt(S, M.rbFur, 0, 0.295, 0.125, 0, 0, 0, 0.088, 0.086, 0.092),                 // 머리
+        pt(S, M.rbFur, 0, 0.268, 0.195, 0, 0, 0, 0.045, 0.036, 0.04),                  // 입 주변
+        pt(S, M.rbFur, 0, 0.215, -0.19, 0, 0, 0, 0.05, 0.05, 0.05),                    // 폭신 꼬리
+        pt(S, M.rbEye, -0.045, 0.31, 0.192, 0, 0, 0, 0.015, 0.017, 0.012),             // 눈
+        pt(S, M.rbEye, 0.045, 0.31, 0.192, 0, 0, 0, 0.015, 0.017, 0.012),
+        pt(S, M.rbNose, 0, 0.288, 0.232, 0, 0, 0, 0.013, 0.011, 0.011),               // 코
+        pt(S, M.rbFur, -0.05, 0.085, 0.115, 0.25, 0, 0, 0.026, 0.062, 0.028),           // 앞발
+        pt(S, M.rbFur, 0.05, 0.085, 0.115, 0.25, 0, 0, 0.026, 0.062, 0.028)
+      ]));
+      const ears = [];
+      [-1, 1].forEach((sd) => {
+        const eg = new THREE.Group(); eg.position.set(sd * 0.038, 0.355, 0.115); body.add(eg);
+        eg.add(mergeStatic([
+          pt(S, M.rbFur, 0, 0.085, 0, 0, 0, 0, 0.031, 0.10, 0.02),
+          pt(S, M.rbPink, 0, 0.085, 0.011, 0, 0, 0, 0.018, 0.078, 0.012)
+        ]));
+        eg.rotation.z = sd * -0.16; eg.rotation.x = -0.06;
+        ears.push({ g: eg, baseZ: sd * -0.16, sd });
+      });
+      const legs = {
+        hl: new THREE.Mesh(S, M.rbFur), hr: new THREE.Mesh(S, M.rbFur)
+      };
+      legs.hl.scale.set(0.042, 0.07, 0.088); legs.hr.scale.set(0.042, 0.07, 0.088);
+      legs.hl.position.set(-0.088, 0.07, -0.055); legs.hr.position.set(0.088, 0.07, -0.055);
+      grp.add(legs.hl, legs.hr);
+      return { grp, body, legs, tail: null, ears };
+    };
+
+    // ── 강아지 — 진돗개·시바풍 황구(쫑긋 귀 · 말린 꼬리 · 크림 가슴) ──
+    const buildDog = () => {
+      const M = MAT;
+      const grp = new THREE.Group(); grp.name = 'meadowDog';
+      const body = new THREE.Group(); grp.add(body);
+      body.add(mergeStatic([
+        pt(S, M.dogFur, 0, 0.305, -0.02, 0, 0, 0, 0.13, 0.135, 0.245),                  // 몸통
+        pt(S, M.dogCream, 0, 0.275, 0.15, 0, 0, 0, 0.10, 0.11, 0.12),                   // 가슴 크림
+        pt(S, M.dogFur, 0, 0.47, 0.245, 0, 0, 0, 0.115, 0.108, 0.108),                  // 머리
+        pt(S, M.dogCream, 0, 0.443, 0.345, 0, 0, 0, 0.056, 0.048, 0.075),               // 주둥이
+        pt(S, M.dogNose, 0, 0.464, 0.416, 0, 0, 0, 0.021, 0.017, 0.015),               // 코
+        pt(S, M.dogEye, -0.052, 0.493, 0.328, 0, 0, 0, 0.018, 0.02, 0.013),             // 눈
+        pt(S, M.dogEye, 0.052, 0.493, 0.328, 0, 0, 0, 0.018, 0.02, 0.013),
+        pt(CONE, M.dogEar, -0.088, 0.565, 0.225, -0.10, 0, 0.34, 0.052, 0.095, 0.036),   // 쫑긋 귀
+        pt(CONE, M.dogEar, 0.088, 0.565, 0.225, -0.10, 0, -0.34, 0.052, 0.095, 0.036)
+      ]));
+      const tailG = new THREE.Group(); tailG.position.set(0, 0.385, -0.235); body.add(tailG);
+      tailG.add(new THREE.Mesh(tube([[0, 0, 0], [0, 0.10, -0.075], [0, 0.19, -0.01], [0, 0.185, 0.085], [0, 0.145, 0.125]], 0.03, 12), M.dogFur));
+      const legs = {
+        fl: new THREE.Mesh(legGeo(0.04, 0.034, 0.215), M.dogFur), fr: new THREE.Mesh(legGeo(0.04, 0.034, 0.215), M.dogFur),
+        hl: new THREE.Mesh(legGeo(0.044, 0.036, 0.215), M.dogFur), hr: new THREE.Mesh(legGeo(0.044, 0.036, 0.215), M.dogFur)
+      };
+      legs.fl.position.set(-0.075, 0.215, 0.145); legs.fr.position.set(0.075, 0.215, 0.145);
+      legs.hl.position.set(-0.08, 0.215, -0.16); legs.hr.position.set(0.08, 0.215, -0.16);
+      [legs.fl, legs.fr, legs.hl, legs.hr].forEach((l) => grp.add(l));
+      return { grp, body, legs, tail: tailG, ears: null };
+    };
+
+    const DEFS = [
+      { key: 'cat', ko: '고양이', build: buildCat, pts: [[-43.4, 15.6], [-44.4, 19.4], [-47.2, 21.6], [-49.4, 19.2], [-48.4, 16.6], [-46.4, 15.4]],
+        speed: 0.62, cadence: 7.2, restAt: [1, 4], restDur: 3.8, hop: 0, shadow: [0.30, 0.44], seed: 0.7 },
+      { key: 'rabbit', ko: '토끼', build: buildRabbit, pts: [[-65.6, 22.2], [-66.4, 25.4], [-69.2, 27.0], [-70.6, 25.0], [-69.9, 22.2], [-67.4, 21.3]],
+        speed: 0.86, cadence: 9.4, restAt: [2, 5], restDur: 2.6, hop: 1, shadow: [0.22, 0.28], seed: 2.3 },
+      { key: 'dog', ko: '강아지', build: buildDog, pts: [[-67.4, -17.6], [-68.0, -20.8], [-71.2, -22.4], [-73.8, -20.6], [-73.0, -17.2], [-70.3, -15.9]],
+        speed: 0.80, cadence: 8.4, restAt: [0, 3], restDur: 3.2, hop: 0, shadow: [0.32, 0.46], seed: 4.1 }
+    ];
+    for (const D of DEFS) {
+      const rig = D.build();
+      root.add(rig.grp);
+      const sh = new THREE.Mesh(blobGeo, shadowMat); sh.rotation.x = -Math.PI / 2; sh.scale.set(D.shadow[0], D.shadow[1], 1); sh.renderOrder = 1; root.add(sh);
+      let meshCount = 0; rig.grp.traverse((o) => { if (o.isMesh) meshCount++; });
+      const A = {
+        key: D.key, ko: D.ko, pts: D.pts, speed: D.speed, cadence: D.cadence, restSet: new Set(D.restAt), restDur: D.restDur, hop: D.hop, seed: D.seed,
+        rig, shadow: sh, shW: D.shadow[0], shL: D.shadow[1],
+        x: D.pts[0][0], z: D.pts[0][1], rot: Math.atan2(D.pts[1][0] - D.pts[0][0], D.pts[1][1] - D.pts[0][1]),
+        i: 1, wait: 0, phase: D.seed * 1.7, moveK: 0, sit: 0, meshCount
+      };
+      rig.grp.position.set(A.x, groundHeightAt(A.x, A.z), A.z); rig.grp.rotation.y = A.rot;
+      sh.position.set(A.x, 0.025, A.z); sh.rotation.set(-Math.PI / 2, 0, A.rot);
+      meadowAnimals.push(A);
+    }
+  }
+  const _mAng = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  function updateMeadowAnimals(time, dt) {
+    for (const A of meadowAnimals) {
+      const R = A.rig;
+      let walking = false;
+      if (!meadowRig.frozen) {
+        if (A.wait > 0) {
+          A.wait -= dt;
+          if (A.wait <= 0) A.i = (A.i + 1) % A.pts.length;
+        } else {
+          const tp = A.pts[A.i];
+          const dx = tp[0] - A.x, dz = tp[1] - A.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.14) {
+            if (A.restSet.has(A.i)) A.wait = A.restDur;
+            else A.i = (A.i + 1) % A.pts.length;
+          } else {
+            const want = Math.atan2(dx, dz);
+            A.rot += _mAng(want, A.rot) * Math.min(1, dt * 3.6);
+            const st = Math.min(dist, A.speed * dt);
+            A.x += (dx / dist) * st; A.z += (dz / dist) * st;
+            A.phase += dt * A.cadence;
+            walking = true;
+          }
+        }
+      }
+      A.moveK += ((walking ? 1 : 0) - A.moveK) * Math.min(1, dt * 7);
+      A.sit += ((A.wait > 0 ? 1 : 0) - A.sit) * Math.min(1, dt * 4.5);
+      const mk = A.moveK, sit = A.sit, seed = A.seed, ph = A.phase;
+      const gy = groundHeightAt(A.x, A.z);
+      const hopY = A.hop ? Math.abs(Math.sin(ph)) * 0.105 * mk : 0;
+      R.grp.position.set(A.x, gy + hopY, A.z);
+      R.grp.rotation.y = A.rot;
+      const shk = A.hop ? 1 - 0.30 * Math.min(1, hopY / 0.105) : 1;
+      A.shadow.position.set(A.x, gy + 0.025, A.z);
+      A.shadow.rotation.set(-Math.PI / 2, 0, A.rot);
+      A.shadow.scale.set(A.shW * shk, A.shL * shk, 1);
+      if (A.key === 'rabbit') {
+        // 토끼 — 퐁당퐁당 깡충뛰기 · 긴 귀가 따라 흔들리고, 멈추면 귀를 쫑긋하며 냄새를 맡는다
+        const hop = Math.abs(Math.sin(ph));
+        R.body.rotation.x = -0.15 * Math.sin(ph * 2) * mk + 0.03 * Math.sin(time * 5.5 + seed) * (1 - mk) + 0.10 * sit;
+        R.body.position.y = 0.004 * Math.sin(time * 5 + seed) * (1 - mk) - 0.010 * sit;
+        R.legs.hl.rotation.x = 0.55 * Math.sin(ph) * mk + 0.25 * sit;
+        R.legs.hr.rotation.x = 0.55 * Math.sin(ph) * mk + 0.25 * sit;
+        for (const E of R.ears) {
+          const tw = Math.sin(time * 2.1 + seed + E.sd * 1.3) * 0.045 * (1 - mk);
+          E.g.rotation.z = E.baseZ + tw + 0.04 * hop * mk * E.sd;
+          E.g.rotation.x = -0.06 - 0.22 * hop * mk + 0.05 * Math.sin(ph * 2) * mk;
+        }
+      } else {
+        // 고양이 · 강아지 — 네 발 걷기 · 멈추면(휴식) 앞다리 곧게 뒷다리 접고 앉는다
+        const sw = Math.sin(ph) * mk * 0.55;
+        const fold = 1 - 0.58 * sit;
+        R.legs.fl.rotation.x = sw + 0.28 * sit;
+        R.legs.fr.rotation.x = -sw + 0.28 * sit;
+        R.legs.hl.rotation.x = -sw + 0.95 * sit;
+        R.legs.hr.rotation.x = sw + 0.95 * sit;
+        R.legs.hl.scale.y = fold; R.legs.hr.scale.y = fold;
+        R.body.rotation.x = -0.40 * sit + 0.012 * Math.sin(ph * 2) * mk;
+        R.body.position.y = 0.010 * Math.abs(Math.sin(ph)) * mk - 0.012 * sit;
+        R.body.position.z = 0.02 * sit;
+        if (R.tail) {
+          if (A.key === 'dog') {
+            // 강아지 — 신난 듯 말린 꼬리를 좌우로 부른다
+            R.tail.rotation.y = Math.sin(time * 8.5 + seed) * (0.40 + 0.15 * sit);
+            R.tail.rotation.z = Math.sin(time * 4.2 + seed) * 0.08;
+          } else {
+            // 고양이 — 꼬리를 천천히 살랑 · 앉으면 몸 옆으로 감는다
+            R.tail.rotation.y = 1.15 * sit + Math.sin(time * 1.5 + seed) * 0.22 * (1 - 0.5 * sit);
+            R.tail.rotation.z = Math.sin(time * 1.1 + seed * 1.3) * 0.10;
+          }
+        }
+      }
+    }
+  }
 
   function applyNightLand(k) {
     for (const r of nightLand.mats) {
@@ -13258,13 +13520,14 @@ export function createWorld(THREE, renderer, opts = {}) {
       const prayOn = dabRig.maaeT < 11.2 ? Math.min(1, dabRig.maaeT / 0.8) : Math.max(0, 1 - (dabRig.maaeT - 11.2) / 3.2);
       const hot = Math.min(1.5, prayOn * 0.72 + dabRig.maaeHot) * (0.9 + 0.1 * Math.sin(time * 5.2));
       // v3.15.2: 사진 속 부처님·광배만 발광(emissiveMap 마스크) · 기원 삼배 때 금빛 광배 글로우 링이 표면에 밀착해 피어오른다
-      if (dabRig.haloMat) dabRig.haloMat.emissiveIntensity = 0.05 + 0.42 * nightK + hot * 0.78;
+      // v3.15.3 — 밤 평상시 발광·번짐을 크게 낮추고(아이보리 금빛 은은하게), 기원 삼배 순간에만 금빛 광배 링이 또렷하게 켜진다
+      if (dabRig.haloMat) dabRig.haloMat.emissiveIntensity = 0.04 + 0.13 * nightK + hot * 0.46;
       if (dabRig.haloGlow) {
-        dabRig.haloGlow.material.opacity = Math.min(1, 0.05 + 0.20 * nightK + hot * 0.36);
-        const gs = 6.0 * (1 + 0.10 * hot + 0.02 * Math.sin(time * 1.3));
+        dabRig.haloGlow.material.opacity = Math.min(1, 0.015 + 0.035 * nightK + hot * 0.20);
+        const gs = 5.4 * (1 + 0.09 * hot + 0.02 * Math.sin(time * 1.3));
         dabRig.haloGlow.scale.set(gs, gs, 1);
       }
-      if (dabRig.haloRingMat) dabRig.haloRingMat.opacity = Math.min(1, 0.05 * nightK + hot * 0.86);
+      if (dabRig.haloRingMat) dabRig.haloRingMat.opacity = Math.min(1, 0.012 * nightK + hot * 0.92);
       if (dabRig.haloRing) {
         const hs = 1 + 0.035 * hot + 0.012 * Math.sin(time * 2.4);
         dabRig.haloRing.scale.set(hs, hs, 1);
@@ -13273,18 +13536,18 @@ export function createWorld(THREE, renderer, opts = {}) {
       for (let i = 0; i < dabRig.flameMats.length; i++) {
         const F = dabRig.flameMats[i];
         F.fl.scale.set(1 + 0.1 * Math.sin(time * 11 + F.ph), 1 + 0.2 * Math.sin(time * 13 + F.ph * 2), 1);
-        F.gl.material.opacity = 0.5 + 0.2 * nightK + 0.1 * Math.sin(time * 9 + F.ph);
+        F.gl.material.opacity = 0.26 + 0.08 * nightK + 0.05 * Math.sin(time * 9 + F.ph);
       }
       if (dabRig.smoke) {
         const arr = dabRig.smoke.geometry.attributes.position.array, base = dabRig.smokeBase, N = arr.length / 3;
         for (let i = 0; i < N; i++) {
           const ph = (time * 0.085 + i * 0.37) % 1;
-          arr[i * 3] = base.x + Math.sin(ph * 6 + i) * 0.16 * ph + (i % 5 - 2) * 0.02;
-          arr[i * 3 + 1] = base.y + ph * 3.1;
-          arr[i * 3 + 2] = base.z + Math.cos(ph * 5 + i * 0.7) * 0.14 * ph;
+          arr[i * 3] = base.x + Math.sin(ph * 6 + i) * 0.24 * ph + (i % 5 - 2) * 0.025;
+          arr[i * 3 + 1] = base.y + ph * 2.7;
+          arr[i * 3 + 2] = base.z + Math.cos(ph * 5 + i * 0.7) * 0.20 * ph;
         }
         dabRig.smoke.geometry.attributes.position.needsUpdate = true;
-        dabRig.smokeMat.opacity = Math.min(0.7, 0.16 + 0.07 * nightK + hot * 0.34 + 0.04 * Math.sin(time * 0.8));
+        dabRig.smokeMat.opacity = Math.min(0.55, 0.34 + 0.08 * nightK + hot * 0.16 + 0.015 * Math.sin(time * 0.8));
       }
       // 폭포 — 물줄기 UV 스크롤 · 물보라 · 물거품 링
       for (let i = 0; i < dabRig.wfMats.length; i++) { const w = dabRig.wfMats[i]; w.tex.offset.y -= dt * w.speed * 0.42; }
@@ -13320,6 +13583,8 @@ export function createWorld(THREE, renderer, opts = {}) {
         rInst.instanceMatrix.needsUpdate = true;
       }
     }
+    // v3.15.3 — 들판 산책 동물 3마리 (고양이 · 토끼 · 강아지)
+    updateMeadowAnimals(time, dt);
     // v3.14.11 — 공용 연출 조명 반영 (불전함·대불 참배·관불의식). 라이트 수는 항상 같다.
     if (fxLightCtl.I > 0.001) {
       fxLight.intensity = fxLightCtl.I;
@@ -13522,7 +13787,8 @@ export function createWorld(THREE, renderer, opts = {}) {
       nightZodiac: nightLand.zodiac ? { ...nightLand.zodiac.counts, lensColor: '#' + nightLand.zodiac.lensMat.color.getHexString(), beamOpacity: Number(nightLand.zodiac.beamMat.opacity.toFixed(3)), glowOpacity: Number(nightLand.zodiac.glowMat.opacity.toFixed(3)), poolOpacity: Number(nightLand.zodiac.poolMat.opacity.toFixed(3)), ringOpacity: Number(nightLand.zodiac.ringMat.opacity.toFixed(3)), centerPoolOpacity: Number(nightLand.zodiac.centerPoolMat.opacity.toFixed(3)), haloOpacity: Number(nightLand.zodiac.haloMat.opacity.toFixed(3)) } : null,
       nightVow: vowNightSnap(),
       nightStairs: stairsNightSnap(),
-      dabotap: dabotapSnap()
+      dabotap: dabotapSnap(),
+      meadow: { count: meadowAnimals.length, kinds: meadowAnimals.map((A) => A.key), meshCount: meadowAnimals.reduce((n, A) => n + A.meshCount, 0), animals: meadowAnimals.map((A) => ({ key: A.key, x: +A.x.toFixed(2), z: +A.z.toFixed(2), rot: +A.rot.toFixed(2), state: A.wait > 0 ? 'rest' : (A.hop ? 'hop' : 'walk'), i: A.i })) }
     };
   }
 
@@ -13629,6 +13895,14 @@ export function createWorld(THREE, renderer, opts = {}) {
       setTapdol: (on) => dabRig.setTapdol(on),
       get state() { return dabotapSnap(); },
       trailNearest: (x, z) => daboTrailNearest(x, z)
+    },
+    // v3.15.3 — 들판 산책 동물 3마리 (검증·디버그용)
+    meadow: {
+      list: meadowAnimals,
+      state: () => meadowAnimals.map((A) => ({ key: A.key, ko: A.ko, x: +A.x.toFixed(2), z: +A.z.toFixed(2), rot: +A.rot.toFixed(2), state: A.wait > 0 ? 'rest' : (A.hop ? 'hop' : 'walk'), wait: +Math.max(0, A.wait).toFixed(2), i: A.i, meshCount: A.meshCount, pts: A.pts, groundY: +groundHeightAt(A.x, A.z).toFixed(2) })),
+      freeze: (on) => { meadowRig.frozen = !!on; return meadowRig.frozen; },
+      place: (key, x, z, rot, sit) => { const A = meadowAnimals.find((a) => a.key === key); if (!A) return false; A.x = x; A.z = z; if (rot != null) A.rot = rot; A.wait = sit === false ? 0 : 9999; return true; },
+      release: (key) => { const A = meadowAnimals.find((a) => a.key === key); if (!A) return false; A.wait = 0; return true; }
     },
     shop: { ...SHOP, group: shopGroup, obstacles: SHOP_OBSTACLES },
     altar: { ...ALTAR, group: altarGroup, obstacles: ALTAR_OBSTACLES, setOffering: setAltarOffering, spots: ALTAR_SHOW_SPOTS, get state() { return { ...altarAnim }; } },
