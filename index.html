@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.14.11">
-<link rel="stylesheet" href="./styles-live.css?v=3.14.11">
+<link rel="stylesheet" href="./styles.css?v=3.15.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.15.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -227,6 +227,8 @@
         <button type="button" class="travel-item" data-tp="pavilion" role="menuitem"><span>🪷</span>치유의 정자 · 관불의식</button>
         <button type="button" class="travel-item" data-tp="altar" role="menuitem"><span>🪔</span>야외 공양단</button>
         <button type="button" class="travel-item" data-tp="rest" role="menuitem"><span>🍵</span>사찰 공양간</button>
+        <button type="button" class="travel-item" data-tp="dabotap" role="menuitem"><span>🏯</span>뒷산 다보탑</button>
+        <button type="button" class="travel-item" data-tp="maae" role="menuitem"><span>🙏</span>마애여래불</button>
       </div>
     </div>
 
@@ -653,6 +655,36 @@
     </div>
   </div>
 
+  <!-- ───────── v3.15.0 뒷산 다보산 · 마애여래불 기원 삼배 시트 ───────── -->
+  <div id="maaeModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="maaeModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="maaeTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow" id="maaeEyebrow">뒷산 · 마애여래불</p>
+          <h2 id="maaeTitle">🙏 마애여래불께 기원 삼배</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="maaeModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="maaeBody"></div>
+    </div>
+  </div>
+
+  <!-- ───────── v3.15.0 오색 소원 리본 소나무 시트 ───────── -->
+  <div id="ribbonModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="ribbonModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ribbonTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">뒷산 다보산 · 오색 소원 리본</p>
+          <h2 id="ribbonTitle">🎋 소원 리본 소나무</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="ribbonModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-body" id="ribbonBody"></div>
+    </div>
+  </div>
+
   <div id="vowModal" class="modal" hidden>
     <div class="modal-backdrop" data-close="vowModal"></div>
     <div class="sheet sheet--vow" role="dialog" aria-modal="true" aria-labelledby="vowTitle">
@@ -833,6 +865,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.14.11"></script>
+<script type="module" src="./js/game.js?v=3.15.0"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
    v3.7.0 — 아바타 꾸미기(법복 색 · 가사 색 · 머리/모자 · 염주/소품)
    ============================================================ */
 
-import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.14.11';
+import { normalizeAvatar, ROBE_COLORS, SASH_COLORS } from './deco.js?v=3.15.0';
 
 /* 성별별 복장 팔레트 — 남자: 회색 승복 + 황금 가사 / 여자: 연옥색 법복 + 연분홍 가사 */
 export const LOOKS = {
@@ -788,6 +788,8 @@ export function createMonk(THREE, opts = {}) {
   let ringKind = 'soft';
   /* v3.14.8 — 앉아있기 상태 (on: 앉기/일어서기 목표 · amt: 0 서 있음 → 1 단정히 앉음 보간값) */
   const sit = { on: false, amt: 0 };
+  /* v3.15.0 — 탑돌이: 합장한 두 손을 가슴에 모은 채로 걷는 자세 (걷기 위에 합장 팔을 덧입힌다) */
+  const tapdol = { on: false, amt: 0 };
 
   const BOW_SEG = 3.1;              // 한 배에 3.1초
   const BOW_DUR = BOW_SEG * 3;      // 삼배 = 9.3초
@@ -1015,6 +1017,9 @@ export function createMonk(THREE, opts = {}) {
     sit.on = !!on;
     return true;
   }
+
+  /* v3.15.0 — 탑돌이 합장 보행 */
+  function setTapdol(on) { tapdol.on = !!on; return tapdol.on; }
 
   /* 앉은 자세 — 큰절의 무릎 꿇은 다리(seiza)로 방석·벤치·바닥에 단정히 앉아
      상체를 곧게 세우고 두 손을 무릎 위에 올린다. 잔잔한 호흡(br)과 머리의 작은 움직임(sway),
@@ -1461,6 +1466,10 @@ export function createMonk(THREE, opts = {}) {
     sit.amt += ((sit.on ? 1 : 0) - sit.amt) * Math.min(1, dt * (sit.on ? 7.5 : 11));
     if (sit.amt < 0.001) sit.amt = 0;
     if (sit.amt > 0.999) sit.amt = 1;
+    // v3.15.0 — 탑돌이 합장 보간
+    tapdol.amt += ((tapdol.on ? 1 : 0) - tapdol.amt) * Math.min(1, dt * 6.5);
+    if (tapdol.amt < 0.001) tapdol.amt = 0;
+    if (tapdol.amt > 0.999) tapdol.amt = 1;
 
     // 걷기
     const moving = speed > 0.2;
@@ -1479,6 +1488,17 @@ export function createMonk(THREE, opts = {}) {
     rig.position.set(0, Math.abs(Math.sin(phase)) * 0.045 * walkAmt + Math.sin(time * 1.9) * 0.008, 0);
     armL.rotation.z = 0.13 + Math.sin(time * 1.6) * 0.015;
     armR.rotation.z = -0.13 - Math.sin(time * 1.6 + 0.6) * 0.015;
+
+    // v3.15.0 — 탑돌이: 걷는 동안 두 손을 가슴에 모아 합장 (다른 동작이 없을 때만)
+    if (tapdol.amt > 0.001 && !act.type && !sit.amt) {
+      const f = tapdol.amt;
+      armL.rotation.x = lerp(armL.rotation.x, -1.29, f);
+      armR.rotation.x = lerp(armR.rotation.x, -1.29, f);
+      armL.rotation.z = lerp(armL.rotation.z, -0.49, f);
+      armR.rotation.z = lerp(armR.rotation.z, 0.49, f);
+      head.rotation.x = lerp(head.rotation.x, 0.30, f);
+      body.rotation.x = lerp(body.rotation.x, 0.07, f);
+    }
 
     if (act.type) {
       // 다른 동작(합장·큰절·연출)이 시작되면 앉아있기 상태는 정리한다
@@ -1568,7 +1588,7 @@ export function createMonk(THREE, opts = {}) {
   function restState() {
     return {
       action: act.type, kind: act.type === 'rest' ? act.restKind : (act.type === 'offer' ? act.offerKind : (act.type === 'donate' ? 'donate' : (act.type === 'seek' ? act.seekKind : null))),
-      sitting: sit.on, sitAmt: Number(sit.amt.toFixed(3)),
+      sitting: sit.on, sitAmt: Number(sit.amt.toFixed(3)), tapdol: tapdol.on, tapAmt: Number(tapdol.amt.toFixed(3)),
       t: Number(act.t.toFixed(2)), dur: act.dur,
       cup: handCup.visible, spoon: handSpoon.visible,
       incense: carryIncense.visible, flower: carryFlower.visible, tea: carryTea.visible,
@@ -1596,7 +1616,7 @@ export function createMonk(THREE, opts = {}) {
     figure: fig,
     dispose: fig.dispose,
     update, playHapjang, playBow, playRest, playOffer, playVow, playDonate, playSeek, cancel, canAct, restState, ladleTip,
-    setSitting,
+    setSitting, setTapdol,
     get busy() { return !!act.type; },
     get action() { return act.type; },
     get sitting() { return sit.on; },

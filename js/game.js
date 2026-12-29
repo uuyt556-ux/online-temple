@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.14.11';
+} from './data.js?v=3.15.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.14.11';
-import { Sfx } from './audio.js?v=3.14.11';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.14.11';
+} from './store.js?v=3.15.0';
+import { Sfx } from './audio.js?v=3.15.0';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.15.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.14.11';
-import { createDevotees } from './devotees.js?v=3.14.11';
+} from './deco.js?v=3.15.0';
+import { createDevotees } from './devotees.js?v=3.15.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -29,19 +29,20 @@ import {
   PARK, HEAL_POND, HEAL_PRAY, WISH_LOTUS_SPOT, HEAL_SHELTER, HEAL_PAVILION, PARK_GUIDE,
   CHEONWANG, CHEONWANG_GUARDIANS, BRIDGE4, SHOP,
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
-  nearestSitBench, SIT_BENCHES
-} from './world.js?v=3.14.11';
+  nearestSitBench, SIT_BENCHES,
+  DABO, DABO_TRAIL, daboTrailNearest
+} from './world.js?v=3.15.0';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.14.11';
-import { createLive } from './live.js?v=3.14.11';
+} from './strings.js?v=3.15.0';
+import { createLive } from './live.js?v=3.15.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.14.11';
+} from './mala.js?v=3.15.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.14.11';
+} from './auth.js?v=3.15.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -313,7 +314,24 @@ const __temple = {
   /* v3.14.10 — 성능 · 적응형 화질 (검증·디버그용) */
   get quality() { return qualityInfo(); },
   setQuality: (t) => applyQuality(t, 'manual'),
-  get perf() { return { paused: qual.paused, lightsVisible: trackedLights.filter((l) => l.visible).length, lightsTotal: trackedLights.length, drawCalls: renderer ? renderer.info.render.calls : 0, triangles: renderer ? renderer.info.render.triangles : 0 }; }
+  get perf() { return { paused: qual.paused, lightsVisible: trackedLights.filter((l) => l.visible).length, lightsTotal: trackedLights.length, drawCalls: renderer ? renderer.info.render.calls : 0, triangles: renderer ? renderer.info.render.triangles : 0 }; },
+  /* v3.15.0 — 뒷산 다보산: 다보탑 탑돌이 · 기원 · 마애여래불 · 소원 리본 소나무 (검증·디버그용) */
+  dabotap: {
+    info: () => ({ D: DABO, trail: DABO_TRAIL, travel: { dabotap: TRAVEL_SPOTS.dabotap, maae: TRAVEL_SPOTS.maae } }),
+    prompt: () => daboPromptInfo(hallAt(player.x, player.z)),
+    tapdol: () => startTapdol(),
+    tapdolStop: (q) => stopTapdol(!!q),
+    tapdolState: () => ({ active: tapdol.active, ang: Number(tapdol.ang.toFixed(3)), laps: tapdol.laps, t: Number(tapdol.t.toFixed(2)), speed: Number(tapdol.speed.toFixed(3)), monkTap: !!(monk && monk.restState && monk.restState().tapdol), player: { x: +player.x.toFixed(3), y: +player.y.toFixed(3), z: +player.z.toFixed(3) }, r: +Math.hypot(player.x - DABO.x, player.z - DABO.z).toFixed(3), groundY: +groundHeightAt(player.x, player.z).toFixed(3) }),
+    tapdolLap: (n) => onTapdolLap(n || 1),
+    pray: () => dabotapPrayByUser(),
+    openMaae: () => openMaaeModal(),
+    maaePray: (wish) => { const inp = document.querySelector('#maaeWish'); if (inp && wish) inp.value = wish; return maaePrayByUser(); },
+    openRibbon: (i) => openRibbonModal(i || 0),
+    ribbonGift: (i) => ribbonGift(i || 0),
+    state: () => { const d = daboToday(); return { day: d.day, tapdolBonus: !!d.tapdolBonus, pagodaPray: !!d.pagodaPray, maae: d.maae || 0, wish: d.wish || '', wishAt: d.wishAt || 0, ribbonMask: d.ribbonMask || 0, ribbonDay: d.ribbonDay || '', tapdolDay: d.tapdolDay || '' }; },
+    world: () => (world && world.dabotap ? world.dabotap.state : null),
+    counts: () => (world ? world.counts().dabotap : null)
+  }
 };
 window.__temple = __temple;
 
@@ -387,7 +405,7 @@ function closeModal(id) {
   MENU_OPEN = isModalOpen();
 }
 function isModalOpen() {
-  return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal', 'altarModal', 'restModal', 'vowModal'].some((id) => {
+  return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal', 'altarModal', 'restModal', 'vowModal', 'maaeModal', 'ribbonModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -418,13 +436,17 @@ const TRAVEL_SPOTS = {
   pavilion: { x: HEAL_PAVILION.x + 3.5, z: HEAL_PAVILION.z + 0.2, yaw: Math.PI / 2 - 0.30, pitch: 0.13, dist: 7.6, rot: -Math.PI / 2 + 0.06, name: '치유의 정자 · 관불의식' },
   // v3.9.0 — 야외 공양단 · 사찰 공양간
   altar: { x: -3.3, z: 9.6, yaw: Math.PI / 2 - 0.2, pitch: 0.14, dist: 7.6, rot: -Math.PI / 2, name: '야외 공양단' },
-  rest: { x: 4.35, z: 18.9, yaw: -Math.PI / 2 + 0.2, pitch: 0.12, dist: 8.4, rot: Math.PI / 2, name: '사찰 공양간' }
+  rest: { x: 4.35, z: 18.9, yaw: -Math.PI / 2 + 0.2, pitch: 0.12, dist: 8.4, rot: Math.PI / 2, name: '사찰 공양간' },
+  // v3.15.0 — 뒷산 다보탑 광장 · 마애여래불
+  dabotap: { x: -53.2, z: -44.4, yaw: -0.62, pitch: 0.13, dist: 11.6, rot: 2.45, name: '뒷산 다보탑' },
+  maae: { x: -38.3, z: -48.2, yaw: -1.45, pitch: -0.03, dist: 6.6, rot: Math.PI / 2, name: '마애여래불' }
 };
 let travelBusy = false;
 
 function travelTo(key) {
   const s = TRAVEL_SPOTS[key];
   if (!s || !introDone || travelBusy) return false;
+  if (tapdol.active) stopTapdol(true);
   if (sceneShow.active || sceneShow.returning) abortSceneShow();
   if (monk && monk.busy) stopBow();
   if (sit.active) standUpSit({ quiet: true });
@@ -597,6 +619,7 @@ function setChant(track, opts = {}) {
 /* ───────────── 동자승 행동 ───────────── */
 function doHapjang() {
   if (MENU_OPEN || !monk || monk.busy || isModalOpen() || sceneShow.active) return;
+  if (tapdol.active) stopTapdol(true);
   if (sit.active) standUpSit({ quiet: true });
   Sfx.wake();
   const ok = monk.playHapjang(() => {
@@ -743,6 +766,7 @@ function standUpSit(opts = {}) {
 
 function doBow() {
   if (MENU_OPEN || !monk || isModalOpen() || sceneShow.active) return;
+  if (tapdol.active) stopTapdol(true);
   if (monk.busy) { stopBow(); return; }
   if (sit.active) standUpSit({ quiet: true });
   Sfx.wake();
@@ -1244,6 +1268,242 @@ function ablutionByUser() {
   if (!st) finish();
   return true;
 }
+
+/* ───────────── v3.15.0 — 뒷산 다보산: 다보탑 탑돌이 · 기원 · 마애여래불 삼배 · 소원 리본 소나무 ───────────── */
+const TAPDOL_MERIT = 10, TAPDOL_BONUS = 20, TAPDOL_LAPS_MAX = 7;
+const TAPDOL_LAP_BONUS = { 1: 20, 3: 30, 7: 50 };
+const PAGODA_PRAY_FIRST = 15, PAGODA_PRAY_MERIT = 5;
+const MAAE_FIRST = 20, MAAE_BOW_MERIT = 10;
+const RIBBON_MERIT = 10;
+const RIBBON_LINES = [
+  '🎋 바람에 실려 가는 소원은 반드시 이루어집니다',
+  '🎋 오색 리본이 흔들리듯 마음의 소원도 부드럽게 피어납니다',
+  '🎋 한 장의 리본에 담은 간절한 마음을 바람이 다보산 너머로 전합니다',
+  '🎋 소원을 적어 매달면 마음이 한결 가벼워집니다',
+  '🎋 오늘의 작은 소원이 내일의 큰 기쁨이 됩니다'
+];
+const RIBBON_LINES_EN = [
+  '🎋 A wish carried on the wind always comes true',
+  '🎋 As the five-coloured ribbons flutter, the wish in your heart softly blooms',
+  '🎋 The wind carries your heartfelt wish over Dabotsan',
+  '🎋 Hang a wish on the ribbon and your heart grows lighter',
+  '🎋 A small wish today becomes a great joy tomorrow'
+];
+const tapdol = { active: false, ang: 0, walked: 0, laps: 0, t: 0, speed: 1.95 / DABO.tapdolR, totalLaps: 0 };
+let ribbonViewId = 0;
+
+/** 오늘의 뒷산 다보산 기록 */
+function daboToday() {
+  const today = dayKey();
+  let d = state.dabotap;
+  if (!d || typeof d !== 'object') d = state.dabotap = {};
+  if (d.day !== today) { d.day = today; d.tapdolBonus = false; d.pagodaPray = false; d.maae = 0; d.ribbonDay = ''; d.ribbonMask = 0; save(); }
+  if (d.tapdolBonus == null) d.tapdolBonus = false;
+  if (d.pagodaPray == null) d.pagodaPray = false;
+  if (d.maae == null) d.maae = 0;
+  if (d.wish == null) d.wish = '';
+  if (d.ribbonDay == null) d.ribbonDay = '';
+  if (d.ribbonMask == null) d.ribbonMask = 0;
+  if (d.tapdolDay == null) d.tapdolDay = '';
+  return d;
+}
+
+/** 다보탑 광장 · 마애불 · 리본 소나무에서 뜨는 프롬프트 */
+function daboPromptInfo(hNow) {
+  if (hNow !== 0 || !world || !world.dabotap) return null;
+  if (tapdol.active) return { type: 'tapdol-stop' };
+  const x = player.x, z = player.z, D = DABO, m = D.maae;
+  if (Math.hypot(x - m.stand.x, z - m.stand.z) < 2.8) return { type: 'maae' };
+  const dp = Math.hypot(x - D.x, z - D.z);
+  if (dp <= D.walkR) {
+    if (Math.hypot(x - D.x, z - (D.z + 5.15)) < 1.9) return { type: 'pagoda' };
+    return { type: 'tapdol' };
+  }
+  for (let i = 0; i < D.ribbons.length; i++) {
+    if (Math.hypot(x - D.ribbons[i].x, z - D.ribbons[i].z) < 2.9) return { type: 'ribbon', id: i };
+  }
+  return null;
+}
+
+/** 다보탑 탑돌이 시작 — 합장하며 탑 둘레를 시계 방향으로 돈다 */
+function startTapdol() {
+  if (!introDone || !monk || sceneShow.active || cine.active) return false;
+  if (monk.busy) { try { monk.cancel(); } catch (e) { /* 무시 */ } }
+  if (sit.active) standUpSit({ quiet: true });
+  Sfx.wake(); Sfx.uiClick(); vibrate(12);
+  tapdol.active = true; tapdol.laps = 0; tapdol.walked = 0; tapdol.t = 0;
+  tapdol.ang = Math.atan2(player.z - DABO.z, player.x - DABO.x);
+  tapdol.speed = 1.95 / DABO.tapdolR;
+  monk.setTapdol(true);
+  if (world && world.dabotap) world.dabotap.setTapdol(true);
+  resetInput();
+  const d = daboToday();
+  if (!d.tapdolBonus) {
+    d.tapdolBonus = true; addMerit(TAPDOL_BONUS); save(); updateHud();
+    showFloater(t('🕉️ 탑돌이 출석 +{n} 공덕', { n: TAPDOL_BONUS }), { small: true, dy: 1.9 });
+    toast(t('🕉️ 오늘의 탑돌이 출석 보너스 +{n} 공덕 — 합장하고 다보탑을 세 번 도는 길을 오릅니다', { n: TAPDOL_BONUS }), 3600);
+  } else {
+    toast(t('🕉️ 다보탑 탑돌이 — 합장하며 탑을 도는 길 (이동하면 멈춥니다)'), 2800);
+  }
+  // 아바타 뒤에서 따라가는 카메라
+  cam.yaw = player.rot + Math.PI + 0.42; cam.pitch = 0.46; cam.dist = 5.6;
+  return true;
+}
+
+function stopTapdol(quiet) {
+  if (!tapdol.active) return false;
+  tapdol.active = false;
+  if (monk && monk.setTapdol) monk.setTapdol(false);
+  if (world && world.dabotap) world.dabotap.setTapdol(false);
+  if (!quiet) toast(t('🕉️ 탑돌이를 마쳤습니다 · {n}바퀴', { n: tapdol.laps }), 2200);
+  return true;
+}
+
+function onTapdolLap(n) {
+  const extra = TAPDOL_LAP_BONUS[n] || 0;
+  const gain = TAPDOL_MERIT + extra;
+  addMerit(gain); save(); updateHud();
+  const d = daboToday(); d.tapdolDay = d.day;
+  if (extra > 0) {
+    if (world && world.dabotap) world.dabotap.tapdolLap(n);
+    Sfx.bell(0.24); Sfx.woodblock(0.16); Sfx.chime(0.13); vibrate([12, 30, 12]);
+    const line = n === 1 ? t('첫 바퀴 — 금빛 나선 고리가 탑을 감고 연꽃이 떠오릅니다')
+      : (n === 3 ? t('세 바퀴 — 삼보의 길, 금빛 고리와 연꽃이 환히 피어오릅니다')
+        : t('일곱 바퀴 — 칠보탑돌이를 이루었습니다'));
+    showFloater(t('🕉️ {n}바퀴 +{m} 공덕', { n, m: gain }), { small: true, dy: 1.9 });
+    toast(t('🕉️ 탑돌이 {n}바퀴 · {line} (공덕 +{m})', { n, line, m: gain }), 3800);
+  } else {
+    Sfx.woodblock(0.15); Sfx.chime(0.07); vibrate(10);
+    showFloater(t('🕉️ {n}바퀴 +{m} 공덕', { n, m: gain }), { small: true, dy: 1.9 });
+    toast(t('🕉️ 탑돌이 {n}바퀴 · 합장 보행 (공덕 +{m})', { n, m: gain }), 2400);
+  }
+}
+
+/** 다보탑 앞 기원 합장 — 보주에서 빛 파동이 링으로 떠오른다 */
+function dabotapPrayByUser() {
+  if (bellCd > 0 || !monk || sceneShow.active) return false;
+  if (monk.busy) return false;
+  if (sit.active) standUpSit({ quiet: true });
+  bellCd = 1.0;
+  Sfx.wake();
+  const first = !daboToday().pagodaPray;
+  // 탑(광장 중심)을 바라보며 서서 합장
+  player.rot = Math.atan2(DABO.x - player.x, DABO.z - player.z);
+  if (monk) monk.group.rotation.y = player.rot;
+  const ok = monk.playHapjang(() => {
+    if (world && world.dabotap) world.dabotap.orbPulse();
+    Sfx.bowl(0.14, 587.33, true); Sfx.chime(0.12); vibrate([14, 28, 14]);
+    const dt = daboToday(); const gain = first ? PAGODA_PRAY_FIRST + PAGODA_PRAY_MERIT : PAGODA_PRAY_MERIT;
+    if (first) dt.pagodaPray = true;
+    addMerit(gain); save(); updateHud();
+    showFloater(t('🙏 다보탑 기원 +{n} 공덕', { n: gain }), { small: true, dy: 1.9 });
+    toast(first ? t('🙏 다보탑 앞에서 합장 기원합니다 — 꼭대기 보주에서 금빛 빛 파동이 번집니다 (오늘의 첫 기원 공덕 +{n})', { n: gain })
+      : t('🙏 다보탑 앞에서 합장 기원합니다 — 보주에서 빛 파동이 떠오릅니다 (공덕 +{n})', { n: gain }), 3400);
+  });
+  if (ok) resetInput();
+  return ok;
+}
+
+/** 마애여래불께 기원 삼배 — 소원 한 줄을 적는 시트 */
+function openMaaeModal() {
+  if (isModalOpen()) return;
+  paintMaaeModal(); openModal('maaeModal'); Sfx.uiClick();
+}
+function paintMaaeModal() {
+  const body = $('#maaeBody'); if (!body) return;
+  const d = daboToday();
+  $('#maaeEyebrow').textContent = t('뒷산 · 마애여래불');
+  $('#maaeTitle').textContent = t('🙏 마애여래불께 기원 삼배');
+  body.innerHTML = `
+    <p class="zodiac-lead">${t('거대한 화강암 절벽의 아치 감실에 앉으신 <b>마애여래좌상</b> 앞입니다. 제단에 향이 피어오르고 두 촛불이 환히 타오릅니다. 제단 앞에서 세 번 절하며 소원을 올려 보세요 — 등 뒤 <b>광배</b>가 금빛으로 점등합니다.')}</p>
+    <div class="field"><label class="field-label" for="maaeWish">${t('오늘의 소원 한 줄 (이 기기에만 저장됩니다)')}</label>
+    <input type="text" id="maaeWish" class="text-input" maxlength="40" autocomplete="off" placeholder="${t('예) 가족 모두 건강하고 평안하기를')}" value="${esc(d.wish || '')}"></div>
+    <p class="zodiac-progress">${t('오늘의 마애불 기원 <b>{n}번</b> · 첫 기원에 공덕 +{m} · 삼배마다 공덕 +{k}', { n: num(d.maae || 0), m: MAAE_FIRST + MAAE_BOW_MERIT * 3, k: MAAE_BOW_MERIT })}</p>
+    <button type="button" class="btn btn-gold btn-block" id="btnMaaePray">🙏 삼배 올리기</button>
+    <button type="button" class="btn btn-ghost btn-block" data-close="maaeModal">${t('닫기')}</button>`;
+  const btn = $('#btnMaaePray');
+  if (btn) btn.addEventListener('click', () => maaePrayByUser());
+}
+function maaePrayByUser() {
+  if (bellCd > 0 || !monk) return false;
+  const inp = document.querySelector('#maaeWish');
+  const d = daboToday();
+  if (inp) { const txt = inp.value.trim().slice(0, 40); if (txt) { d.wish = txt; d.wishAt = Date.now(); } }
+  if (isModalOpen()) { closeModal('maaeModal'); }
+  if (sit.active) standUpSit({ quiet: true });
+  if (sceneShow.active) return false;
+  bellCd = 0.8;
+  Sfx.wake(); vibrate(14);
+  const first = !(d.maae > 0);
+  const st = startSceneShow('maae', 'maae', {
+    finish: () => {
+      d.maae = (d.maae || 0) + 1; save(); updateHud();
+      const bonus = first ? MAAE_FIRST : 0;
+      if (bonus > 0) addMerit(bonus);
+      save(); updateHud();
+      Sfx.bowl(0.16, 523.25, true); Sfx.chime(0.14);
+      const line = pickLoc(MAAE_BLESS, MAAE_BLESS_EN);
+      if (bonus > 0) showFloater(t('🙏 마애불 첫 기원 +{n} 공덕', { n: bonus }), { small: true, dy: 1.9 });
+      const w = d.wish ? t('소원: “{w}”', { w: d.wish }) : '';
+      toast('🙏 ' + line + (w ? ' ' + w : '') + (bonus > 0 ? ' ' + t('(오늘의 첫 마애불 기원 공덕 +{n})', { n: bonus }) : ''), 4200);
+    }
+  });
+  if (!st) { try { if (monk.busy) monk.cancel(); } catch (e) { /* 무시 */ } }
+  return !!st;
+}
+const MAAE_BLESS = ['마애여래불께 삼배를 올렸습니다 — 광배가 금빛으로 점등합니다', '등 뒤 광배가 환히 빛나며 마음의 소원이 전해집니다', '삼배의 정성이 절벽에 새겨진 부처님께 닿았습니다'];
+const MAAE_BLESS_EN = ['Three bows to the rock-carved Buddha — the halo lights up in gold', 'The halo glows bright behind you as your wish is carried', 'Your three bows reach the Buddha carved in the cliff'];
+/** 마애불 삼배의 한 배마다 — 광배가 더 밝게 · 목탁·공덕 */
+function onMaaeBow(k) {
+  sSfx(() => Sfx.bowStep(k));
+  sSfx(() => { if (k === 1) Sfx.bowl(0.11, 523.25, true); else Sfx.chime(0.10); });
+  vibrate(30);
+  if (world && world.dabotap) world.dabotap.maaePulse();
+  addMerit(MAAE_BOW_MERIT); save(); updateHud();
+  showFloater(t('{n}배 +{m} 공덕', { n: k, m: MAAE_BOW_MERIT }), { dy: 2.0 });
+  if (k === 1) toast(t('🙏 마애여래불께 삼배를 올립니다 — 1배 · 2배 · 3배'), 1900);
+  if (sceneShow.active) { sceneShow.events.push('maae-bow' + k); }
+}
+
+/** 소원 리본 소나무 — 터치하면 안내 시트 · 소원 매달기 공덕 */
+function openRibbonModal(i) {
+  if (isModalOpen()) return;
+  ribbonViewId = i | 0;
+  paintRibbonModal(ribbonViewId); openModal('ribbonModal'); Sfx.uiClick();
+}
+function ribbonDoneToday(i) { const d = daboToday(); return !!(d.ribbonMask & (1 << i)); }
+function paintRibbonModal(i) {
+  const body = $('#ribbonBody'); if (!body) return;
+  const d = daboToday();
+  const lines = isEn() ? RIBBON_LINES_EN : RIBBON_LINES;
+  const line = lines[(i + (d.maae || 0)) % lines.length];
+  const done = ribbonDoneToday(i);
+  $('#ribbonTitle').textContent = t('🎋 소원 리본 소나무');
+  body.innerHTML = `
+    <p class="zodiac-lead">${t('다보산 오솔길과 광장 곁에 선 <b>소나무</b>마다 <b>오색 소원 리본</b>과 나무 목패가 바람에 살랑입니다. 리본 하나에 소원을 담아 보세요.')}</p>
+    <div class="zodiac-today"><small>${t('오늘의 소원 한마디')}</small><p>${esc(line)}</p></div>
+    <p class="zodiac-progress">${t('오늘 이 소나무에 매단 리본 <b>{n}</b> · 하루 첫 리본에 공덕 +{m}', { n: done ? t('1개 ✓') : t('0개'), m: RIBBON_MERIT })}</p>
+    <button type="button" class="btn btn-gold btn-block" id="btnRibbonWish">🎋 ${done ? t('리본 다시 보기') : t('소원 리본 매달기 · 공덕 +{n}', { n: RIBBON_MERIT })}</button>
+    <button type="button" class="btn btn-ghost btn-block" data-close="ribbonModal">${t('닫기')}</button>`;
+  const btn = $('#btnRibbonWish');
+  if (btn) btn.addEventListener('click', () => ribbonGift(i));
+}
+function ribbonGift(i) {
+  const d = daboToday();
+  const bit = 1 << i;
+  const first = !(d.ribbonMask & bit);
+  if (first) {
+    d.ribbonMask |= bit; d.ribbonDay = d.day;
+    addMerit(RIBBON_MERIT); save(); updateHud();
+    Sfx.chime(0.14); Sfx.bell(0.18); vibrate([12, 24, 12]);
+    showFloater(t('🎋 소원 리본 +{n} 공덕', { n: RIBBON_MERIT }), { small: true, dy: 1.9 });
+    toast(t('🎋 소원 리본을 매달았습니다 — 바람이 소원을 다보산 너머로 전합니다 (공덕 +{n})', { n: RIBBON_MERIT }), 3400);
+  } else {
+    Sfx.chime(0.08);
+    toast(t('🎋 리본이 바람에 살랑입니다 — 마음의 소원을 다시 한번 담아 보세요'), 2600);
+  }
+  paintRibbonModal(i);
+}
 /** 천왕문 · 사천왕 안내도 · 치유의 공원 안내 모달 */
 const GUARDIAN_EN = {
   jiguk: { dir: 'East', name: 'Dhrtarastra', item: 'Lute', desc: 'Guardian of the East, who guides beings with the melody of his lute' },
@@ -1612,9 +1872,18 @@ function donateSceneConfig(boxId) {
   };
 }
 
+/* v3.15.0 — 마애여래불께 기원 삼배 연출: 제단 앞에 서서(+x 동쪽을 바라보며) 세 번 절한다 */
+const MAAE_SCENE = {
+  seat: { x: DABO.maae.stand.x, z: DABO.maae.stand.z, y: DABO.maae.y + DABO.maae.rise, facing: Math.PI / 2 },
+  look: { x: DABO.maae.buddha.x - 3.2, y: DABO.maae.y + 0.5 + 2.5, z: DABO.maae.cz },
+  cam: { yaw: -1.14, pitch: 0.02, dist: 7.4 },
+  dur: 9.3
+};
 function sceneConfig(venue, kind) {
   // v3.11.1 — 불전 올리기: 가장 가까운 불전함 정면에 서서 금빛 시주 봉투를 올리는 연출
   if (venue === 'donate') return donateSceneConfig(kind);
+  // v3.15.0 — 마애여래불께 기원 삼배 (제단 앞에 서서 세 번 절한다 · 광배 점등)
+  if (venue === 'maae') return MAAE_SCENE;
   if (venue === 'rest') {
     if (!world || !world.rest || !world.rest.seats) return null;
     const seat = world.rest.seats[kind];
@@ -1649,6 +1918,7 @@ function sceneConfig(venue, kind) {
 
 function sceneSpeechText(venue, kind) {
   const T = tr();
+  if (venue === 'maae') return sceneShow.speech || t('🙏 마애여래불께 삼배를 올립니다');
   if (venue === 'donate') return (T.donate && T.donate.speech) || '';
   if (venue === 'vow') return sceneShow.speech || (T.vow && T.vow.speech) || '';
   if (venue === 'altar') return (T.altar && T.altar.speech && T.altar.speech[kind]) || '';
@@ -1734,6 +2004,9 @@ function beginScenePerform() {
     ok = monk.playVow({ onStage: onSceneStage, onDone: onSceneActionDone });
   } else if (s.venue === 'donate') {
     ok = monk.playDonate({ onStage: onSceneStage, onDone: onSceneActionDone });
+  } else if (s.venue === 'maae') {
+    // v3.15.0 — 마애여래불께 삼배(오체투지 3배 9.3초) · 한 배마다 광배가 더 밝게 물결친다
+    ok = monk.playBow((k) => onMaaeBow(k), onSceneActionDone);
   } else if (SEEK_ACTION_DUR[s.venue]) {
     ok = monk.playSeek(s.venue, { onStage: onSceneStage, onDone: onSceneActionDone });
   } else {
@@ -4157,6 +4430,31 @@ function updatePlayer(dt) {
     }
   }
 
+  // v3.15.0 — 탑돌이: 합장한 채 다보탑 둘레를 시계 방향으로 원형 보행 (이동 입력이 들어오면 멈춘다)
+  if (tapdol.active) {
+    const moveIn = mag > 0.3 || input.keys.size > 0;
+    if (moveIn || MENU_OPEN || isModalOpen() || cine.active) {
+      stopTapdol(false);
+    } else {
+      const dAng = tapdol.speed * dt;
+      tapdol.ang += dAng; tapdol.walked += dAng; tapdol.t += dt;
+      if (tapdol.walked >= Math.PI * 2) { tapdol.walked -= Math.PI * 2; tapdol.laps += 1; onTapdolLap(tapdol.laps); }
+      const R = DABO.tapdolR, a = tapdol.ang;
+      player.x = DABO.x + Math.cos(a) * R; player.z = DABO.z + Math.sin(a) * R;
+      player.y = groundHeightAt(player.x, player.z);
+      player.rot = Math.atan2(-Math.sin(a), Math.cos(a));
+      player.speed = 1.95;
+      // 아바타 뒤에서 탑을 곁눈질로 담는 완만한 추적 카메라
+      const wantYaw = player.rot + Math.PI + 0.42;
+      cam.yaw += sAngDiff(cam.yaw, wantYaw) * Math.min(1, dt * 1.4);
+      cam.pitch += (0.46 - cam.pitch) * Math.min(1, dt * 1.1);
+      cam.dist += (5.6 - cam.dist) * Math.min(1, dt * 1.1);
+      if (monk) { monk.group.position.set(player.x, player.y, player.z); monk.group.rotation.y = player.rot; }
+      if (tapdol.laps >= TAPDOL_LAPS_MAX) stopTapdol(true);
+      return;
+    }
+  }
+
   const actionLock = !!(monk && monk.busy);
   if (!introDone || MENU_OPEN || isModalOpen() || actionLock || cine.active) { ix = 0; iz = 0; mag = 0; }
   // v3.14.8: 앉아있는 동안에는 그 자리를 지킨다 (이동 입력이 들어오면 위에서 이미 일어섰다)
@@ -4253,7 +4551,24 @@ function updatePrompt() {
     const nearVow = hNow === 0 && Math.hypot(player.x - VOW_SPOT.x, player.z - VOW_SPOT.z) < VOW_SPOT.promptR;
     const pondD = ((player.x - MAP.pond.x) / (MAP.pond.rx + 1.15)) ** 2 + ((player.z - MAP.pond.z) / (MAP.pond.rz + 1.15)) ** 2;
     const nearPondWish = hNow === 0 && player.z < MAP.court.maxZ && pondD <= 1;
-    if (nearRest) {
+    // v3.15.0 — 뒷산 다보탑 광장 · 마애여래불 · 소원 리본 소나무 프롬프트
+    const daboP = daboPromptInfo(hNow);
+    if (daboP && daboP.type === 'tapdol-stop') {
+      text = t('🕉️ 탑돌이 멈추기 · {n}바퀴', { n: tapdol.laps });
+      promptAction = () => stopTapdol(false);
+    } else if (daboP && daboP.type === 'maae') {
+      text = t('🙏 마애여래불께 기원 삼배 (공덕 +{n})', { n: MAAE_BOW_MERIT });
+      promptAction = openMaaeModal;
+    } else if (daboP && daboP.type === 'pagoda') {
+      text = t('🙏 다보탑 앞 기원 합장 (공덕 +{n})', { n: PAGODA_PRAY_MERIT });
+      promptAction = dabotapPrayByUser;
+    } else if (daboP && daboP.type === 'tapdol') {
+      text = t('🕉️ 다보탑 탑돌이 · 합장하며 탑 돌기 (1·3·7바퀴 금빛 고리)');
+      promptAction = startTapdol;
+    } else if (daboP && daboP.type === 'ribbon') {
+      text = t('🎋 소원 리본 소나무 · 소원 보기 (공덕 +{n})', { n: RIBBON_MERIT });
+      promptAction = () => openRibbonModal(daboP.id);
+    } else if (nearRest) {
       text = tr().rest.prompt;
       promptAction = openRestModal;
     } else if (nearAltar) {
@@ -4475,6 +4790,10 @@ function onTap(clientX, clientY) {
   else if (ud.kind === 'altar') openAltarModal();
   else if (ud.kind === 'rest') openRestModal();
   else if (ud.kind === 'vow') openVowModal();
+  // v3.15.0 — 뒷산 다보탑 · 마애여래불 · 소원 리본 소나무
+  else if (ud.kind === 'dabotap') dabotapPrayByUser();
+  else if (ud.kind === 'maae') openMaaeModal();
+  else if (ud.kind === 'ribbonpine') openRibbonModal(Number(String(ud.id || 'ribbon0').replace('ribbon', '')) || 0);
 }
 
 function bindKeyboard() {

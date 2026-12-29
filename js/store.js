@@ -44,7 +44,9 @@ export function defaultState() {
     altar: { day: '', incense: 0, flower: 0, tea: 0, incenseDay: '', flowerDay: '', teaDay: '' },
     rest: { day: '', tea: 0, bowl: 0, rest: 0, teaDay: '', bowlDay: '', restDay: '' },
     vow: { day: '', count: 0 },
-    joint: { day: '', bell: 0, wish: 0, vow: 0, wishDay: '', wishLotus: 0 }
+    joint: { day: '', bell: 0, wish: 0, vow: 0, wishDay: '', wishLotus: 0 },
+    // v3.15.0 — 뒷산 다보탑 · 마애여래불 · 소원 리본 소나무
+    dabotap: { day: '', tapdolBonus: false, pagodaPray: false, maae: 0, maaeDay: '', wish: '', wishAt: 0, ribbonDay: '', ribbonMask: 0, tapdolDay: '' }
   };
 }
 
@@ -68,6 +70,7 @@ function loadState() {
     merged.rest = Object.assign(base.rest, saved.rest || {});
     merged.vow = Object.assign(base.vow, saved.vow || {});
     merged.joint = Object.assign(base.joint, saved.joint || {});
+    merged.dabotap = Object.assign(base.dabotap, saved.dabotap || {});
     if (!merged.profile.nickname) merged.profile.nickname = base.profile.nickname;
     if (merged.profile.gender !== 'female') merged.profile.gender = 'male';
     if (!Array.isArray(merged.lanterns)) merged.lanterns = [];
