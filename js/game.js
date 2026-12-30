@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.16.0';
+} from './data.js?v=3.16.1';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.16.0';
-import { Sfx } from './audio.js?v=3.16.0';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.16.0';
+} from './store.js?v=3.16.1';
+import { Sfx } from './audio.js?v=3.16.1';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.16.1';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.16.0';
-import { createDevotees } from './devotees.js?v=3.16.0';
+} from './deco.js?v=3.16.1';
+import { createDevotees } from './devotees.js?v=3.16.1';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -31,18 +31,18 @@ import {
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES,
   DABO, DABO_TRAIL, daboTrailNearest, daboPlazaSDF
-} from './world.js?v=3.16.0';
+} from './world.js?v=3.16.1';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.16.0';
-import { createLive } from './live.js?v=3.16.0';
+} from './strings.js?v=3.16.1';
+import { createLive } from './live.js?v=3.16.1';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.16.0';
+} from './mala.js?v=3.16.1';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.16.0';
+} from './auth.js?v=3.16.1';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -302,6 +302,9 @@ const __temple = {
     wishLotusCount: () => (jointToday().wishDay === jointToday().day ? (jointToday().wish || 0) : 0)
   },
   wishLantern: () => wishLanternByUser(),
+  /* v3.16.1 — 소원 연등 달기 이벤트 모션 상태 (검증 · 디버그용) */
+  lanternFx: () => (world && world.lanterns && world.lanterns.event ? world.lanterns.event() : null),
+  fxHold: (on) => { fxHold = !!on; return fxHold; },
   openVow: () => openVowModal(),
   /* v3.10.0 — KO/EN 언어 전환 (검증 · 디버그용) */
   locale: {
@@ -2951,7 +2954,7 @@ function openPay(kind) {
   Sfx.uiClick();
 }
 
-function addLanternItem({ name, wish, color, hall }) {
+function addLanternItem({ name, wish, color, hall }, fxFrom = null) {
   const item = {
     id: 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name, wish, color: color || currentType, ts: Date.now(), hall: hall || 1
@@ -2960,7 +2963,11 @@ function addLanternItem({ name, wish, color, hall }) {
   addMerit(100);
   award('lantern');
   save();
-  if (world) world.lanterns.add(item);
+  if (world) {
+    const rec = world.lanterns.add(item);
+    // v3.16.1: 소원 연등 달기 이벤트 모션 — 선택한 색의 소원등이 아바타 앞에서 피어올라 천장 자리로 상승한다
+    if (rec && world.lanterns.celebrate) world.lanterns.celebrate(item.id, fxFrom ? { from: fxFrom } : null);
+  }
   boost = 1;
   renderLanternList();
   updateHud();
@@ -2977,7 +2984,10 @@ function placeLantern(fallback) {
   let item = null;
   const finish = () => {
     if (item) return;
-    item = addLanternItem({ name, wish, color: (fallback && fallback.color) || currentType, hall });
+    // v3.16.1: 소원등이 아바타 앞(가슴 높이)에서 피어올라 천장 자리로 상승하는 이벤트 모션의 시작점
+    const rot = player.rot || 0;
+    const from = { x: player.x + Math.sin(rot) * 0.72, y: player.y + 1.70, z: player.z + Math.cos(rot) * 0.72 };
+    item = addLanternItem({ name, wish, color: (fallback && fallback.color) || currentType, hall }, from);
     if (wishEl) wishEl.value = '';
     updateLanternPreview();
     Sfx.lanternPlaced();
@@ -3980,6 +3990,8 @@ const WEATHER_MODES = ['auto', 'clear', 'rain', 'snow', 'fog'];
 let weatherMode = 'auto';
 let lastWeatherCur = '';
 let lastRainSound = 0;
+let lastLanternArrivals = 0;   // v3.16.1 — 소원 연등이 천장에 닿은 횟수(도착 풍경 소리용)
+let fxHold = false;           // v3.16.1 검증용 — 소원 연등 이벤트 장면을 원하는 순간에 멈춰 캡처한다
 const WEATHER_META = {
   auto: { ko: '자동', en: 'Auto' },
   clear: { ko: '☀ 맑음', en: '☀ Clear', ico: '☀', nameKo: '맑음', nameEn: 'Clear' },
@@ -4465,6 +4477,17 @@ function updateCamera(dt, snap) {
   if (inside3 && cam.pitch < 0 && !sceneShow.active) _tmpTarget.y += Math.min(4.2, -cam.pitch * 7.2);
   // 야외 공양단 연출 — 제단과 아바타 사이 지점을 바라보게 해 제단 위 공양물이 한눈에 들어오게
   if (sceneShow.active && sceneShow.look) _tmpTarget.set(sceneShow.look.x, sceneShow.look.y, sceneShow.look.z);
+  // v3.16.1 — 소원 연등 달기 이벤트: 상승하는 소원등을 카메라 시선이 부드럽게 따라간다(아바타가 화면 아래에 남도록 22:78)
+  if (sceneShow.active && sceneShow.venue === 'lantern' && world && world.lanterns && world.lanterns.event) {
+    const le = world.lanterns.event();
+    if (le.active) {
+      const lx = le.lantern.x, ly = le.lantern.y - 0.8 * le.lantern.scale, lz = le.lantern.z;
+      _tmpTarget.set(player.x * 0.30 + lx * 0.70, (player.y + 1.9) * 0.30 + ly * 0.70, player.z * 0.30 + lz * 0.70);
+    } else if (le.arrived === 1 && le.target && le.target.visible) {
+      // 도착 — 천장에 앉은 내 연등 주변(파문 · 꽃잎 · 탄성 팝)을 비춘다
+      _tmpTarget.set(player.x * 0.15 + le.to.x * 0.85, (player.y + 1.9) * 0.15 + (le.to.y - 1.5) * 0.85, player.z * 0.15 + le.to.z * 0.85);
+    }
+  }
   cam.target.lerp(_tmpTarget, snap ? 1 : (1 - Math.exp(-dt * (sceneShow.active ? 5.5 : 9))));
 
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
@@ -5237,6 +5260,7 @@ function frame(nowMs) {
   const rawDt = Math.min(1, dt);
   if (dt > 0.1) dt = 0.1;
   if (dt <= 0) dt = 0.0001;
+  if (fxHold) dt = 0.0001;   // v3.16.1 검증용 — 지정한 순간에 장면(아바타 · 이벤트 · 카메라)을 멈춘다
   __temple.frame += 1;
 
   // v3.14.10 — 모달(108염주 · 불전함 · 공양품점 · 설정 · 법문 · 12지신 등)이 화면을 덮으면
@@ -5278,6 +5302,15 @@ function frame(nowMs) {
       if (Math.abs(ws.weights.rain - lastRainSound) > 0.02) {
         lastRainSound = ws.weights.rain;
         try { Sfx.setRain(lastRainSound); } catch (e) { /* 무시 */ }
+      }
+    }
+    // v3.16.1: 소원 연등이 천장 자리에 닿는 순간의 풍경 소리 (은은한 차임 + 맑은 종)
+    if (world.lanterns && world.lanterns.event) {
+      const le = world.lanterns.event();
+      if (le.arrivals !== lastLanternArrivals) {
+        lastLanternArrivals = le.arrivals;
+        sSfx(() => { Sfx.chime(0.16); Sfx.bowl(0.07, 659.25, true); });
+        vibrate([12, 24, 12]);
       }
     }
     // 스포트라이트 부스트 (새 연등/촛불·불전 강조)
