@@ -2549,3 +2549,268 @@ body.is-mobile .ritual-fab { backdrop-filter: none; -webkit-backdrop-filter: non
 }
 .gl-veil-btn.is-primary { background: linear-gradient(180deg, #f2cf7c, #d9a94a); color: #2b1c05; border-color: rgba(255, 226, 160, 0.8); }
 .gl-veil-btn:active { transform: scale(0.98); }
+
+/* ══════════ v3.17.1 — 하루미션 완료 이벤트 모션 (모달 위 경량 DOM/CSS 오버레이 · 3D 오브젝트·PointLight 추가 0) ══════════
+   · 오늘의 수행 3타 완료: 도장형 '수행 완료! · 공덕 +30' 쿵! + 금빛 파문 2겹 + 꽃잎·반짝이 28 + 연속/해금 배지
+   · 7일 소원등 1~6일차 불 밝히기: 스탬프 칸 금빛 원형 도장 쿵! · 소원등 불꽃·후광 확대 · 위로 오르는 입자 22 · 배지 팝인 */
+.ritual-fx {
+  position: absolute; inset: 0; z-index: 6;
+  overflow: hidden; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.ritual-fx.is-show { animation: rfxIn .18s ease both; }
+.ritual-fx.is-leaving { animation: rfxLeave .3s ease forwards; pointer-events: none; }
+@keyframes rfxIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rfxLeave { to { opacity: 0; } }
+
+.ritual-fx .rfx-scrim { position: absolute; inset: 0; pointer-events: none; }
+.ritual-fx[data-mode="daily"] .rfx-scrim {
+  background: radial-gradient(62% 48% at 50% 50%, rgba(12, 30, 23, 0.52) 0%, rgba(5, 16, 12, 0.8) 100%);
+}
+.ritual-fx[data-mode="wish"] .rfx-scrim {
+  background: radial-gradient(260px 220px at var(--ox, 50%) var(--oy, 40%), rgba(255, 216, 130, 0.30) 0%, rgba(255, 214, 120, 0.10) 46%, rgba(255, 214, 120, 0) 74%);
+}
+
+/* 파문 · 입자의 출발점 (daily = 오버레이 중앙 · wish = 소원등 아이콘 위) */
+.ritual-fx .rfx-origin { position: absolute; left: var(--ox, 50%); top: var(--oy, 50%); width: 0; height: 0; pointer-events: none; }
+.ritual-fx .rfx-ring {
+  position: absolute; left: 0; top: 0; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  border: 3px solid rgba(255, 226, 150, 0.95);
+  box-shadow: 0 0 18px rgba(255, 190, 90, 0.6), inset 0 0 16px rgba(255, 190, 90, 0.45);
+  opacity: 0;
+  animation: rfxRing 1.35s cubic-bezier(.16, .68, .3, 1) both;
+}
+.ritual-fx .rfx-ring--2 { animation-delay: .34s; border-width: 2px; }
+@keyframes rfxRing {
+  0% { opacity: 0; transform: scale(.28); }
+  12% { opacity: .95; }
+  55% { opacity: .8; }
+  100% { opacity: 0; transform: scale(3.1); }
+}
+
+.ritual-fx .rfx-parts { position: absolute; inset: 0; pointer-events: none; }
+.ritual-fx .rfx-p {
+  position: absolute; left: var(--ox, 50%); top: var(--oy, 50%); width: 0; height: 0;
+  animation: rfxBurst var(--dur, 1.25s) cubic-bezier(.16, .62, .3, 1) var(--t, 0ms) both;
+}
+.ritual-fx .rfx-p > b { position: absolute; left: 0; top: 0; display: block; }
+.ritual-fx .rfx-petal > b {
+  width: 13px; height: 18px; margin: -9px 0 0 -6.5px;
+  border-radius: 100% 4px 100% 4px;
+  background: linear-gradient(135deg, #fff3f6 0%, #ffc3d2 46%, #ff8fae 100%);
+  box-shadow: 0 0 8px rgba(255, 150, 185, 0.55);
+}
+.ritual-fx .rfx-petal--gold > b {
+  background: linear-gradient(135deg, #fff8de 0%, #ffd87e 50%, #f0a93a 100%);
+  box-shadow: 0 0 10px rgba(255, 200, 90, 0.65);
+}
+.ritual-fx .rfx-spark > b {
+  width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px;
+  background: linear-gradient(180deg, #fffbe8, #ffc857);
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  filter: drop-shadow(0 0 6px rgba(255, 205, 100, 0.95));
+}
+@keyframes rfxBurst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(.25); }
+  12% { opacity: 1; }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), calc(var(--dy, 0px) + 26px)) rotate(var(--rot, 0deg)) scale(1); }
+}
+.ritual-fx[data-mode="wish"] .rfx-p { animation-name: rfxRise; }
+@keyframes rfxRise {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0deg); }
+  18% { opacity: 1; }
+  70% { opacity: .95; }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -90px)) scale(1) rotate(var(--rot, 0deg)); }
+}
+
+/* 중앙 배지 — daily: 도장형 씰 + 연속/해금 배지 · wish: 불 밝히기 배지 (소원등 카드 바로 위) */
+.ritual-fx .rfx-center {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(92%, 440px);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  text-align: center; pointer-events: none;
+}
+.ritual-fx[data-mode="wish"] .rfx-center { top: var(--by, 36%); gap: 0; }
+
+.rfx-stamp {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 15px 26px 13px; border-radius: 22px;
+  background: radial-gradient(130% 130% at 30% 16%, #e4583f 0%, #c3382a 48%, #98221a 100%);
+  border: 3px solid #ffe4a8;
+  box-shadow: 0 0 0 4px rgba(255, 211, 120, 0.3), 0 16px 36px rgba(16, 5, 2, 0.5), inset 0 0 0 2px rgba(255, 236, 190, 0.5), inset 0 0 26px rgba(90, 10, 4, 0.4);
+  transform: rotate(-5deg);
+  animation: rfxStamp 0.68s cubic-bezier(.2, .9, .3, 1.1) 0.08s both;
+}
+.rfx-stamp-ring {
+  position: absolute; inset: -13px; border-radius: 30px;
+  border: 2px solid rgba(255, 224, 150, 0.85);
+  opacity: 0;
+  animation: rfxImpact 0.62s ease-out 0.44s both;
+}
+@keyframes rfxImpact { 0% { opacity: .95; transform: scale(.86); } 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes rfxStamp {
+  0% { opacity: 0; transform: scale(2.5) rotate(-15deg); }
+  42% { opacity: 1; transform: scale(.86) rotate(-5deg); }
+  60% { transform: scale(1.07) rotate(-5deg); }
+  76% { transform: scale(.96) rotate(-5deg); }
+  90% { transform: scale(1.015) rotate(-5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-5deg); }
+}
+.rfx-stamp-title {
+  font-family: var(--font-serif); font-weight: 900; line-height: 1.16;
+  font-size: clamp(24px, 7.4vw, 32px); letter-spacing: .05em;
+  color: #fff4d6; white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(84, 12, 4, .55), 0 0 16px rgba(255, 196, 110, .45);
+}
+.rfx-stamp-merit {
+  font-size: 14.5px; font-weight: 900; letter-spacing: .1em;
+  color: #ffe08e; text-shadow: 0 1px 0 rgba(84, 12, 4, .6);
+  white-space: nowrap;
+}
+.rfx-pills { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.rfx-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 15px; border-radius: 99px;
+  font-size: 13px; font-weight: 900; letter-spacing: .01em; white-space: nowrap;
+  max-width: 100%;
+  animation: rfxPill .5s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.rfx-pill--streak {
+  background: linear-gradient(180deg, #fff3cf, #ffd37e); color: #6a3d06;
+  border: 1.5px solid rgba(255, 246, 216, .95);
+  animation-name: rfxPill, rfxPillPulse;
+  animation-duration: .5s, 1.1s;
+  animation-timing-function: cubic-bezier(.2, .9, .3, 1.2), ease-out;
+  animation-delay: .56s, .98s;
+  animation-iteration-count: 1, 1;
+  animation-fill-mode: both, none;
+}
+.rfx-pill--unlock {
+  background: linear-gradient(180deg, #2f6f56, #16402f); color: #ffe9b0;
+  border: 1.5px solid rgba(255, 214, 120, .9);
+  box-shadow: 0 0 18px rgba(255, 196, 90, .5), 0 6px 16px rgba(8, 24, 16, .4);
+  animation-delay: .78s;
+}
+.rfx-pill--u7 { background: linear-gradient(180deg, #6b4a12, #3a2706); color: #ffe7ac; }
+@keyframes rfxPill {
+  0% { opacity: 0; transform: translateY(10px) scale(.7); }
+  60% { opacity: 1; transform: translateY(0) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes rfxPillPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 214, 110, .75), 0 6px 16px rgba(36, 18, 2, .38); }
+  100% { box-shadow: 0 0 0 12px rgba(255, 214, 110, 0), 0 6px 16px rgba(36, 18, 2, .38); }
+}
+
+.rfx-wish {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px 9px 10px; border-radius: 99px;
+  background: linear-gradient(180deg, #fff9e6 0%, #ffe4a6 100%);
+  border: 2px solid #e8b04a;
+  box-shadow: 0 0 0 5px rgba(255, 214, 120, .22), 0 12px 30px rgba(40, 22, 2, .42), 0 0 26px rgba(255, 200, 100, .55);
+  animation: rfxWishPop .74s cubic-bezier(.2, 1.25, .3, 1) .08s both;
+  max-width: 100%;
+}
+.rfx-wish-ico {
+  flex: none; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 22px; line-height: 1;
+  background: radial-gradient(circle at 50% 40%, #fff8d4 0%, #ffd166 58%, #e0902a 100%);
+  box-shadow: 0 0 16px rgba(255, 190, 80, .85), inset 0 0 6px rgba(255, 255, 255, .65);
+  animation: rfxWishFlame 1.1s ease-in-out .34s both;
+}
+.rfx-wish-txt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; }
+.rfx-wish-title {
+  font-family: var(--font-serif); font-weight: 900; line-height: 1.22;
+  font-size: clamp(16px, 4.9vw, 21px); color: #573508; letter-spacing: .01em; white-space: nowrap;
+}
+.rfx-wish-sub { font-size: 11.5px; font-weight: 800; color: #98681c; margin-top: 1px; white-space: nowrap; }
+@keyframes rfxWishPop {
+  0% { opacity: 0; transform: translateY(16px) scale(.35); }
+  55% { opacity: 1; transform: translateY(0) scale(1.1); }
+  76% { transform: translateY(0) scale(.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes rfxWishFlame {
+  0% { transform: scale(.9); box-shadow: 0 0 8px rgba(255, 190, 80, .6); }
+  45% { transform: scale(1.18); box-shadow: 0 0 24px rgba(255, 200, 90, 1); }
+  100% { transform: scale(1); box-shadow: 0 0 16px rgba(255, 190, 80, .85); }
+}
+
+/* 7일 소원등 — 소원등 카드 불꽃 확대·금빛 후광 + 스탬프 칸 금빛 원형 도장 쿵! */
+.wish-hero.is-burst .wish-hero-glow { animation: wishHalo 1.4s ease-out both; }
+.wish-hero.is-burst .wish-hero-ico {
+  animation: wishFlame 1.35s cubic-bezier(.2, .9, .3, 1) both;
+  box-shadow: 0 0 26px rgba(255, 214, 120, .85), inset 0 0 10px rgba(255, 250, 220, .55);
+  border-color: rgba(255, 236, 180, .95);
+}
+.wish-hero.is-burst::after {
+  content: ''; position: absolute; inset: 0; border-radius: 20px; pointer-events: none;
+  background: radial-gradient(60% 80% at 16% 50%, rgba(255, 214, 120, .34), rgba(255, 214, 120, 0) 70%);
+  animation: wishHeroFlash 1.3s ease-out both;
+}
+@keyframes wishHalo {
+  0% { transform: scale(.55); opacity: .35; }
+  38% { transform: scale(1.5); opacity: 1; }
+  100% { transform: scale(1.15); opacity: .8; }
+}
+@keyframes wishFlame {
+  0% { transform: scale(.82); filter: brightness(.9); }
+  36% { transform: scale(1.2); filter: brightness(1.28); }
+  62% { transform: scale(1.08); filter: brightness(1.12); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@keyframes wishHeroFlash {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.wish-stamp.is-stamping { position: relative; z-index: 1; animation: wishStampCell .6s cubic-bezier(.2, .9, .3, 1.15) both; }
+.wish-stamp.is-stamping::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%; border: 2px solid rgba(255, 224, 150, .95);
+  box-shadow: 0 0 12px rgba(255, 190, 90, .7);
+  pointer-events: none;
+  animation: wishStampRing .7s ease-out .22s both;
+}
+.wish-stamp.is-stamping i { position: relative; z-index: 1; }
+.wish-stamp.is-stamping i::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 32%, #fff7d8 0%, #ffd166 55%, #d98f22 100%);
+  box-shadow: 0 0 0 2px rgba(255, 248, 220, .85), 0 0 12px rgba(255, 190, 80, .9);
+  z-index: -1;
+  animation: wishStampSeal .58s cubic-bezier(.2, .9, .3, 1.2) .1s both;
+}
+@keyframes wishStampSeal {
+  0% { opacity: 0; transform: scale(2.4) rotate(-22deg); }
+  46% { opacity: 1; transform: scale(.82) rotate(-6deg); }
+  68% { transform: scale(1.12) rotate(-4deg); }
+  86% { transform: scale(.96) rotate(-4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes wishStampRing {
+  0% { opacity: .95; transform: scale(.5); }
+  100% { opacity: 0; transform: scale(2.1); }
+}
+@keyframes wishStampCell {
+  0% { transform: scale(.9); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+/* prefers-reduced-motion — 움직임 없는 짧은 배지만 */
+.ritual-fx.is-reduced .rfx-ring,
+.ritual-fx.is-reduced .rfx-stamp-ring,
+.ritual-fx.is-reduced .rfx-parts { display: none; }
+.ritual-fx.is-reduced .rfx-stamp,
+.ritual-fx.is-reduced .rfx-pill,
+.ritual-fx.is-reduced .rfx-wish { animation: rfxSoftIn .25s ease both; transform: none; }
+.ritual-fx.is-reduced .rfx-wish-ico { animation: none; }
+@keyframes rfxSoftIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ritual-fx.is-show, .ritual-fx.is-leaving { animation-duration: .01s; }
+  .ritual-fx .rfx-ring, .ritual-fx .rfx-p, .ritual-fx .rfx-stamp, .ritual-fx .rfx-stamp-ring, .ritual-fx .rfx-pill, .ritual-fx .rfx-wish, .ritual-fx .rfx-wish-ico,
+  .wish-hero.is-burst .wish-hero-glow, .wish-hero.is-burst .wish-hero-ico, .wish-hero.is-burst::after,
+  .wish-stamp.is-stamping, .wish-stamp.is-stamping::after, .wish-stamp.is-stamping i::before { animation: none !important; }
+}

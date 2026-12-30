@@ -1,15 +1,21 @@
 /* ============================================================
-   용궁사 — v3.17.0 리텐션 업데이트 (js/ritual.js)
+   용궁사 — v3.17.0 리텐션 업데이트 + v3.17.1 하루미션 완료 이벤트 모션 (js/ritual.js)
    · 매일 1분 '범종 3타 & 오늘의 법구' 연속 접속(스트릭) 보상
      - 3일 연속: 힐링 사운드 '파도 + 풍경소리' 해금
      - 7일 연속: 한정 '황금 연등' 스킨/프레임 해금
    · 7일 완성 '소원등 키우기' (작은 촛불 → 연꽃등 → 빛나는 오색등 → 만월 소원등)
      + 소원 성취 부적 카드 (Canvas 2D 1080×1350 PNG · 저장 · 공유)
+   · v3.17.1 완료 이벤트 모션 (모달 위 경량 DOM/CSS 오버레이 · 3D 오브젝트·PointLight 추가 0)
+     - 오늘의 수행 3타 완료: 도장형 '수행 완료! · 공덕 +30' 쿵! · 금빛 파문 2겹 · 꽃잎·반짝이 28
+       · 연속 접속 배지 펄스 + 3일/7일 해금 골드 배지 · 탭하면 즉시 닫힘
+     - 7일 소원등 1~6일차 불 밝히기: 스탬프 칸 금빛 원형 도장 쿵! · 소원등 불꽃·후광 확대
+       · 위로 오르는 꽃잎·빛 입자 22 · 'N일 차 불을 밝혔어요!' 배지 팝인
+     - prefers-reduced-motion 존중 · 한/영 · 음소거(Sfx.enabled) 존중
    저장: localStorage onlineTemple.v1 (state.ritual · state.wishLamp)
    날짜 기준: 한국 표준시(Asia/Seoul) YYYY-MM-DD
    ============================================================ */
 
-import { T, fmt, isEn, getLocale } from './strings.js?v=3.17.0';
+import { T, fmt, isEn, getLocale } from './strings.js?v=3.17.1';
 
 export const RITUAL_MERIT = 30;       // 하루 1회 일일 수행 공덕
 export const WISH_DONE_MERIT = 100;   // 7일 소원등 완주 보너스 공덕
@@ -107,7 +113,7 @@ export function initRitual(deps) {
   if (!state.wishLamp) state.wishLamp = { active: null, history: [], round: 0 };
   if (!Array.isArray(state.wishLamp.history)) state.wishLamp.history = [];
 
-  const ui = { tab: 'daily', wishStarting: false, talismanEntry: null, busy: false, lastTapFx: 0 };
+  const ui = { tab: 'daily', wishStarting: false, talismanEntry: null, busy: false, lastTapFx: 0, burstWishDay: 0, burstTimer: 0 };
   const stats = { tapsTotal: 0, dailyDone: 0, wishLights: 0, wishCompleted: 0, talismanShown: 0, downloads: 0, shares: 0, healToggles: 0 };
 
   /* ───────────── 상태 도우미 ───────────── */
@@ -124,6 +130,250 @@ export function initRitual(deps) {
     if (!isDailyDone()) return 'daily';
     if (wishNeedsAttention()) return 'wish';
     return 'daily';
+  }
+
+  /* ───────────── v3.17.1 완료 이벤트 모션 (모달 위 경량 DOM/CSS 오버레이) ─────────────
+     · 새 3D 라이트·오브젝트 0 — #ritualModal 위에만 붙는 HTML/CSS 오버레이(가볍게 페이드아웃)
+     · 탭하면 즉시 닫힘 · prefers-reduced-motion 이면 움직임 없이 짧은 배지 · 자동으로 사라진 뒤 법구 카드/소원등이 그대로 보인다 */
+  const FX_DAILY_MS = 2080, FX_WISH_MS = 1900, FX_REDUCED_MS = 1400, FX_LEAVE_MS = 300;
+  const fx = { el: null, mode: '', active: false, seq: 0, timer: 0, outTimer: 0, hold: false };
+  const isModalVisible = () => { const el = document.getElementById('ritualModal'); return !!(el && !el.hidden); };
+
+  function fxReduced() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+
+  function ensureFx() {
+    if (fx.el && fx.el.isConnected) return fx.el;
+    const modal = document.getElementById('ritualModal');
+    if (!modal) return null;
+    let el = document.getElementById('ritualFx');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ritualFx';
+      el.className = 'ritual-fx';
+      el.hidden = true;
+      el.setAttribute('aria-hidden', 'true');
+      el.addEventListener('pointerdown', (ev) => { try { ev.preventDefault(); } catch (e) { /* 무시 */ } fxDismiss(); });
+      modal.appendChild(el);
+    }
+    fx.el = el;
+    return el;
+  }
+
+  function fxCleanup() {
+    clearTimeout(fx.timer); clearTimeout(fx.outTimer);
+    fx.timer = 0; fx.outTimer = 0;
+    fx.active = false; fx.mode = '';
+    const el = fx.el;
+    if (!el) return;
+    el.hidden = true;
+    el.className = 'ritual-fx';
+    el.removeAttribute('data-mode');
+    el.style.removeProperty('--ox'); el.style.removeProperty('--oy'); el.style.removeProperty('--by');
+    el.innerHTML = '';
+  }
+
+  function fxLeave() {
+    if (fx.hold && fx.active) return;               // v3.17.1 검증용 — 지정한 순간에 모션을 멈춰 둔다
+    const el = fx.el;
+    clearTimeout(fx.timer); fx.timer = 0;
+    if (!el || el.hidden) { fxCleanup(); return; }
+    if (fxReduced()) { fxCleanup(); return; }
+    if (!el.classList.contains('is-leaving')) el.classList.add('is-leaving');
+    fx.outTimer = setTimeout(fxCleanup, FX_LEAVE_MS);
+  }
+
+  /** 탭하면 즉시 닫기 (자동 페이드아웃 전이라도) */
+  function fxDismiss() {
+    if (!fx.active) return;
+    const el = fx.el;
+    if (!el || el.hidden) { fxCleanup(); return; }
+    if (el.classList.contains('is-leaving')) return;
+    if (fxReduced()) { fxCleanup(); return; }
+    clearTimeout(fx.timer); fx.timer = 0;
+    el.classList.add('is-leaving');
+    fx.outTimer = setTimeout(fxCleanup, 190);
+  }
+
+  function fxBegin(mode) {
+    const el = ensureFx();
+    if (!el) return null;
+    clearTimeout(fx.timer); clearTimeout(fx.outTimer);
+    fx.timer = 0; fx.outTimer = 0;
+    el.hidden = false;
+    el.className = 'ritual-fx is-show';
+    el.setAttribute('data-mode', mode);
+    el.innerHTML = '';
+    el.style.removeProperty('--ox'); el.style.removeProperty('--oy'); el.style.removeProperty('--by');
+    fx.el = el; fx.mode = mode; fx.active = true; fx.seq += 1;
+    return el;
+  }
+
+  /** 검증용 — 완료 모션을 지정한 순간에 멈춰 둔다(놓으면 이어서 자연스럽게 사라짐) */
+  function fxSetHold(on) {
+    fx.hold = !!on;
+    if (!fx.hold && fx.active && fx.el && !fx.el.classList.contains('is-leaving')) {
+      clearTimeout(fx.timer);
+      fx.timer = setTimeout(fxLeave, 80);
+    }
+    return fx.hold;
+  }
+
+  function fxNode(tag, cls) { const n = document.createElement(tag); if (cls) n.className = cls; return n; }
+
+  /** 금빛 동심원 파문 2겹 — 출발점(--ox, --oy)에서 퍼진다 */
+  function fxRings() {
+    const o = fxNode('div', 'rfx-origin');
+    o.appendChild(fxNode('span', 'rfx-ring rfx-ring--1'));
+    o.appendChild(fxNode('span', 'rfx-ring rfx-ring--2'));
+    return o;
+  }
+
+  /** 연꽃잎 · 금빛 반짝이 입자 — daily 28개(꽃잎 12 + 반짝이 16) / wish 22개(꽃잎 8 + 빛입자 14) */
+  function fxParticles(mode, w, h) {
+    const parts = fxNode('div', 'rfx-parts');
+    if (fxReduced()) return parts;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    if (mode === 'daily') {
+      const N = 28, petals = 12, R = Math.max(110, Math.min(w, h) * 0.42);
+      for (let i = 0; i < N; i++) {
+        const isPetal = i < petals;
+        const ang = (i / N) * Math.PI * 2 + rand(-0.18, 0.18);
+        const dist = R * (isPetal ? rand(0.55, 1.0) : rand(0.35, 1.05));
+        const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - (isPetal ? 0 : 8);
+        const p = fxNode('i', `rfx-p ${isPetal ? ('rfx-petal' + (i % 3 === 0 ? ' rfx-petal--gold' : '')) : 'rfx-spark'}`);
+        p.style.cssText = `--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--rot:${Math.round(rand(-220, 220))}deg;--t:${Math.round(rand(0, 140))}ms;--dur:${rand(1.15, 1.4).toFixed(2)}s`;
+        p.appendChild(fxNode('b')); parts.appendChild(p);
+      }
+    } else {
+      const N = 22, petals = 8;
+      for (let i = 0; i < N; i++) {
+        const isPetal = i < petals;
+        const dx = (isPetal ? rand(-64, 64) : rand(-92, 92));
+        const dy = -(isPetal ? rand(78, 168) : rand(60, 190));
+        const p = fxNode('i', `rfx-p ${isPetal ? ('rfx-petal' + (i % 2 ? ' rfx-petal--gold' : '')) : 'rfx-spark'}`);
+        p.style.cssText = `--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--rot:${Math.round(rand(-160, 160))}deg;--t:${Math.round(rand(60, 420))}ms;--dur:${rand(1.0, 1.35).toFixed(2)}s`;
+        p.appendChild(fxNode('b')); parts.appendChild(p);
+      }
+    }
+    return parts;
+  }
+
+  function fxChime(delayMs, fn) { setTimeout(() => { try { fn(); } catch (e) { /* 무시 */ } }, delayMs); }
+
+  /** ① 오늘의 수행(범종/목탁 3타) 완료 이벤트 모션 */
+  function playDailyFx(opts = {}) {
+    if (!isModalVisible()) return false;
+    const R = R0();
+    const reduce = fxReduced();
+    const el = fxBegin('daily');
+    if (!el) return false;
+    const w = el.clientWidth || window.innerWidth, h = el.clientHeight || window.innerHeight;
+    el.style.setProperty('--ox', Math.round(w / 2) + 'px'); el.style.setProperty('--oy', Math.round(h / 2) + 'px');
+    if (reduce) el.classList.add('is-reduced');
+    el.appendChild(fxNode('div', 'rfx-scrim'));
+    if (!reduce) el.appendChild(fxRings());
+    el.appendChild(fxParticles('daily', w, h));
+
+    const n = Math.max(1, Number(opts.streak) || 1);
+    const pills = [`<span class="rfx-pill rfx-pill--streak">${esc(fmt(R.fxStreakPill, { n }))}</span>`];
+    if (opts.newUnlock3) pills.push(`<span class="rfx-pill rfx-pill--unlock rfx-pill--u3">${esc(R.fxUnlock3)}</span>`);
+    if (opts.newUnlock7) pills.push(`<span class="rfx-pill rfx-pill--unlock rfx-pill--u7">${esc(R.fxUnlock7)}</span>`);
+    const center = fxNode('div', 'rfx-center');
+    center.innerHTML = `
+      <div class="rfx-stamp">
+        <span class="rfx-stamp-ring" aria-hidden="true"></span>
+        <strong class="rfx-stamp-title">${esc(R.fxDoneTitle)}</strong>
+        <span class="rfx-stamp-merit">${esc(fmt(R.fxDoneMerit, { n: RITUAL_MERIT }))}</span>
+      </div>
+      <div class="rfx-pills">${pills.join('')}</div>`;
+    el.appendChild(center);
+    fx.timer = setTimeout(fxLeave, reduce ? FX_REDUCED_MS : FX_DAILY_MS);
+    return true;
+  }
+
+  /** ② 7일 소원등 1~6일차 '불 밝히기' 완료 이벤트 모션 */
+  function playWishLitFx(opts = {}) {
+    if (!isModalVisible()) return false;
+    const R = R0();
+    const reduce = fxReduced();
+    const el = fxBegin('wish');
+    if (!el) return false;
+    const w = el.clientWidth || window.innerWidth, h = el.clientHeight || window.innerHeight;
+    // 파문·입자의 출발점 — 소원등 일러스트 카드의 아이콘 중심 (배지는 그 위 빈 곳에 팝인)
+    let ox = w / 2, oy = h * 0.4, by = Math.max(26, Math.round(h * 0.28));
+    try {
+      const ico = document.querySelector('#ritualWish .wish-hero-ico') || document.querySelector('#ritualWish .wish-hero');
+      const hero = document.querySelector('#ritualWish .wish-hero');
+      const o = el.getBoundingClientRect();
+      if (ico) {
+        const r = ico.getBoundingClientRect();
+        ox = r.left + r.width / 2 - o.left; oy = r.top + r.height / 2 - o.top;
+      }
+      if (hero) {
+        // 배지(높이 약 63px)가 소원등 카드 바로 위에 뜨게 — 카드 박스 기준(불꽃 확대 애니메이션의 영향 없음)
+        const hr = hero.getBoundingClientRect();
+        by = Math.max(26, Math.round(hr.top - o.top - 40));
+      }
+    } catch (e) { /* 무시 */ }
+    el.style.setProperty('--ox', Math.round(ox) + 'px');
+    el.style.setProperty('--oy', Math.round(oy) + 'px');
+    el.style.setProperty('--by', Math.round(by) + 'px');
+    if (reduce) el.classList.add('is-reduced');
+    el.appendChild(fxNode('div', 'rfx-scrim'));
+    if (!reduce) el.appendChild(fxRings());
+    el.appendChild(fxParticles('wish', w, h));
+
+    const day = Math.max(1, Math.min(7, Number(opts.day) || 1));
+    const sub = (opts.stageChanged && opts.stageName) ? fmt(R.fxWishStageUp, { name: opts.stageName }) : (opts.stageName || '');
+    const center = fxNode('div', 'rfx-center rfx-center--wish');
+    center.innerHTML = `
+      <div class="rfx-wish">
+        <span class="rfx-wish-ico" aria-hidden="true">🪔</span>
+        <div class="rfx-wish-txt">
+          <strong class="rfx-wish-title">${esc(fmt(R.fxWishLit, { n: day }))}</strong>
+          ${sub ? `<span class="rfx-wish-sub">${esc(sub)}</span>` : ''}
+        </div>
+      </div>`;
+    el.appendChild(center);
+    fx.timer = setTimeout(fxLeave, reduce ? FX_REDUCED_MS : FX_WISH_MS);
+    // 배지가 톡 하고 뜨는 순간의 짧은 따뜻한 차임 (Sfx 가 음소거 설정을 존중)
+    fxChime(reduce ? 0 : 220, () => { if (fx.active && fx.mode === 'wish') deps.Sfx.chime(0.13); });
+    return true;
+  }
+
+  /** 소원등 새 일차 도장 — 방금 찍힌 칸에만 쿵! 스탬프 애니메이션을 붙인다 */
+  function markWishBurst(day) {
+    ui.burstWishDay = day;
+    clearTimeout(ui.burstTimer);
+    const done = () => {
+      if (fx.hold) { ui.burstTimer = setTimeout(done, 400); return; }
+      ui.burstTimer = 0;
+      if (ui.burstWishDay !== day) return;
+      ui.burstWishDay = 0;
+      if (ui.tab === 'wish' && isModalVisible()) paintWish();
+    };
+    ui.burstTimer = setTimeout(done, 1500);
+  }
+
+  function fxState() {
+    const el = (fx.el && fx.el.isConnected) ? fx.el : document.getElementById('ritualFx');
+    const q = (s) => (el ? el.querySelectorAll(s).length : 0);
+    const txt = (s) => { const n = el ? el.querySelector(s) : null; return n ? n.textContent.replace(/\s+/g, ' ').trim() : null; };
+    const badge = el ? el.querySelector('.rfx-stamp, .rfx-wish') : null;
+    let box = null;
+    if (badge) { const r = badge.getBoundingClientRect(); box = { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; }
+    return {
+      active: fx.active, mode: fx.mode, seq: fx.seq, reduced: fxReduced(), hold: fx.hold, visible: !!(el && !el.hidden),
+      leaving: !!(el && el.classList.contains('is-leaving')),
+      rings: q('.rfx-ring'), particles: q('.rfx-p'), petals: q('.rfx-petal'), sparks: q('.rfx-spark'),
+      stampTitle: txt('.rfx-stamp-title'), stampMerit: txt('.rfx-stamp-merit'),
+      pills: el ? Array.from(el.querySelectorAll('.rfx-pill')).map((n) => n.textContent.trim()) : [],
+      wishTitle: txt('.rfx-wish-title'), wishSub: txt('.rfx-wish-sub'), badgeBox: box,
+      origin: el ? { x: Math.round(parseFloat(el.style.getPropertyValue('--ox')) || 0), y: Math.round(parseFloat(el.style.getPropertyValue('--oy')) || 0) } : null,
+      burst: { day: ui.burstWishDay || 0, hero: !!document.querySelector('#ritualWish .wish-hero.is-burst'), stamping: document.querySelectorAll('#ritualWish .wish-stamp.is-stamping').length }
+    };
   }
 
   /* ───────────── 일일 수행: 범종 3타 ───────────── */
@@ -179,7 +429,9 @@ export function initRitual(deps) {
     else deps.toast(fmt(R.toastDailyDone, { n: RITUAL_MERIT }), 2400);
     paint();
     scrollBodyTop();
-    return { streak: r.streak, newUnlock3, newUnlock7 };
+    // v3.17.1: 모달 위 완료 이벤트 모션(도장형 '수행 완료! · 공덕 +30' + 파문·꽃잎·반짝이 + 연속/해금 배지)
+    const fxShown = playDailyFx({ streak: r.streak, newUnlock3, newUnlock7 });
+    return { streak: r.streak, newUnlock3, newUnlock7, fx: fxShown ? 'daily' : null };
   }
 
   function toggleHealSound(force) {
@@ -212,8 +464,10 @@ export function initRitual(deps) {
     try { deps.Sfx.unlock(); deps.Sfx.candlePlaced(); } catch (e) { /* 무시 */ }
     deps.vibrate(22);
     deps.toast(R.wishStartToast, 2600);
+    markWishBurst(1);
     paint();
-    return { ok: true, day: 1, stage: 'candle', round };
+    playWishLitFx({ day: 1, stageChanged: false, stageName: R.stageCandle });
+    return { ok: true, day: 1, stage: 'candle', round, fx: 'wish' };
   }
 
   function lightWish() {
@@ -256,8 +510,11 @@ export function initRitual(deps) {
       deps.vibrate(res.stageChanged ? [18, 30, 18] : 18);
       const st = wishStage(res.day);
       deps.toast(fmt(R.wishLightToast, { name: R[st.nameKey], n: res.day }), 2400);
+      markWishBurst(res.day);
       paint();
       scrollBodyTop();
+      // v3.17.1: 1~6일차 불 밝히기 완료 이벤트 모션 (스탬프 도장 쿵! · 소원등 불꽃 확대 · 배지 팝인)
+      playWishLitFx({ day: res.day, stageChanged: !!res.stageChanged, stageName: R[st.nameKey] });
       return res;
     }
     // 7일 완주 — 모달을 닫고 3D 승천 연출 후 부적 카드 모달
@@ -487,6 +744,7 @@ export function initRitual(deps) {
     const stageName = R[st.nameKey];
     const isGold = gold7 || !!a.gold;
     const litToday = a.lastDay === today;
+    const burstDay = (litToday && ui.burstWishDay === day) ? day : 0;
     const yday = kstShiftDay(today, -1);
     const skipped = !litToday && !!a.lastDay && a.lastDay !== yday;
     const hintKey = nextHintKey(day);
@@ -496,12 +754,12 @@ export function initRitual(deps) {
     for (let d = 1; d <= 7; d++) {
       const on = d <= day;
       const ms = d === 3 || d === 5 || d === 7 ? ' is-milestone' : '';
-      stamps += `<span class="wish-stamp${on ? ' is-on' : ''}${d === day ? ' is-now' : ''}${ms}"><i>${on ? '✦' : d}</i><em>${fmt(R.wishDaySlot, { n: d })}</em></span>`;
+      stamps += `<span class="wish-stamp${on ? ' is-on' : ''}${d === day ? ' is-now' : ''}${ms}${ui.burstWishDay === d ? ' is-stamping' : ''}"><i>${on ? '✦' : d}</i><em>${fmt(R.wishDaySlot, { n: d })}</em></span>`;
     }
 
     el.innerHTML = `
       ${lead}
-      <div class="wish-hero wish-hero--${st.key}${isGold ? ' is-gold' : ''}${litToday ? ' is-lit' : ''}">
+      <div class="wish-hero wish-hero--${st.key}${isGold ? ' is-gold' : ''}${litToday ? ' is-lit' : ''}${burstDay ? ' is-burst' : ''}">
         <span class="wish-hero-glow" aria-hidden="true"></span>
         <span class="wish-hero-ico" aria-hidden="true">${st.ico}</span>
         <div class="wish-hero-info">
@@ -529,19 +787,21 @@ export function initRitual(deps) {
   }
 
   function setTab(tab) {
+    if (fx.active) fxCleanup();
     ui.tab = tab === 'wish' ? 'wish' : 'daily';
     paint();
     scrollBodyTop();
   }
 
   function open(tab) {
+    if (fx.active) fxCleanup();
     ui.tab = tab === 'wish' ? 'wish' : (tab === 'daily' ? 'daily' : defaultTab());
     paint();
     scrollBodyTop();
     deps.openModal('ritualModal');
     try { deps.Sfx.uiClick(); } catch (e) { /* 무시 */ }
   }
-  function close() { deps.closeModal('ritualModal'); }
+  function close() { if (fx.active) fxCleanup(); deps.closeModal('ritualModal'); }
 
   /* ───────────── 소원 성취 부적 카드 (Canvas 2D · 1080×1350) ───────────── */
   const CARD_W = 1080, CARD_H = 1350;
@@ -1075,6 +1335,7 @@ export function initRitual(deps) {
         canStart: !a || !!a.doneDay
       },
       ui: { tab: ui.tab, modalOpen: !!(cur && !cur.hidden), talismanOpen: !!(tal && !tal.hidden), wishStarting: ui.wishStarting, busy: ui.busy },
+      fx: fxState(),
       stats: { ...stats },
       healAudio: (() => { try { return deps.Sfx.healingStatus(); } catch (e) { return null; } })()
     };
@@ -1150,6 +1411,7 @@ export function initRitual(deps) {
     startWish, lightWish, onWishLightClick,
     showTalisman, closeTalisman, downloadTalisman, shareTalisman, drawTalisman, renderTalismanCanvas,
     applyHealSound, snapshot, inject, setWishDay, setStreak, resetToday,
+    fxState, fxDismiss, fxSetHold, playDailyFx, playWishLitFx,
     state: snapshot, isOpen: () => { const el = document.getElementById('ritualModal'); return !!(el && !el.hidden); },
     kstDayKey, kstShiftDay, wishStage, ritualCardIndex
   };
