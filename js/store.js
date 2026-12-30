@@ -46,7 +46,20 @@ export function defaultState() {
     vow: { day: '', count: 0 },
     joint: { day: '', bell: 0, wish: 0, vow: 0, wishDay: '', wishLotus: 0 },
     // v3.15.0 — 뒷산 다보탑 · 마애여래불 · 소원 리본 소나무
-    dabotap: { day: '', tapdolBonus: false, pagodaPray: false, maae: 0, maaeDay: '', wish: '', wishAt: 0, ribbonDay: '', ribbonMask: 0, tapdolDay: '' }
+    dabotap: { day: '', tapdolBonus: false, pagodaPray: false, maae: 0, maaeDay: '', wish: '', wishAt: 0, ribbonDay: '', ribbonMask: 0, tapdolDay: '' },
+    // v3.17.0 — 매일 1분 '범종 3타 & 오늘의 법구' 연속 접속(스트릭) 보상 (Asia/Seoul 날짜 기준)
+    ritual: {
+      lastDay: '', streak: 0, best: 0, total: 0,
+      bellDay: '', taps: 0, instrument: 'bell',
+      cardDay: '', cardIdx: 0,
+      sound3: false, gold7: false, healSound: false
+    },
+    // v3.17.0 — 7일 완성 '소원등 키우기' (진화 루프 + 소원 성취 부적 카드)
+    wishLamp: {
+      active: null,          // { wish, startDay, day, lastDay, doneDay, round, gold }
+      history: [],           // 완주 이력 [{ wish, startDay, doneDay, round, gold }]
+      round: 0               // 완주 횟수
+    }
   };
 }
 
@@ -71,6 +84,13 @@ function loadState() {
     merged.vow = Object.assign(base.vow, saved.vow || {});
     merged.joint = Object.assign(base.joint, saved.joint || {});
     merged.dabotap = Object.assign(base.dabotap, saved.dabotap || {});
+    merged.ritual = Object.assign(base.ritual, saved.ritual || {});
+    merged.wishLamp = Object.assign(base.wishLamp, saved.wishLamp || {});
+    if (!Array.isArray(merged.wishLamp.history)) merged.wishLamp.history = [];
+    if (merged.wishLamp.active && typeof merged.wishLamp.active !== 'object') merged.wishLamp.active = null;
+    if (merged.ritual.instrument !== 'wood') merged.ritual.instrument = 'bell';
+    merged.ritual.streak = Math.max(0, Number(merged.ritual.streak) || 0);
+    merged.wishLamp.round = Math.max(0, Number(merged.wishLamp.round) || 0);
     if (!merged.profile.nickname) merged.profile.nickname = base.profile.nickname;
     if (merged.profile.gender !== 'female') merged.profile.gender = 'male';
     if (!Array.isArray(merged.lanterns)) merged.lanterns = [];

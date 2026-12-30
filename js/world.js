@@ -2484,7 +2484,7 @@ export function createWorld(THREE, renderer, opts = {}) {
   const buddhaMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.52, metalness: 0.26, envMapIntensity: 0.5,
     emissive: 0xffffff, emissiveIntensity: 0.32,
-    alphaTest: 0.42, alphaToCoverage: true, side: THREE.FrontSide
+    alphaTest: 0.5, alphaToCoverage: false, side: THREE.FrontSide
   });
   // 뒷면(금동 볼륨) 재질 — 사진 그림자 톤과 어울리는 앤틱 금동
   const buddhaBackMat = new THREE.MeshStandardMaterial({
@@ -3210,6 +3210,9 @@ export function createWorld(THREE, renderer, opts = {}) {
     rec.group.remove(rec.hit);
     rec.group.visible = false; rec.group.name = 'lanternEventFly';
     root.add(rec.group);
+    // v3.17.0: 만월 소원등 승천 페이드아웃 때 쓸 수 있게 미리 투명 재질 속성을 켜 둔다 (부팅 프리웜에 포함)
+    if (rec.tassel && rec.tassel.material) rec.tassel.material.transparent = true;
+    if (rec.petalMat) rec.petalMat.transparent = true;
     return rec;
   })();
   const leFx = (() => {
@@ -3427,6 +3430,127 @@ export function createWorld(THREE, renderer, opts = {}) {
       petals: { visible: leFx.petals.visible, opacity: +leFx.petalMat.opacity.toFixed(2), count: 16 },
       tag: !!e.tag,
       target: e.rec ? { id: e.rec.id, visible: e.rec.group.visible, scale: +e.rec.group.scale.x.toFixed(3), popElastic: !!e.rec.popElastic, spot: +(e.rec.spot || 0).toFixed(2) } : null,
+      fxLight: { I: +fxLightCtl.I.toFixed(2), x: +fxLightCtl.x.toFixed(2), y: +fxLightCtl.y.toFixed(2), z: +fxLightCtl.z.toFixed(2) }
+    };
+  }
+
+  /* ══════════ v3.17.0 — 7일 소원등 완성 '만월 소원등 승천' 연출 ══════════
+     v3.16.1 연등 달기 이벤트의 비행 연등(leFly) · 금빛 입자(leFx: 불꽃 28 · 파문 2겹 · 꽃잎 16) ·
+     공용 fxLight 1기를 그대로 재사용해, 완성된 만월 소원등이 아바타 앞에서 밤하늘로 두둥실 오른다.
+     · 새 PointLight 0개 · 새 지오메트리/텍스처 0개 · 천장 연등(lanterns)과 무관한 일회성 연출
+     · 도착하면 금빛 파문·꽃잎이 퍼지고(도착 풍경·종소리는 lanternEvent.arrivals 로 알림), 이어 1.1초 동안 빛으로 스며들 듯 사라진다 */
+  const SKY_ASCEND = 3.2, SKY_FADE = 1.1;
+  const skyEvent = {
+    active: false, t: 0, dur: SKY_ASCEND, phase: 'idle', fadeT: 0, gold: true, arrivals: 0,
+    from: new THREE.Vector3(), to: new THREE.Vector3(), lastScale: 1
+  };
+  function paintFlyLantern(T) {
+    leFly.bodyMat.color.setHex(T.body); leFly.bodyMat.emissive.setHex(T.emissive); leFly.bodyMat.emissiveIntensity = 0.30;
+    leFly.bodyMat.opacity = 0.96;
+    if (leFly.petalMat) { leFly.petalMat.color.setHex(T.petal); leFly.petalMat.emissive.setHex(T.emissive); leFly.petalMat.emissiveIntensity = 0.42; leFly.petalMat.opacity = 1; }
+    if (leFly.tassel && leFly.tassel.material) { leFly.tassel.material.color.setHex(T.tassel); leFly.tassel.material.emissive.setHex(T.tassel); leFly.tassel.material.transparent = true; leFly.tassel.material.opacity = 1; }
+    leFly.glowMat.color.setHex(T.glow); leFly.glowMat.opacity = 0.18; leFly.glow.scale.setScalar(1.1);
+  }
+  function celebrateSkyWish(opts = {}) {
+    const e = lanternEvent;
+    if (e.active) e.active = false;
+    hideLanternEventFx();
+    const f = opts.from || { x: 0, y: 1.2, z: 12 };
+    const t = opts.to || { x: f.x + 1.5, y: f.y + 13.5, z: f.z - 1.0 };
+    skyEvent.from.set(f.x, f.y, f.z);
+    skyEvent.to.set(t.x, t.y, t.z);
+    skyEvent.active = true; skyEvent.t = 0; skyEvent.dur = SKY_ASCEND; skyEvent.phase = 'ascend'; skyEvent.fadeT = 0;
+    skyEvent.gold = opts.gold !== false;
+    e.to.set(t.x, t.y, t.z);          // 도착 파문·꽃잎 좌표 공유(업데이트 블록 재사용)
+    e.ringT = 99; e.petalT = 99; e.lightColor = skyEvent.gold ? 0xffd780 : 0xfff2d4;
+    const T = LANTERN_TYPES[skyEvent.gold ? 'gold' : 'white'] || LANTERN_TYPES.gold;
+    paintFlyLantern(T);
+    const g = leFly.group;
+    g.visible = true; g.position.copy(skyEvent.from); g.scale.setScalar(0.95); g.rotation.set(0, 0, 0);
+    leFx.motes.visible = true; leFx.moteMat.opacity = 0; leFx.moteMat.color.setHex(T.glow);
+    leFx.ring.visible = false; leFx.ring2.visible = false; leFx.petals.visible = false;
+    for (let i = 0; i < 16; i++) leFx.petals.setMatrixAt(i, leFx.zeroM);
+    leFx.petals.instanceMatrix.needsUpdate = true;
+    return true;
+  }
+  function updateSkyEvent(time, dt, cam) {
+    const s = skyEvent;
+    if (!s.active) return;
+    const g = leFly.group;
+    if (s.phase === 'ascend') {
+      s.t += dt;
+      const k = Math.min(1, s.t / s.dur);
+      const rise = 1 - Math.pow(1 - k, 1.7);                  // 처음엔 힘차게, 하늘에 가까울수록 천천히
+      const sway = 0.32 * Math.sin(Math.PI * k);
+      const x = s.from.x + (s.to.x - s.from.x) * k + Math.sin(s.t * 3.4 + 0.4) * sway * 0.5;
+      const z = s.from.z + (s.to.z - s.from.z) * k + Math.cos(s.t * 2.7) * sway * 0.4;
+      const y = s.from.y + (s.to.y - s.from.y) * rise;
+      g.visible = true; g.position.set(x, y, z);
+      const sc = 0.95 + 0.85 * k;
+      g.scale.setScalar(sc);
+      g.rotation.y = s.t * 0.95; g.rotation.z = Math.sin(s.t * 2.9) * 0.15; g.rotation.x = Math.cos(s.t * 2.1) * 0.07;
+      const ig = Math.max(0, Math.min(1, (s.t - 0.08) / (s.dur * 0.7)));
+      const igE = ig * ig * (3 - 2 * ig);
+      leFly.bodyMat.emissiveIntensity = 0.30 + 0.72 * igE;
+      leFly.glowMat.opacity = 0.18 + 0.82 * igE;
+      leFly.glow.scale.setScalar(1.1 + 1.6 * igE);
+      wantFxLight(6 + 16 * igE, x, y - 0.9 * sc, z, lanternEvent.lightColor, 9.5);
+      // 금빛 불꽃 입자 — 연등 둘레를 나선으로 감으며 하늘로 흩날린다
+      const arr = leFx.motePos, N = leFx.N;
+      for (let i = 0; i < N; i++) {
+        const a = i * 2.399 + s.t * (1.2 + (i % 3) * 0.55);
+        const rr = 0.26 + (i % 5) * 0.10 + 0.42 * k;
+        arr[i * 3] = x + Math.cos(a) * rr;
+        arr[i * 3 + 1] = (y - 0.9 * sc) - (i % 4) * 0.24 * (1 - 0.3 * k) + Math.sin(s.t * 2.6 + i * 1.7) * 0.08;
+        arr[i * 3 + 2] = z + Math.sin(a) * rr;
+      }
+      leFx.motes.geometry.attributes.position.needsUpdate = true;
+      leFx.moteMat.opacity = Math.min(1, s.t / 0.3) * (1 - Math.pow(k, 8));
+      s.lastScale = sc;
+      if (s.t >= s.dur) {
+        // 도착 — 금빛 파문 2겹 · 꽃잎 16장이 퍼진다
+        s.phase = 'fade'; s.fadeT = 0; s.arrivals += 1;
+        lanternEvent.arrivals += 1;
+        lanternEvent.ringT = 0; lanternEvent.petalT = 0;
+        leFx.motes.visible = false; leFx.moteMat.opacity = 0;
+        leFx.ring.visible = true; leFx.ring2.visible = true;
+        leFx.ring.position.set(s.to.x, s.to.y - 0.4, s.to.z);
+        leFx.ring2.position.set(s.to.x, s.to.y - 0.4, s.to.z);
+        leFx.petals.visible = true;
+      }
+    } else if (s.phase === 'fade') {
+      s.fadeT += dt;
+      const kf = Math.min(1, s.fadeT / SKY_FADE);
+      const y = s.to.y + kf * 2.4;
+      g.position.set(s.to.x + Math.sin(s.fadeT * 1.8) * 0.25, y, s.to.z);
+      g.rotation.y += dt * 0.8;
+      g.scale.setScalar((s.lastScale || 1.8) * (1 - 0.35 * kf));
+      leFly.bodyMat.emissiveIntensity = 1.02 * (1 - kf);
+      leFly.bodyMat.opacity = 0.96 * (1 - kf);
+      if (leFly.tassel) leFly.tassel.material.opacity = 1 - kf;
+      if (leFly.petalMat) leFly.petalMat.opacity = 1 - kf;
+      leFly.glowMat.opacity = Math.max(0, 0.85 * (1 - kf * 1.05));
+      leFly.glow.scale.setScalar(2.7 * (1 + kf * 0.8));
+      wantFxLight(22 * Math.pow(1 - kf, 2) + 1, s.to.x, y - 1.0, s.to.z, lanternEvent.lightColor, 9.5);
+      if (kf >= 1) {
+        s.active = false; s.phase = 'done';
+        g.visible = false;
+        leFly.bodyMat.opacity = 0.96;
+        if (leFly.tassel) leFly.tassel.material.opacity = 1;
+        if (leFly.petalMat) leFly.petalMat.opacity = 1;
+      }
+    }
+  }
+  function skyEventState() {
+    const s = skyEvent, g = leFly.group;
+    return {
+      active: s.active, phase: s.phase, t: +s.t.toFixed(2), dur: s.dur, fadeT: +s.fadeT.toFixed(2), gold: s.gold, arrivals: s.arrivals,
+      lantern: { visible: g.visible, x: +g.position.x.toFixed(2), y: +g.position.y.toFixed(2), z: +g.position.z.toFixed(2), scale: +g.scale.x.toFixed(2), emissive: +leFly.bodyMat.emissiveIntensity.toFixed(2), opacity: +leFly.bodyMat.opacity.toFixed(2), glowOpacity: +leFly.glowMat.opacity.toFixed(2) },
+      from: { x: +s.from.x.toFixed(2), y: +s.from.y.toFixed(2), z: +s.from.z.toFixed(2) },
+      to: { x: +s.to.x.toFixed(2), y: +s.to.y.toFixed(2), z: +s.to.z.toFixed(2) },
+      motes: { visible: leFx.motes.visible, opacity: +leFx.moteMat.opacity.toFixed(2), count: leFx.N },
+      ring: { visible: leFx.ring.visible, opacity: +leFx.ring.material.opacity.toFixed(2) },
+      petals: { visible: leFx.petals.visible, opacity: +leFx.petalMat.opacity.toFixed(2), count: 16 },
       fxLight: { I: +fxLightCtl.I.toFixed(2), x: +fxLightCtl.x.toFixed(2), y: +fxLightCtl.y.toFixed(2), z: +fxLightCtl.z.toFixed(2) }
     };
   }
@@ -5923,14 +6047,14 @@ export function createWorld(THREE, renderer, opts = {}) {
     const babyPhotoMat = new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.46, metalness: 0.16, envMapIntensity: 0.65,
       emissive: 0xffffff, emissiveIntensity: 0.30,
-      alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
+      alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.16.1'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.17.0'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.16.1'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.17.0'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6654,14 +6778,14 @@ export function createWorld(THREE, renderer, opts = {}) {
     const photoMat = new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.50, metalness: 0.24, envMapIntensity: 0.55,
       emissive: 0xffffff, emissiveIntensity: 0.34,
-      alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
+      alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.16.1'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.17.0'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.16.1'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.17.0'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6724,7 +6848,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.16.1');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.17.0');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -8176,7 +8300,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.16.1'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.17.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -8212,13 +8336,13 @@ export function createWorld(THREE, renderer, opts = {}) {
       const recPhotoMat = new THREE.MeshStandardMaterial({
         color: 0xffffff, roughness: 0.52, metalness: 0.30, envMapIntensity: 0.6,
         emissive: 0xffffff, emissiveIntensity: 0.36,
-        alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
+        alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.16.1'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.17.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.16.1'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.17.0'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -8342,7 +8466,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.16.1');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.17.0');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8859,7 +8983,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.16.1'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.17.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -8944,12 +9068,16 @@ export function createWorld(THREE, renderer, opts = {}) {
       medInfo.width = MED.w; medInfo.height = +MED.h.toFixed(3); medInfo.thickness = +(MED.depthFront + MED.depthBack).toFixed(2);
       const medAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const medLoader = new THREE.TextureLoader();
+      /* v3.17.0 — 밤+안개에서 불상 외곽선이 하얀 점선처럼 보이던 문제:
+         사진 가장자리의 반투명 흰 테두리 픽셀(alpha 0.35~0.5)이 야간 발광(emissiveMap)에 밝게 떠오르고,
+         MSAA alpha-to-coverage 가 가장자리를 점(dither) 무늬로 잘라냈다.
+         → alphaTest 를 올려 흰 테두리를 잘라내고 alphaToCoverage(점무늬)를 끈다. */
       const medPhotoMat = new THREE.MeshStandardMaterial({
         color: 0xffffff, roughness: 0.5, metalness: 0.32, envMapIntensity: 0.65,
         emissive: 0xffffff, emissiveIntensity: 0.34,
-        alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
+        alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.16.1'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.17.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -8957,7 +9085,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.16.1'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.17.0'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -9074,7 +9202,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.16.1');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.17.0');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9475,7 +9603,7 @@ export function createWorld(THREE, renderer, opts = {}) {
     const stoneMat = new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.56, metalness: 0.28, envMapIntensity: 0.55,
       emissive: 0xffffff, emissiveIntensity: 0.10,
-      alphaTest: 0.40, alphaToCoverage: true, side: THREE.FrontSide
+      alphaTest: 0.5, alphaToCoverage: false, side: THREE.FrontSide
     });
     // 뒷면·옆면 볼륨 재질 — 위는 녹청 어린 청동 결, 아래(석조 기단)는 화강암 결로 나눈 텍스처
     const texBronzeBack = canvasTex(512, 460, (g, w, h) => {
@@ -9549,11 +9677,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     };
 
     // 컬러(알파 매트) · 노멀맵 텍스처
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.16.1'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.17.0'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       stoneMat.map = tex; stoneMat.emissiveMap = tex; stoneMat.needsUpdate = true; statueInfo.photo = true;
     }, undefined, () => {});
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.16.1'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.17.0'), (tex) => {
       tex.anisotropy = maxAniso;
       stoneMat.normalMap = tex; stoneMat.normalScale.set(1.1, 1.1); stoneMat.needsUpdate = true; statueInfo.normal = true;
     }, undefined, () => {});
@@ -9618,7 +9746,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 기존 조형 유지 */ }
     };
     stHm.onerror = () => {};
-    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.16.1');
+    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.17.0');
 
     // ── 하단 업라이팅 조명 4기 (3D 지중등 기구) + 밤 금빛 빛 콘 (AdditiveBlending · PointLight 0개) ──
     const statueUplight = { count: 0, cones: [], coneMat: null, lensMat: null, poolMat: null, pool: null, fixtures: [] };
@@ -11940,7 +12068,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       // 사진 부조 면 재질 — 팔각 8면에 repeat.x = 8 로 한 면당 한 장씩 반복
       const pgFaceMat = (name, nightI = 0.30) => {
         const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0 });
-        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.16.1`), (tex) => {
+        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.17.0`), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(8, 1);
           mat.map = tex; mat.emissiveMap = tex; mat.needsUpdate = true;
@@ -11951,7 +12079,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       };
       // 옥개석 지붕 돌 타일 · 처마 아랫면 재질
       const pgRoofTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0, side: THREE.DoubleSide });
-      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.16.1'), (tex) => {
+      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.17.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(8, 1);
         pgRoofTopMat.map = tex; pgRoofTopMat.emissiveMap = tex; pgRoofTopMat.needsUpdate = true;
@@ -12351,15 +12479,15 @@ export function createWorld(THREE, renderer, opts = {}) {
         const photoMat = new THREE.MeshStandardMaterial({
           color: 0xffffff, roughness: 0.87, metalness: 0.02, envMapIntensity: 0.32,
           emissive: 0xffd6a2, emissiveMap: texGrottoEm, emissiveIntensity: 0.05,   // v3.15.3: 주황(0xffb45e) → 따뜻한 아이보리 금빛
-          alphaTest: 0.36, alphaToCoverage: true, side: THREE.FrontSide
+          alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
         });
         // 뒷면(화강암 바위 볼륨) 재질 — texDaboBoulder 타일 (uv 를 월드 미터로)
         const mGrottoBack = new THREE.MeshStandardMaterial({ map: texDaboBoulder, color: 0xb4ac9b, roughness: 0.96, metalness: 0.01, side: THREE.FrontSide });
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.16.1'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.17.0'), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           photoMat.map = tex; photoMat.needsUpdate = true; grottoInfo.photo = true;
         }, undefined, () => {});
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.16.1'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.17.0'), (tex) => {
           tex.anisotropy = maxAniso; photoMat.normalMap = tex; photoMat.normalScale.set(1.05, 1.05); photoMat.needsUpdate = true; grottoInfo.normal = true;
         }, undefined, () => {});
 
@@ -12485,7 +12613,7 @@ export function createWorld(THREE, renderer, opts = {}) {
           } catch (e) { /* 실패 시 평면 사진 유지 */ }
         };
         gHm.onerror = () => {};
-        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.16.1');
+        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.17.0');
 
         // 터치 판정용 — 석굴 부처님을 터치하면 기원 시트
         {
@@ -13119,9 +13247,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     },
     fog: {
       strength: 0.82, hideSun: 0.88, dimWarm: 0.60,
-      day: { top: WC(0x7b919e), mid: WC(0xaebfc8), bot: WC(0xd9e2e3), fog: WC(0xc4d1d5), near: 8, far: 52,
+      day: { top: WC(0x7b919e), mid: WC(0xaebfc8), bot: WC(0xd9e2e3), fog: WC(0xc4d1d5), near: 24, far: 120,
         sun: 0.55, hemi: 0.98, exposure: 0.97, env: 0.82, seaDeep: WC(0x5f7e8f), seaShallow: WC(0x9db6bf), seaSun: WC(0xe2e9ea) },
-      night: { top: WC(0x070c16), mid: WC(0x121b29), bot: WC(0x212e3e), fog: WC(0x1e2a38), near: 7, far: 40,
+      /* v3.17.0 — 안개 완화: 예전 near 7~8 / far 40~52 는 마당·법당·부처님까지 뿌옇게 덮었다.
+         이제 원경 산세·처마 끝에만 옅게 산안개가 걸리고, 가까운 법당·불상·도반은 선명하게 보인다 */
+      night: { top: WC(0x070c16), mid: WC(0x121b29), bot: WC(0x212e3e), fog: WC(0x1e2a38), near: 18, far: 100,
         sun: 0.56, hemi: 0.82, exposure: 0.93, env: 0.42, seaDeep: WC(0x0a1622), seaShallow: WC(0x1c3040), seaSun: WC(0x7f95a8) }
     }
   };
@@ -13352,6 +13482,30 @@ export function createWorld(THREE, renderer, opts = {}) {
     updateRain(dt, weather.w.rain * (0.34 + 0.10 * nb), cx, cy, cz);
     updateSnow(time, dt, weather.w.snow * (0.86 + 0.10 * nb), cx, cy, cz);
   }
+  /* v3.17.0 — 실내 안개 완화: 법당 안(또는 처마·기단 가까이)에서는 안개를 은은한 향 연기 수준으로만 남긴다.
+     카메라가 법당(hallAt) 안이면 1, 문턱·처마 아래(±2.6m)면 부분 완화 → scene.fog.near/far 를 뒤로 민다. */
+  const INDOOR_FOG_NEAR = 46, INDOOR_FOG_FAR = 230;
+  let indoorFogMix = 0, fogNearOut = 46, fogFarOut = 135;
+  function updateIndoorFog(dt, cam) {
+    let f = 0;
+    if (cam && cam.position && weather.w.fog > 0.001) {
+      const cx = cam.position.x, cz = cam.position.z;
+      if (Number.isFinite(cx) && Number.isFinite(cz)) {
+        if (hallAt(cx, cz)) f = 1;
+        else {
+          let n = 0;
+          if (hallAt(cx + 2.6, cz)) n++; if (hallAt(cx - 2.6, cz)) n++;
+          if (hallAt(cx, cz + 2.6)) n++; if (hallAt(cx, cz - 2.6)) n++;
+          f = n * 0.15;             // 문턱·처마 아래는 최대 0.6
+        }
+      }
+    }
+    const k = dt > 0 ? Math.min(1, 1 - Math.exp(-dt * 3.2)) : 1;
+    indoorFogMix += (f - indoorFogMix) * k;
+    const m = indoorFogMix;
+    fogNearOut = timeMood.fogNear + (INDOOR_FOG_NEAR - timeMood.fogNear) * m;
+    fogFarOut = timeMood.fogFar + (INDOOR_FOG_FAR - timeMood.fogFar) * m;
+  }
   function weatherSnap() {
     return {
       mode: weather.mode, target: weather.target, cur: weather.cur, season: weather.season,
@@ -13359,7 +13513,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       nextIn: weather.mode === 'auto' ? +Math.max(0, weather.nextAt - weather.clock).toFixed(1) : null,
       rainLines: RAIN_N, snowFlakes: SNOW_N, rainVisible: rainLines.visible, snowVisible: snowPts.visible,
       rainOpacity: +rainMat.opacity.toFixed(3), snowOpacity: +snowMat.opacity.toFixed(3),
-      fog: { color: '#' + timeMood.fogColor.getHexString(), near: Math.round(timeMood.fogNear), far: Math.round(timeMood.fogFar) },
+      fog: { color: '#' + timeMood.fogColor.getHexString(), near: Math.round(fogNearOut), far: Math.round(fogFarOut), indoor: +indoorFogMix.toFixed(2), baseNear: Math.round(timeMood.fogNear), baseFar: Math.round(timeMood.fogFar) },
       skyTop: '#' + skyMat.uniforms.top.value.getHexString(), skyMid: '#' + skyMat.uniforms.mid.value.getHexString(), skyBot: '#' + skyMat.uniforms.bot.value.getHexString(),
       sunI: +sun.intensity.toFixed(2), hemiI: +hemi.intensity.toFixed(2), exposure: +timeMood.exposure.toFixed(3),
       star: +skyMat.uniforms.uNight.value.toFixed(3), env: +timeMood.envMul.toFixed(2)
@@ -13384,6 +13538,8 @@ export function createWorld(THREE, renderer, opts = {}) {
     updateTimeMood(dt);
     // v3.16.0: 기후(날씨) 가중치·파티클 갱신
     updateWeather(time, dt, cam);
+    // v3.17.0: 실내(법당 안) 안개 추가 완화
+    updateIndoorFog(dt, cam);
     fxLightCtl.I = 0;   // v3.14.11 — 이번 프레임의 공용 연출 조명 요청 초기화 (아래 연출들이 wantFxLight 로 채운다)
     skyMat.uniforms.uTime.value = time;
     const nightK = timeMood.night, litMul = timeMood.litMul, spotMul = timeMood.spotMul;
@@ -13415,6 +13571,8 @@ export function createWorld(THREE, renderer, opts = {}) {
     }
     // v3.16.1: 소원 연등 달기 이벤트 모션 (상승 · 점등 · 도착 파문 · 꽃잎 · 공용 fxLight)
     updateLanternEvent(time, dt, cam);
+    // v3.17.0: 7일 소원등 완성 만월 소원등 승천 연출 (같은 비행 연등 · 파문 · 꽃잎 · 공용 fxLight 재사용)
+    updateSkyEvent(time, dt, cam);
 
     // 촛불 일렁임
     for (const rec of candleList) {
@@ -14377,7 +14535,7 @@ export function createWorld(THREE, renderer, opts = {}) {
   return {
     root,
     envMap: makeEnvCube(),
-    lanterns: { add: addUserLantern, remove: removeLanternMesh, reflow: reflowLanterns, get: (id) => lanterns.get(id), celebrate: celebrateLantern, event: lanternEventState },
+    lanterns: { add: addUserLantern, remove: removeLanternMesh, reflow: reflowLanterns, get: (id) => lanterns.get(id), celebrate: celebrateLantern, event: lanternEventState, ascendWish: celebrateSkyWish, sky: skyEventState },
     candles: { add: addUserCandle, remove: removeCandleMesh, reflow: reflowCandles, get: (id) => candleRecs.get(id) },
     cushions,
     donation: {
@@ -14476,7 +14634,7 @@ export function createWorld(THREE, renderer, opts = {}) {
           mode: timeMood.mode, key: timeMood.key, t: Number(timeMood.cur.toFixed(3)), target: Number(timeMood.target.toFixed(3)),
           hour: Number(timeMood.hour.toFixed(2)), hourOverride: timeMood.hourOverride, night: Number(timeMood.night.toFixed(3)),
           exposure: Number(timeMood.exposure.toFixed(3)), env: Number(timeMood.envMul.toFixed(2)),
-          fog: { color: '#' + timeMood.fogColor.getHexString(), near: Math.round(timeMood.fogNear), far: Math.round(timeMood.fogFar) },
+          fog: { color: '#' + timeMood.fogColor.getHexString(), near: Math.round(fogNearOut), far: Math.round(fogFarOut) },
           skyTop: '#' + skyMat.uniforms.top.value.getHexString(), skyMid: '#' + skyMat.uniforms.mid.value.getHexString(), skyBot: '#' + skyMat.uniforms.bot.value.getHexString(),
           sunI: Number(sun.intensity.toFixed(2)), hemiI: Number(hemi.intensity.toFixed(2)), star: Number(skyMat.uniforms.uNight.value.toFixed(2)),
           litMul: Number(timeMood.litMul.toFixed(2)), sunDir: [Number(skyMat.uniforms.sunDir.value.x.toFixed(2)), Number(skyMat.uniforms.sunDir.value.y.toFixed(2)), Number(skyMat.uniforms.sunDir.value.z.toFixed(2))],

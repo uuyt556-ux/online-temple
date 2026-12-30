@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.16.1">
-<link rel="stylesheet" href="./styles-live.css?v=3.16.1">
+<link rel="stylesheet" href="./styles.css?v=3.17.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.17.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -245,6 +245,15 @@
       </div>
     </div>
 
+    <!-- v3.17.0 — 일일 수행 · 7일 소원등 (연속 접속 리텐션 · 왼쪽 미니 버튼) -->
+    <div class="ritual-fab-wrap" id="ritualFabWrap">
+      <button type="button" id="btnRitual" class="ritual-fab" aria-label="일일 수행과 7일 소원등 열기" title="일일 수행과 7일 소원등 열기">
+        <span class="ritual-fab-ico" aria-hidden="true">📿</span><span class="ritual-fab-label" id="ritualFabLabel">일일 수행</span>
+        <span class="ritual-fab-dot" id="ritualFabDot" hidden aria-hidden="true"></span>
+        <span class="ritual-fab-streak" id="ritualFabStreak" hidden></span>
+      </button>
+    </div>
+
     <!-- 해돋이 전망 포토존 시네마틱 자막 (v3.4.0) -->
     <div id="cineCaption" class="cine-caption" aria-live="polite">
       <p class="cine-eyebrow">龍宮 海日出 · 용궁 해돋이 전망 포토존</p>
@@ -263,6 +272,19 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="fade" class="fade-veil" aria-hidden="true"></div>
+
+  <!-- v3.17.0 — 그래픽(WebGL) 컨텍스트가 끊겼을 때 빈 화면 대신 붙는 복구 안내 막 -->
+  <div id="glVeil" class="gl-veil" role="alertdialog" aria-modal="true" aria-labelledby="glVeilTitle" aria-describedby="glVeilDesc" hidden>
+    <div class="gl-veil-card">
+      <div class="gl-veil-ring" aria-hidden="true"></div>
+      <b id="glVeilTitle" class="gl-veil-title">화면을 다시 연결하고 있어요</b>
+      <p id="glVeilDesc" class="gl-veil-desc">잠시만 기다리면 자동으로 돌아옵니다.</p>
+      <div class="gl-veil-actions">
+        <button type="button" id="glVeilRetry" class="gl-veil-btn is-primary">지금 다시 연결</button>
+        <button type="button" id="glVeilReload" class="gl-veil-btn">화면 새로고침</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ───────── 설정 · 프로필 시트 ───────── -->
   <div id="settingsModal" class="modal" hidden>
@@ -828,6 +850,51 @@
     </div>
   </div>
 
+  <!-- ───────── v3.17.0 일일 수행 · 7일 소원등 시트 ───────── -->
+  <div id="ritualModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="ritualModal"></div>
+    <div class="sheet sheet--ritual" role="dialog" aria-modal="true" aria-labelledby="ritualTitle">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow" id="ritualEyebrow">매일 1분 · 일일 수행</p>
+          <h2 id="ritualTitle">📿 오늘의 수행</h2>
+        </div>
+        <button type="button" class="close-btn" data-close="ritualModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="ritual-tabs" role="tablist" aria-label="일일 수행 · 7일 소원등">
+        <button type="button" class="ritual-tab is-on" id="ritualTabDaily" data-ritual-tab="daily" role="tab" aria-selected="true">🔔 오늘의 수행</button>
+        <button type="button" class="ritual-tab" id="ritualTabWish" data-ritual-tab="wish" role="tab" aria-selected="false">🏮 7일 소원등</button>
+      </div>
+      <div class="sheet-body ritual-body">
+        <div id="ritualDaily" class="ritual-view" role="tabpanel" aria-labelledby="ritualTabDaily"></div>
+        <div id="ritualWish" class="ritual-view" role="tabpanel" aria-labelledby="ritualTabWish" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── v3.17.0 소원 성취 부적 카드 모달 ───────── -->
+  <div id="talismanModal" class="modal modal--center" hidden>
+    <div class="modal-backdrop" data-close="talismanModal"></div>
+    <div class="card card--tal" role="dialog" aria-modal="true" aria-labelledby="talTitle">
+      <p class="eyebrow" id="talEyebrow">7일 완주 · 소원 성취 부적</p>
+      <h2 id="talTitle">🎴 소원 성취 부적 카드</h2>
+      <p class="tal-lead" id="talLead">만월 소원등이 하늘에 오른 순간, 소원을 담은 부적 카드가 완성되었어요.</p>
+      <div class="tal-preview">
+        <img id="talPreviewImg" alt="소원 성취 부적 카드 미리보기" src="" decoding="async">
+        <canvas id="talismanCanvas" width="1080" height="1350" hidden></canvas>
+        <span class="tal-gold-tag" id="talGoldTag" hidden>황금 연등 부적</span>
+      </div>
+      <div class="tal-actions">
+        <button type="button" class="btn btn-gold" id="talSave">⬇ 이미지 저장 (PNG)</button>
+        <button type="button" class="btn btn-ghost" id="talShare">📤 공유하기</button>
+      </div>
+      <div class="tal-actions tal-actions--sub">
+        <button type="button" class="btn btn-ghost btn-sm" id="talNew">✨ 새 소원 시작하기</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="talClose">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ───────── 연등 · 촛불 상세 말풍선 ───────── -->
   <div id="wishPop" class="wish-pop" role="dialog" aria-live="polite" hidden>
     <div class="wish-pop-card">
@@ -878,6 +945,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.16.1"></script>
+<script type="module" src="./js/game.js?v=3.17.0"></script>
 </body>
 </html>

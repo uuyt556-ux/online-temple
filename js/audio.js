@@ -628,7 +628,8 @@ export const Sfx = (() => {
       bigBellCount,
       bigBellAgeMs: bigBellLastAt ? Date.now() - bigBellLastAt : -1,
       bigBellPeak: +bigBellPeak.toFixed(4),
-      rain: { level: +rainLevel.toFixed(3), active: !!rain, gain: rain ? +rain.g.gain.value.toFixed(4) : 0 }
+      rain: { level: +rainLevel.toFixed(3), active: !!rain, gain: rain ? +rain.g.gain.value.toFixed(4) : 0 },
+      heal: healingStatus()
     };
   }
 
@@ -944,6 +945,8 @@ export const Sfx = (() => {
       if (enabled) startAmbienceTrack();
       // v3.8.1: 소리를 꺼 두었다가 다시 켰을 때 멈춰 있던 염불도 바로 이어 재생
       if (enabled && chantWanted && chant.on && chantTrack() !== 'off') chantLoad(false);
+      // v3.17.0: 힐링 사운드 '파도 + 풍경소리' — 음소거와 함께 꺼지고 켜면 다시 잔잔히
+      if (healOn) { if (enabled) startHeal(); else stopHeal(); }
     }
     chantApplyVolume();
   }
@@ -954,6 +957,7 @@ export const Sfx = (() => {
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.linearRampToValueAtTime(enabled ? 1 : 0, ctx.currentTime + 0.4);
     if (enabled) { startAmbient(); startAmbienceTrack(); }
+    if (healOn && enabled) startHeal();
     chantApplyVolume();
     mediaKick();
   }
@@ -1084,10 +1088,88 @@ export const Sfx = (() => {
     };
   }
 
+  /* ── v3.17.0 — 3일 연속 보상 힐링 사운드 '파도 + 풍경소리' (Web Audio 합성) ──
+     master 버스에 붙어 있어 음소거(enabled)와 함께 꺼지고, 해금 후 사용자가 켜면
+     은은한 파도 소리(노이즈 + 느린 숨결 LFO) 위에 풍경 소리(chime · bowl)가 잔잔히 얹힌다.
+     새 오디오 파일 없음 · 기존 chime()/bowl() 합성 재사용 */
+  let healOn = false;           // 사용자가 힐링 사운드를 켜 두었는지
+  let heal = null;              // { g, srcs }
+  let healChimes = 0, healChimeTimer = null;
+  const HEAL_VOL = 0.16;
+  function ensureHeal() {
+    if (heal) return heal;
+    if (!ctx || !enabled) return null;
+    try {
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      g.connect(master);
+      // 파도 — 낮게 부풀었다 잦아드는 갈색 노이즈
+      const wave = ctx.createBufferSource(); wave.buffer = brownNoise(6); wave.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 620; lp.Q.value = 0.4;
+      const wg = ctx.createGain(); wg.gain.value = 0.34;
+      wave.connect(lp); lp.connect(wg); wg.connect(g);
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.085;
+      const lg = ctx.createGain(); lg.gain.value = 0.22;
+      lfo.connect(lg); lg.connect(wg.gain);
+      // 잔물결 — 밝은 노이즈를 대역 필터로 거른 '스르륵'
+      const foam = ctx.createBufferSource(); foam.buffer = whiteNoise(5); foam.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.55;
+      const fg = ctx.createGain(); fg.gain.value = 0.05;
+      foam.connect(bp); bp.connect(fg); fg.connect(g);
+      const lfo2 = ctx.createOscillator(); lfo2.frequency.value = 0.085;
+      const lg2 = ctx.createGain(); lg2.gain.value = 0.04;
+      lfo2.connect(lg2); lg2.connect(fg.gain);
+      wave.start(); foam.start(); lfo.start(); lfo2.start();
+      heal = { g, srcs: [wave, foam, lfo, lfo2] };
+      return heal;
+    } catch (e) { heal = null; return null; }
+  }
+  function scheduleHealChime() {
+    clearTimeout(healChimeTimer);
+    const delay = 3600 + Math.random() * 4200;
+    healChimeTimer = setTimeout(() => {
+      if (!healOn || !enabled || !ctx) return;
+      if (ctx.state === 'running') {
+        if (Math.random() < 0.72) chime(0.085 + Math.random() * 0.04);
+        else bowl(0.09, [523.25, 587.33, 659.25][Math.floor(Math.random() * 3)]);
+        healChimes += 1;
+      }
+      scheduleHealChime();
+    }, delay);
+  }
+  function startHeal() {
+    if (!ctx || !enabled) return;
+    const h = ensureHeal(); if (!h) return;
+    const t = ctx.currentTime;
+    h.g.gain.cancelScheduledValues(t);
+    h.g.gain.setValueAtTime(Math.max(0.0001, h.g.gain.value), t);
+    h.g.gain.linearRampToValueAtTime(HEAL_VOL, t + 1.6);
+    scheduleHealChime();
+  }
+  function stopHeal() {
+    clearTimeout(healChimeTimer);
+    if (!heal || !ctx) return;
+    try {
+      const t = ctx.currentTime;
+      heal.g.gain.cancelScheduledValues(t);
+      heal.g.gain.setValueAtTime(heal.g.gain.value, t);
+      heal.g.gain.linearRampToValueAtTime(0.0001, t + 0.5);
+    } catch (e) { /* 무시 */ }
+  }
+  function setHealingSound(on) {
+    healOn = !!on;
+    if (!init()) return healOn;
+    if (healOn) { resume(); startHeal(); } else stopHeal();
+    return healOn;
+  }
+  function healingStatus() {
+    return { on: healOn, created: !!heal, chimes: healChimes, gain: heal && ctx ? +heal.g.gain.value.toFixed(4) : 0, vol: HEAL_VOL };
+  }
+
   return {
     woodblock, chime, bowl, bell, bigBell, coinPlop, stoneClack, sparkle, bowStep, malaTick, malaRoll, malaChime, flame,
     hapjang, lanternPlaced, candlePlaced, malaComplete, uiClick,
-    setEnabled, wake, unlock, setMalaSound, audioStatus, setRain,
+    setEnabled, wake, unlock, setMalaSound, audioStatus, setRain, setHealingSound, healingStatus,
     setChantTrack, setChantVolume, startChant, stopChant, chantStatus, ambienceStatus,
     chant,
     get ready() { return !!ctx; }

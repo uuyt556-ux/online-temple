@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.16.1';
+} from './data.js?v=3.17.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.16.1';
-import { Sfx } from './audio.js?v=3.16.1';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.16.1';
+} from './store.js?v=3.17.0';
+import { Sfx } from './audio.js?v=3.17.0';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.17.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.16.1';
-import { createDevotees } from './devotees.js?v=3.16.1';
+} from './deco.js?v=3.17.0';
+import { createDevotees } from './devotees.js?v=3.17.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -31,18 +31,19 @@ import {
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES,
   DABO, DABO_TRAIL, daboTrailNearest, daboPlazaSDF
-} from './world.js?v=3.16.1';
+} from './world.js?v=3.17.0';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.16.1';
-import { createLive } from './live.js?v=3.16.1';
+} from './strings.js?v=3.17.0';
+import { createLive } from './live.js?v=3.17.0';
+import { initRitual } from './ritual.js?v=3.17.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.16.1';
+} from './mala.js?v=3.17.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.16.1';
+} from './auth.js?v=3.17.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -70,6 +71,8 @@ window.addEventListener('unhandledrejection', (e) => { ERRS.push(String(e.reason
 
 let renderer = null, scene = null, camera = null, world = null, monk = null, devotees = null;
 let live = null;              // 실시간 참배객 · 채팅 (js/live.js)
+let ritual = null;            // v3.17.0 일일 수행 · 7일 소원등 (js/ritual.js)
+let wishAscend = null;        // v3.17.0 7일 소원등 완성 승천 연출 진행 상태
 let MENU_OPEN = false;
 const player = { x: MAP.spawn.x, z: MAP.spawn.z, y: 0, rot: Math.PI, speed: 0 };
 const cam = { yaw: 0.28, pitch: 0.3, dist: 10.4, curDist: 10.4, target: new THREE.Vector3(0, 1.45, MAP.spawn.z) };
@@ -304,6 +307,31 @@ const __temple = {
   wishLantern: () => wishLanternByUser(),
   /* v3.16.1 — 소원 연등 달기 이벤트 모션 상태 (검증 · 디버그용) */
   lanternFx: () => (world && world.lanterns && world.lanterns.event ? world.lanterns.event() : null),
+  /* v3.17.0 — 일일 수행 · 7일 소원등 · 소원 성취 부적 카드 (검증 · 디버그용) */
+  ritualApi: {
+    state: () => (ritual ? ritual.snapshot() : null),
+    open: (tab) => (ritual ? ritual.open(tab) : null),
+    close: () => (ritual ? ritual.close() : null),
+    paint: () => (ritual ? ritual.paint() : null),
+    tap: () => (ritual ? ritual.tapBell() : null),
+    complete: () => (ritual ? ritual.completeDaily() : null),
+    toggleHeal: (on) => (ritual ? ritual.toggleHealSound(on) : null),
+    inject: (patch) => (ritual ? ritual.inject(patch) : null),
+    setStreak: (n, opts) => (ritual ? ritual.setStreak(n, opts) : null),
+    resetToday: () => (ritual ? ritual.resetToday() : null),
+    setWishDay: (d, opts) => (ritual ? ritual.setWishDay(d, opts) : null),
+    wishStart: (wish) => (ritual ? ritual.startWish(wish) : null),
+    wishLight: () => (ritual ? ritual.onWishLightClick() : null),
+    lightWish: () => (ritual ? ritual.lightWish() : null),
+    showTalisman: (entry) => (ritual ? ritual.showTalisman(entry) : null),
+    closeTalisman: () => (ritual ? ritual.closeTalisman() : null),
+    downloadTalisman: () => (ritual ? ritual.downloadTalisman() : null),
+    shareTalisman: () => (ritual ? ritual.shareTalisman() : null),
+    dataURL: () => { const c = document.getElementById('talismanCanvas'); return c ? c.toDataURL('image/png') : null; },
+    dayKey: () => (ritual ? ritual.kstDayKey() : ''),
+    shiftDay: (day, n) => (ritual ? ritual.kstShiftDay(day, n) : '')
+  },
+  sky: () => (world && world.lanterns && world.lanterns.sky ? world.lanterns.sky() : null),
   fxHold: (on) => { fxHold = !!on; return fxHold; },
   openVow: () => openVowModal(),
   /* v3.10.0 — KO/EN 언어 전환 (검증 · 디버그용) */
@@ -356,6 +384,26 @@ const __temple = {
   }
 };
 window.__temple = __temple;
+
+/* ───────────── v3.17.0 — 7일 소원등 완성 '만월 소원등 승천' 연출 (모달 닫힘 → 3D → 부적 카드) ───────────── */
+function playWishAscension(opts = {}) {
+  return new Promise((resolve) => {
+    try {
+      if (!world || !world.lanterns || !world.lanterns.ascendWish) { resolve({ ok: false }); return; }
+      const rot = player.rot || 0;
+      const fx = Math.sin(rot), fz = Math.cos(rot);
+      const inside = !!hallAt(player.x, player.z);
+      const from = { x: player.x + fx * 1.15, y: player.y + 1.05, z: player.z + fz * 1.15 };
+      const rise = inside ? 6.4 : 13.8;         // 법당 안에서는 천장 아래로, 야외에서는 밤하늘로
+      const to = { x: from.x + fx * 2.4, y: from.y + rise, z: from.z + fz * 2.4 };
+      const ok = world.lanterns.ascendWish({ from, to, gold: !!opts.gold });
+      if (!ok) { resolve({ ok: false }); return; }
+      try { Sfx.unlock(); Sfx.wake(); Sfx.chime(0.14); } catch (e) { /* 무시 */ }
+      vibrate([15, 30, 15]);
+      wishAscend = { active: true, t: 0, resolve };
+    } catch (e) { resolve({ ok: false, err: String(e) }); }
+  });
+}
 
 /* ───────────── 실시간 참배객 · 채팅 ───────────── */
 function startLive() {
@@ -427,7 +475,7 @@ function closeModal(id) {
   MENU_OPEN = isModalOpen();
 }
 function isModalOpen() {
-  return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal', 'altarModal', 'restModal', 'vowModal', 'maaeModal', 'ribbonModal'].some((id) => {
+  return ['settingsModal', 'decoModal', 'shopModal', 'donateModal', 'lanternModal', 'candleModal', 'payModal', 'deleteModal', 'malaModal', 'quoteModal', 'zodiacModal', 'parkModal', 'altarModal', 'restModal', 'vowModal', 'maaeModal', 'ribbonModal', 'ritualModal', 'talismanModal'].some((id) => {
     const el = document.getElementById(id);
     return el && !el.hidden;
   });
@@ -3667,6 +3715,7 @@ function baseFov() {
 function resize() {
   if (!renderer || !camera) return;
   const w = window.innerWidth, h = window.innerHeight;
+  try { const want = effPixelRatio(qual.tier); if (Math.abs(renderer.getPixelRatio() - want) > 0.001) renderer.setPixelRatio(want); } catch (e) { /* 무시 */ }
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.fov = baseFov();
@@ -4101,6 +4150,12 @@ function refreshLocaleUI() {
     renderAmountGrid(); renderDonateList(); paintDonate();
     paintDecoModal(); renderMaterials(); renderMala();
     renderQuote(dailyQuoteIndex(), false);
+    // v3.17.0 — 일일 수행 · 7일 소원등 문구와 부적 카드(한/영) 다시 그리기
+    if (ritual) {
+      ritual.repaint();
+      const tm = document.getElementById('talismanModal');
+      if (tm && !tm.hidden) { ritual.paintTalismanChrome(); ritual.renderTalismanCanvas(); }
+    }
     buildNameLabels();
     const vis = (id) => { const el = document.getElementById(id); return el && !el.hidden; };
     if (vis('zodiacModal')) renderZodiacModal();
@@ -4123,9 +4178,22 @@ const IS_TOUCH = (() => {
   } catch (e) { return false; }
 })();
 const DEVICE_DPR = Math.max(1, window.devicePixelRatio || 1);
-const Q_CAPS_TOUCH = [1.5, 1.25, 1.0, 0.8];     // 단계별 pixelRatio 상한 (터치 기기)
+const Q_CAPS_TOUCH = [1.25, 1.0, 0.85, 0.7];     // 단계별 pixelRatio 상한 (터치 기기 · v3.17.0: 태블릿 GPU 메모리 보호를 위해 1.5 → 1.25)
 const Q_CAPS_DESK = [2.0, 1.5, 1.25, 1.0];
 const Q_TIERS = 4;
+/* v3.17.0 — 캔버스 픽셀 예산: 태블릿처럼 화면이 큰 기기에서 pixelRatio 가 높으면 캔버스 픽셀 수가 수백만을 넘어
+   GPU 메모리 압박 → webglcontextlost(하늘색 빈 화면)가 잦았다. 화면 크기와 무관하게 총 픽셀 수를 제한한다. */
+const PIXEL_BUDGET_TOUCH = 2.4e6, PIXEL_BUDGET_DESK = 4.2e6;
+function pixelBudgetCap() {
+  try {
+    const px = Math.max(1, window.innerWidth * window.innerHeight);
+    return Math.sqrt((IS_TOUCH ? PIXEL_BUDGET_TOUCH : PIXEL_BUDGET_DESK) / px);
+  } catch (e) { return 2; }
+}
+function effPixelRatio(tier) {
+  const cap = Math.min(qualityCap(tier), Math.max(0.6, pixelBudgetCap()));
+  return Math.max(0.5, Math.min(DEVICE_DPR, cap));
+}
 const LOW_POWER_HINT = (() => {
   const c = navigator.hardwareConcurrency || 8;
   const m = navigator.deviceMemory || 8;
@@ -4195,7 +4263,7 @@ function applyQuality(tier, reason) {
   const t = Math.max(0, Math.min(Q_TIERS - 1, tier));
   const changed = qual.tier !== t || !qual.transitions;
   qual.tier = t;
-  renderer.setPixelRatio(Math.min(DEVICE_DPR, qualityCap(t)));
+  renderer.setPixelRatio(effPixelRatio(t));
   resize();
   const wantShadow = (t === 0) || (!IS_TOUCH && t === 1);
   if (renderer.shadowMap.enabled !== wantShadow) {
@@ -4225,6 +4293,116 @@ function applyQuality(tier, reason) {
   if (reason) __temple.lastQualityReason = reason;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   v3.17.0 — WebGL 컨텍스트 손실 복구 안전망
+   · 원인: 실기기(태블릿)에서 GPU 메모리 압박 등으로 webglcontextlost 가 나면 캔버스가 비어
+     뒤의 .app 배경(하늘색)만 보이고 화면이 멈춘 것처럼 보인다.
+   · 순서: 손실 → preventDefault() + 즉시 #glVeil 안내 막 → 1.5초 뒤 스스로 재연결 시도
+     → 6초 뒤에도 안 되면 자동 새로고침(세션당 최대 3회 · 15초 간격) → 14초 뒤 버튼 안내.
+   · 복구(webglcontextrestored) → three.js 가 내부 상태를 다시 만든 뒤 그림자를 다시 찍고,
+     실제로 한 프레임이 그려졌는지 픽셀로 확인해야 막을 걷는다. 확인되면 재연결 토스트.
+   · 반복 손실 시 화질 단계를 한 단계 내려 해상도(픽셀 수)를 줄인다. */
+const glGuard = { lost: false, lostCount: 0, reloads: 0, lastRecoverOk: null, verifyArmed: false, verifyLeft: 0, verifyFails: 0, checkTimer: 0, t1: 0, t2: 0, t3: 0, veilMode: '', sanitized: 0 };
+function paintGlVeil(mode) {
+  const title = $('#glVeilTitle'), desc = $('#glVeilDesc'), retry = $('#glVeilRetry'), reload = $('#glVeilReload');
+  const stuck = mode === 'stuck';
+  if (title) title.textContent = t(stuck ? '화면을 바로 연결하지 못했어요' : '화면을 다시 연결하고 있어요');
+  if (desc) desc.textContent = t(stuck ? '아래 버튼을 눌러 화면을 다시 불러와 주세요. 저장된 공덕과 기록은 그대로 남아 있어요.' : '잠시만 기다리면 자동으로 돌아옵니다.');
+  if (retry) retry.textContent = t('지금 다시 연결');
+  if (reload) reload.textContent = t('화면 새로고침');
+  glGuard.veilMode = mode;
+}
+function setGlVeil(mode) {
+  const v = $('#glVeil'); if (!v) return;
+  if (!mode) { if (!v.hidden) v.hidden = true; v.classList.remove('is-stuck'); return; }
+  paintGlVeil(mode);
+  v.classList.toggle('is-stuck', mode === 'stuck');
+  if (v.hidden) v.hidden = false;
+}
+function armGlVerify(frames) {
+  glGuard.verifyArmed = true; glGuard.verifyLeft = Math.max(1, frames | 0);
+}
+function glScheduleCheck(ms) {
+  clearTimeout(glGuard.checkTimer);
+  glGuard.checkTimer = setTimeout(() => {
+    if (glGuard.lastRecoverOk === true) return;
+    if (glGuard.verifyArmed) { glScheduleCheck(8000); return; }   // 느린 기기: 아직 프레임이 확인 중이면 조금 더 기다린다
+    tryAutoReloadGl();
+  }, ms || 8000);
+}
+function onGlLost() {
+  glGuard.lost = true; glGuard.lostCount += 1; glGuard.lastRecoverOk = null; glGuard.verifyArmed = false; glGuard.verifyLeft = 0; glGuard.verifyFails = 0;
+  clearTimeout(glGuard.t1); clearTimeout(glGuard.t2); clearTimeout(glGuard.t3); clearTimeout(glGuard.checkTimer);
+  try { __temple.ctxLost = glGuard.lostCount; } catch (e) { /* 무시 */ }
+  setGlVeil('lost');
+  // 손실이 반복되면 화질을 한 단계 내려 다음엔 덜 무겁게
+  if (glGuard.lostCount >= 2 && qual.tier < Q_TIERS - 1) { try { applyQuality(qual.tier + 1, 'context lost'); } catch (e) { /* 무시 */ } }
+  // 브라우저가 스스로 복구(webglcontextrestored)해 주지 않으면 8초 뒤 자동 새로고침, 15초 뒤 버튼 안내
+  glGuard.t2 = setTimeout(() => { if (glGuard.lost) tryAutoReloadGl(); }, 8000);
+  glGuard.t3 = setTimeout(() => { if (glGuard.lost) setGlVeil('stuck'); }, 15000);
+}
+function onGlRestored() {
+  clearTimeout(glGuard.t2); clearTimeout(glGuard.t3);
+  try { shadowInit = false; if (renderer && renderer.shadowMap) renderer.shadowMap.needsUpdate = true; } catch (e) { /* 무시 */ }
+  try { renderer.setPixelRatio(effPixelRatio(qual.tier)); resize(); } catch (e) { /* 무시 */ }
+  glGuard.lost = false;
+  armGlVerify(2);
+  glScheduleCheck(8000);
+}
+function retryGl(auto) {
+  if (!renderer) { tryFinishGlReload(); return; }
+  let isLost = false;
+  try { isLost = !!(renderer.getContext() && renderer.getContext().isContextLost && renderer.getContext().isContextLost()); } catch (e) { isLost = true; }
+  if (isLost) {
+    try {
+      if (glLoseExt) glLoseExt.restoreContext();   // 브라우저가 스스로 복구해 주지 않을 때 직접 요청
+      else if (typeof renderer.forceContextRestore === 'function') renderer.forceContextRestore();
+    } catch (e) { /* 이미 복구 중이면 무시 */ }
+    glScheduleCheck(8000);
+    return;
+  }
+  armGlVerify(2);
+  glScheduleCheck(8000);
+}
+function tryFinishGlReload() {
+  try {
+    const last = Number(sessionStorage.getItem('temple.ctxreloadAt') || 0);
+    const n = Number(sessionStorage.getItem('temple.ctxreloadN') || 0);
+    if (Date.now() - last > 15000 && n < 3) {
+      sessionStorage.setItem('temple.ctxreloadAt', String(Date.now()));
+      sessionStorage.setItem('temple.ctxreloadN', String(n + 1));
+      glGuard.reloads += 1;
+      location.reload();
+      return true;
+    }
+  } catch (e) { /* 무시 */ }
+  return false;
+}
+function tryAutoReloadGl() {
+  if (tryFinishGlReload()) return;
+  setGlVeil('stuck');
+}
+let glLoseExt = null;   // 컨텍스트가 끊긴 뒤에는 getExtension 이 null 을 돌려주므로 미리 잡아 둔다
+function setupGlRecovery(canvas) {
+  try { glLoseExt = renderer.getContext().getExtension('WEBGL_lose_context'); } catch (e) { /* 무시 */ }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onGlLost(); });
+  canvas.addEventListener('webglcontextrestored', () => { setTimeout(onGlRestored, 30); });
+  const retry = $('#glVeilRetry'), reload = $('#glVeilReload');
+  if (retry) retry.addEventListener('click', () => { try { retryGl(false); } catch (e) { /* 무시 */ } });
+  if (reload) reload.addEventListener('click', () => { try { sessionStorage.removeItem('temple.ctxreloadN'); } catch (e) { /* 무시 */ } location.reload(); });
+  window.addEventListener('temple:locale', () => { const v = $('#glVeil'); if (v && !v.hidden) paintGlVeil(glGuard.veilMode || 'lost'); });
+  __temple.gl = {
+    get state() {
+      return { lost: glGuard.lost, lostCount: glGuard.lostCount, lastRecoverOk: glGuard.lastRecoverOk, reloads: glGuard.reloads, verifying: glGuard.verifyArmed,
+        veil: !!(document.getElementById('glVeil') && !document.getElementById('glVeil').hidden), veilMode: glGuard.veilMode, sanitized: glGuard.sanitized,
+        pixelRatio: renderer ? renderer.getPixelRatio() : 0, budgetCap: +pixelBudgetCap().toFixed(2) };
+    },
+    lose: () => { try { const ext = glLoseExt || renderer.getContext().getExtension('WEBGL_lose_context'); if (ext) { ext.loseContext(); return true; } } catch (e) { /* 무시 */ } return false; },
+    restore: () => { try { if (glLoseExt) { glLoseExt.restoreContext(); return true; } } catch (e) { /* 무시 */ } return false; },
+    retry: () => retryGl(false)
+  };
+}
+
 async function boot() {
   registerSW();
   ensureToday();
@@ -4245,17 +4423,7 @@ async function boot() {
   try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]); } catch (e) { /* 무시 */ }
 
   const canvas = $('#scene');
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast(t('그래픽을 다시 연결하는 중입니다...'), 3000); });
-  canvas.addEventListener('webglcontextrestored', () => {
-    // 그래픽 컨텍스트가 복구되면 장면을 깨끗이 다시 그리기 위해 한 번만 새로고침
-    try {
-      const last = Number(sessionStorage.getItem('temple.ctxreloadAt') || 0);
-      if (Date.now() - last > 30000) {
-        sessionStorage.setItem('temple.ctxreloadAt', String(Date.now()));
-        location.reload();
-      }
-    } catch (e) { /* 무시 */ }
-  });
+  // v3.17.0 — WebGL 컨텍스트 손실 복구 안전망 (아래 setupGlRecovery 주석 참고)
   // v3.14.10 — 고해상도 휴대폰은 MSAA(antialias) 대신 픽셀 밀도로 선명도를 유지해 GPU 부담을 크게 줄인다
   const useAA = !IS_TOUCH || DEVICE_DPR < 1.75;
   try {
@@ -4268,7 +4436,8 @@ async function boot() {
     showFatal('이 브라우저에서는 3D 그래픽(WebGL)을 열 수 없습니다.');
     return;
   }
-  renderer.setPixelRatio(Math.min(DEVICE_DPR, qualityCap(qual.tier)));
+  setupGlRecovery(canvas);   // three.js 의 컨텍스트 복구 핸들보다 나중에 등록되어 복구 뒤에 실행된다
+  renderer.setPixelRatio(effPixelRatio(qual.tier));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.96;
@@ -4347,6 +4516,12 @@ async function boot() {
   renderMala();
   updateHud();
   bindUI();
+  // v3.17.0 — 일일 수행(범종 3타 · 오늘의 법구 · 연속 접속) + 7일 소원등 키우기 (리텐션)
+  ritual = initRitual({
+    state, save, addMerit, updateHud, toast, vibrate, Sfx, openModal, closeModal,
+    playAscension: (opts) => playWishAscension(opts)
+  });
+  ritual.applyHealSound();
   bindControls();
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 180));
@@ -4434,6 +4609,15 @@ function stopCine() {
 }
 function updateCamera(dt, snap) {
   if (!camera) return;
+  // v3.17.0 — 카메라 각도·거리·시선 좌표가 NaN 이면 기본값으로 되돌린다
+  if (!Number.isFinite(cam.yaw + cam.pitch + cam.dist + cam.curDist + cam.target.x + cam.target.y + cam.target.z)) {
+    if (!Number.isFinite(cam.yaw)) cam.yaw = 0.28;
+    if (!Number.isFinite(cam.pitch)) cam.pitch = 0.3;
+    if (!Number.isFinite(cam.dist)) cam.dist = 10.4;
+    if (!Number.isFinite(cam.curDist)) cam.curDist = cam.dist;
+    if (!Number.isFinite(cam.target.x + cam.target.y + cam.target.z)) cam.target.set(player.x, player.y + 1.45, player.z);
+    glGuard.sanitized += 1;
+  }
   if (cine.active) {
     cine.t += Math.max(0.001, Math.min(dt, 0.1));
     const t = cine.t;
@@ -4486,6 +4670,14 @@ function updateCamera(dt, snap) {
     } else if (le.arrived === 1 && le.target && le.target.visible) {
       // 도착 — 천장에 앉은 내 연등 주변(파문 · 꽃잎 · 탄성 팝)을 비춘다
       _tmpTarget.set(player.x * 0.15 + le.to.x * 0.85, (player.y + 1.9) * 0.15 + (le.to.y - 1.5) * 0.85, player.z * 0.15 + le.to.z * 0.85);
+    }
+  }
+  // v3.17.0 — 7일 소원등 완성 승천: 하늘로 오르는 만월 소원등을 카메라 시선이 부드럽게 따라 올려다본다
+  if (world && world.lanterns && world.lanterns.sky) {
+    const sk = world.lanterns.sky();
+    if (sk && sk.active && sk.lantern && sk.lantern.visible) {
+      const lx = sk.lantern.x, ly = sk.lantern.y - 0.6 * sk.lantern.scale, lz = sk.lantern.z;
+      _tmpTarget.set(player.x * 0.30 + lx * 0.70, (player.y + 1.9) * 0.30 + ly * 0.70, player.z * 0.30 + lz * 0.70);
     }
   }
   cam.target.lerp(_tmpTarget, snap ? 1 : (1 - Math.exp(-dt * (sceneShow.active ? 5.5 : 9))));
@@ -5280,6 +5472,10 @@ function frame(nowMs) {
   if (bellCd > 0) bellCd -= dt;
 
   updatePlayer(dt);
+  // v3.17.0 — 좌표 안전망: 어떤 이유로든 플레이어 좌표가 NaN/무한대가 되면 제자리(첫 마당)로 되돌린다
+  if (!Number.isFinite(player.x + player.y + player.z + player.rot)) {
+    player.x = 0; player.z = 4.2; player.rot = 0; player.y = groundHeightAt(0, 4.2); glGuard.sanitized += 1;
+  } else if (!Number.isFinite(player.y)) { player.y = groundHeightAt(player.x, player.z); glGuard.sanitized += 1; }
   if (monk) monk.update(dt, elapsed, player.speed);
   if (devotees) devotees.update(elapsed, dt);
   if (live) live.update(dt, elapsed);
@@ -5313,6 +5509,11 @@ function frame(nowMs) {
         vibrate([12, 24, 12]);
       }
     }
+    // v3.17.0: 7일 소원등 완성 승천 연출이 끝나면 약속된 다음 화면(소원 성취 부적 카드)을 연다
+    if (wishAscend && wishAscend.active) {
+      const sk = world.lanterns && world.lanterns.sky ? world.lanterns.sky() : null;
+      if (!sk || !sk.active) { const done = wishAscend.resolve; wishAscend = null; if (done) done({ ok: true }); }
+    }
     // 스포트라이트 부스트 (새 연등/촛불·불전 강조)
     if (boost > 0) {
       boost = Math.max(0, boost - dt * 0.42);
@@ -5322,6 +5523,12 @@ function frame(nowMs) {
     }
   }
   updateCamera(dt);
+  // v3.17.0 — 카메라 좌표 안전망 (NaN 이면 화면이 통째로 사라진다)
+  if (!Number.isFinite(camera.position.x + camera.position.y + camera.position.z) || !Number.isFinite(cam.target.x + cam.target.y + cam.target.z)) {
+    cam.target.set(player.x, player.y + 1.45, player.z);
+    camera.position.set(player.x + 4.5, player.y + 3.2, player.z + 4.5);
+    camera.lookAt(cam.target); glGuard.sanitized += 1;
+  }
   updateNameLabels();
   if (qual.devLod >= 2) applyDevoteeLod(false);
 
@@ -5342,6 +5549,36 @@ function frame(nowMs) {
   syncLightVisibility();
   updateShadowSchedule(performance.now());
   renderer.render(scene, camera);
+  // v3.17.0 — 컨텍스트 복구 뒤 실제로 그려졌는지 같은 틱에서 픽셀을 읽어 확인한다
+  //   (preserveDrawingBuffer=false 라서 render 직후에만 읽힌다)
+  if (glGuard.verifyArmed) {
+    glGuard.verifyLeft -= 1;
+    if (glGuard.verifyLeft <= 0) {
+      glGuard.verifyArmed = false;
+      let ok = false;
+      try {
+        const gl = renderer.getContext();
+        if (gl && !gl.isContextLost()) {
+          const px = new Uint8Array(4);
+          const bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight;
+          gl.readPixels(Math.max(0, (bw >> 1) - 8), Math.max(0, (bh >> 1) - 8), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          ok = (px[0] + px[1] + px[2] + px[3]) > 0;
+        }
+      } catch (e) { ok = false; }
+      glGuard.lastRecoverOk = ok;
+      if (ok) {
+        glGuard.verifyFails = 0;
+        clearTimeout(glGuard.checkTimer); clearTimeout(glGuard.t1); clearTimeout(glGuard.t2); clearTimeout(glGuard.t3);
+        glGuard.lost = false;
+        setGlVeil(null);
+        try { toast(t('화면이 다시 연결되었습니다'), 2200); } catch (e) { /* 무시 */ }
+      } else {
+        glGuard.verifyFails += 1;
+        if (glGuard.verifyFails <= 4) armGlVerify(3);
+        else tryAutoReloadGl();
+      }
+    }
+  }
 
   // v3.14.10 — 적응형 화질: 30프레임 평균 fps 가 26 미만이면 화질 단계를 한 단계 내린다(최대 3단계까지)
   if (qual.auto && !window.__holdQuality && introDone) {
