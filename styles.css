@@ -1380,7 +1380,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .travel {
   position: absolute;
   right: calc(env(safe-area-inset-right, 0px) + 8px);
-  top: calc(env(safe-area-inset-top, 0px) + 92px);
+  /* v3.16.0 — 상단바에 기후 행이 더해져(노바이트 3줄) 구역 이동 버튼을 그 아래로 내려 겹칩 방지 */
+  top: calc(env(safe-area-inset-top, 0px) + 128px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1453,11 +1454,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .fade-veil.is-on { opacity: 1; }
 
 @media (max-height: 700px) {
-  .travel { top: calc(env(safe-area-inset-top, 0px) + 84px); }
+  .travel { top: calc(env(safe-area-inset-top, 0px) + 120px); }
   .travel-item { padding: 6px 10px; }
 }
 @media (min-width: 700px) {
-  .travel { right: 14px; top: calc(env(safe-area-inset-top, 0px) + 70px); }
+  .travel { right: 14px; top: calc(env(safe-area-inset-top, 0px) + 112px); }
   .travel-toggle { font-size: 12px; padding: 8px 14px; }
   .travel-item { font-size: 12.5px; padding: 9px 14px; }
 }
@@ -2116,13 +2117,51 @@ body.is-scene #liveMeet, body.is-scene #liveChat { display: none !important; }
 .time-opt:active { transform: scale(0.93); }
 @media (max-width: 360px) { .time-opt { font-size: 9px; padding: 3px 5px; } }
 
+/* ══════════ v3.16.0 — 상단 기후(날씨) 배지 · 전환 (자동 / 맑음 / 비 / 눈 / 안개) ══════════ */
+.topbar-row--weather { justify-content: flex-end; gap: 5px; }
+.weather-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 9px 4px 8px; border-radius: 99px;
+  background: var(--glass); border: 1px solid var(--glass-line);
+  color: #fff7e2; font-size: 10.5px; font-weight: 800; letter-spacing: -0.01em;
+  line-height: 1.25; white-space: nowrap;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.weather-badge-ico { font-size: 12px; line-height: 1; }
+.weather-badge[data-weather="rain"] { color: #d6ebff; border-color: rgba(170, 208, 240, 0.42); }
+.weather-badge[data-weather="snow"] { color: #f2f8ff; border-color: rgba(226, 240, 255, 0.5); }
+.weather-badge[data-weather="fog"] { color: #e3eaec; border-color: rgba(214, 226, 230, 0.42); }
+.weather-toggle {
+  display: inline-flex; align-items: center; gap: 1px;
+  padding: 2px; border-radius: 99px;
+  background: var(--glass); border: 1px solid var(--glass-line);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.weather-opt {
+  border: 0; background: transparent; color: #fff2d4; opacity: 0.72;
+  font-family: inherit; font-size: 10px; font-weight: 800; letter-spacing: -0.01em;
+  padding: 3px 6px; border-radius: 99px; cursor: pointer; white-space: nowrap; line-height: 1.25;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, background 0.2s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.weather-opt.is-on {
+  opacity: 1; color: #17314a; font-weight: 900;
+  background: linear-gradient(180deg, #e2f1ff, #a6cdea);
+  box-shadow: 0 1px 4px rgba(20, 34, 50, 0.28);
+}
+.weather-opt:active { transform: scale(0.93); }
+@media (max-width: 360px) {
+  .weather-opt { font-size: 9px; padding: 3px 5px; }
+  .weather-badge { font-size: 9.5px; padding: 3px 7px; }
+}
+
 
 /* ══════════ v3.14.10 — 일반 스마트폰 성능: 매 프레임 다시 블러하는 캔버스 위 HUD 유리 효과(backdrop-filter) 제거 ══════════
    (모바일·터치 기기에서만. 배경을 살짝 더 불투명하게 해 글자 가독성은 유지) */
 @media (max-width: 720px), (pointer: coarse) {
   :root { --glass: rgba(12, 36, 28, 0.72); }
   .brand, .pill, .icon-btn, .joy, .act-btn, .hint, .profile-chip, .name-bubble,
-  .travel-toggle, .travel-menu, .cine-caption, .time-toggle {
+  .travel-toggle, .travel-menu, .cine-caption, .time-toggle, .weather-badge, .weather-toggle {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -2133,7 +2172,8 @@ body.is-scene #liveMeet, body.is-scene #liveChat { display: none !important; }
 body.is-mobile { --glass: rgba(12, 36, 28, 0.72); }
 body.is-mobile .brand, body.is-mobile .pill, body.is-mobile .icon-btn, body.is-mobile .joy, body.is-mobile .act-btn,
 body.is-mobile .hint, body.is-mobile .profile-chip, body.is-mobile .name-bubble, body.is-mobile .travel-toggle,
-body.is-mobile .travel-menu, body.is-mobile .cine-caption, body.is-mobile .time-toggle {
+body.is-mobile .travel-menu, body.is-mobile .cine-caption, body.is-mobile .time-toggle,
+body.is-mobile .weather-badge, body.is-mobile .weather-toggle {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

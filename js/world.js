@@ -4369,8 +4369,15 @@ export function createWorld(THREE, renderer, opts = {}) {
     terrace.castShadow = true; terrace.receiveShadow = true; zodiacPlaza.add(terrace);
     // 테두리 띠 (위·아래 굵은 석조 띠) — v3.11.0: 윗 띠 꼭대기를 바닥보다 6cm 높은 돌턱으로 올려 테라스 윗면과의 겹침(Z-fighting) 제거
     const trimMat = new THREE.MeshStandardMaterial({ color: 0xb9ae95, roughness: 0.95 });
-    const trimTop = new THREE.Mesh(new THREE.CylinderGeometry(1.012, 1.012, 0.34, 72), trimMat);
+    // v3.16.0 — 테두리 윗 띠를 속 빈 고리(annulus)로 바꾼다. 예전에는 속이 꽉 찬 원기둥(윗면 = Y+0.06 덮개)이라
+    //   광장 바닥(Y+0.02)보다 4cm 높은 무지개 윗면이 전체를 덮어, 바닥 석판 문양·동심원·12지신 밤 무드등
+    //   (바닥 고리·빛 웅덩이·제단 지중등 렌즈·빛 원뿔 시작점)이 모두 가려지는 원인이었다.
+    //   옆면은 열린 원통(openEnded), 윗면은 가장자리 고리 띠만 남긴다.
+    const trimTop = new THREE.Mesh(new THREE.CylinderGeometry(1.012, 1.012, 0.34, 72, 1, true), trimMat);
     trimTop.scale.set(Z.rx, 1, Z.rz); trimTop.position.set(Z.cx, Y + 0.06 - 0.17, Z.cz); zodiacPlaza.add(trimTop);
+    const trimLip = new THREE.Mesh(new THREE.RingGeometry(0.978, 1.012, 72), trimMat);
+    trimLip.rotation.x = -Math.PI / 2; trimLip.scale.set(Z.rx, Z.rz, 1); trimLip.position.set(Z.cx, Y + 0.06, Z.cz);
+    trimLip.receiveShadow = true; zodiacPlaza.add(trimLip);
     const trimMid = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.036, 0.3, 72), trimMat);
     trimMid.scale.set(Z.rx, 1, Z.rz); trimMid.position.set(Z.cx, SEA_Y + 1.6, Z.cz); zodiacPlaza.add(trimMid);
 
@@ -5678,11 +5685,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.15.3'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.16.0'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.15.3'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.16.0'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6409,11 +6416,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.15.3'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.16.0'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.15.3'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.16.0'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6476,7 +6483,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.15.3');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.16.0');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -7928,7 +7935,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.15.3'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.16.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -7966,11 +7973,11 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.15.3'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.16.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.15.3'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.16.0'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -8094,7 +8101,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.15.3');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.16.0');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -8611,7 +8618,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.15.3'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.16.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -8701,7 +8708,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.35, alphaToCoverage: true, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.15.3'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.16.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -8709,7 +8716,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.15.3'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.16.0'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -8826,7 +8833,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.15.3');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.16.0');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9301,11 +9308,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     };
 
     // 컬러(알파 매트) · 노멀맵 텍스처
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.15.3'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.16.0'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       stoneMat.map = tex; stoneMat.emissiveMap = tex; stoneMat.needsUpdate = true; statueInfo.photo = true;
     }, undefined, () => {});
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.15.3'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.16.0'), (tex) => {
       tex.anisotropy = maxAniso;
       stoneMat.normalMap = tex; stoneMat.normalScale.set(1.1, 1.1); stoneMat.needsUpdate = true; statueInfo.normal = true;
     }, undefined, () => {});
@@ -9370,7 +9377,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 기존 조형 유지 */ }
     };
     stHm.onerror = () => {};
-    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.15.3');
+    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.16.0');
 
     // ── 하단 업라이팅 조명 4기 (3D 지중등 기구) + 밤 금빛 빛 콘 (AdditiveBlending · PointLight 0개) ──
     const statueUplight = { count: 0, cones: [], coneMat: null, lensMat: null, poolMat: null, pool: null, fixtures: [] };
@@ -11692,7 +11699,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       // 사진 부조 면 재질 — 팔각 8면에 repeat.x = 8 로 한 면당 한 장씩 반복
       const pgFaceMat = (name, nightI = 0.30) => {
         const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0 });
-        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.15.3`), (tex) => {
+        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.16.0`), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(8, 1);
           mat.map = tex; mat.emissiveMap = tex; mat.needsUpdate = true;
@@ -11703,7 +11710,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       };
       // 옥개석 지붕 돌 타일 · 처마 아랫면 재질
       const pgRoofTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0, side: THREE.DoubleSide });
-      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.15.3'), (tex) => {
+      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.16.0'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(8, 1);
         pgRoofTopMat.map = tex; pgRoofTopMat.emissiveMap = tex; pgRoofTopMat.needsUpdate = true;
@@ -12107,11 +12114,11 @@ export function createWorld(THREE, renderer, opts = {}) {
         });
         // 뒷면(화강암 바위 볼륨) 재질 — texDaboBoulder 타일 (uv 를 월드 미터로)
         const mGrottoBack = new THREE.MeshStandardMaterial({ map: texDaboBoulder, color: 0xb4ac9b, roughness: 0.96, metalness: 0.01, side: THREE.FrontSide });
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.15.3'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.16.0'), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           photoMat.map = tex; photoMat.needsUpdate = true; grottoInfo.photo = true;
         }, undefined, () => {});
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.15.3'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.16.0'), (tex) => {
           tex.anisotropy = maxAniso; photoMat.normalMap = tex; photoMat.normalScale.set(1.05, 1.05); photoMat.needsUpdate = true; grottoInfo.normal = true;
         }, undefined, () => {});
 
@@ -12237,7 +12244,7 @@ export function createWorld(THREE, renderer, opts = {}) {
           } catch (e) { /* 실패 시 평면 사진 유지 */ }
         };
         gHm.onerror = () => {};
-        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.15.3');
+        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.16.0');
 
         // 터치 판정용 — 석굴 부처님을 터치하면 기원 시트
         {
@@ -12770,6 +12777,20 @@ export function createWorld(THREE, renderer, opts = {}) {
     for (const r of warmRest) r.l.intensity = r.base * (1 + 0.5 * nightAmt);
     // v3.14.2 — 사찰 야간 경관조명 (대불 투광등 · 전각·문 처마등 · 재질 발광)
     applyNightLand(nightAmt);
+    // v3.16.0 — 기후(날씨) 톤 보정: 시간대 기본값을 보관한 뒤 현재 기후 가중치를 다시 입힌다
+    tmBase.top.copy(skyMat.uniforms.top.value); tmBase.mid.copy(skyMat.uniforms.mid.value); tmBase.bot.copy(skyMat.uniforms.bot.value);
+    tmBase.horizon.copy(skyMat.uniforms.uHorizon.value);
+    tmBase.warmCol.copy(skyMat.uniforms.uWarmCol.value); tmBase.glowCol.copy(skyMat.uniforms.uGlowCol.value); tmBase.coreCol.copy(skyMat.uniforms.uCoreCol.value);
+    tmBase.warmAmt = nm('warmAmt'); tmBase.glowAmt = nm('glowAmt'); tmBase.coreAmt = nm('coreAmt'); tmBase.uNight = nightAmt;
+    tmBase.fog.copy(timeMood.fogColor); tmBase.fogNear = timeMood.fogNear; tmBase.fogFar = timeMood.fogFar;
+    tmBase.exposure = timeMood.exposure; tmBase.envMul = timeMood.envMul;
+    tmBase.sunI = sun.intensity; tmBase.hemiI = hemi.intensity;
+    tmBase.sunGlowCol.copy(sunGlow.material.color); tmBase.sunCoreCol.copy(sunCore.material.color);
+    tmBase.sunGlowOp = sunGlow.material.opacity; tmBase.sunCoreOp = sunCore.material.opacity;
+    tmBase.seaDeep.copy(seaMat.uniforms.uDeep.value); tmBase.seaShallow.copy(seaMat.uniforms.uShallow.value);
+    tmBase.seaSun.copy(seaMat.uniforms.uSunCol.value); tmBase.seaFoam.copy(seaMat.uniforms.uFoamCol.value);
+    tmBase.hazeWarm.copy(seaMat.uniforms.uHazeWarm.value); tmBase.hazeCool.copy(seaMat.uniforms.uHazeCool.value);
+    applyWeatherMood();
   }
   function autoHourParam(h) {
     const sm = (x) => { const q = Math.max(0, Math.min(1, x)); return q * q * (3 - 2 * q); };
@@ -12825,6 +12846,285 @@ export function createWorld(THREE, renderer, opts = {}) {
     }
   }
 
+  /* ══════════ v3.16.0 — 기후(날씨) 시스템 ══════════
+     · 모드: auto(계절 가중치 자동 순환 · 네트워크 없음) / clear / rain / snow / fog
+     · 시각: 단일 LineSegments 빗줄기 480줄 · 단일 Points 눈송이 440개 · scene.fog·하늘·빛 톤을 1.7초에 걸쳐 lerp
+     · 성능: 새 PointLight 0개 · shadowMap 설정 건드리지 않음 · 파티클은 위치 버퍼만 갱신(카메라 주변 ±14m 재사용) */
+  const WEATHER_MODES = ['auto', 'clear', 'rain', 'snow', 'fog'];
+  const WEATHER_KINDS = ['rain', 'snow', 'fog'];
+  const WEATHER_HOLD_MIN = 44, WEATHER_HOLD_MAX = 78;   // 자동 순환: 한 기후가 머무는 초
+  const WEATHER_FADE = 1.7;                             // 기후 전환 시간(초)
+  const weather = {
+    mode: 'auto', target: 'clear', cur: 'clear',
+    w: { rain: 0, snow: 0, fog: 0 },
+    clock: 0, nextAt: 0, season: 'winter'
+  };
+  const WC = (hex) => new THREE.Color(hex);
+  /* 기후별 색·안개·빛 팔레트 — day/night 두 끝점을 시간대 밤 정도(n)로 섞어 쓴다 */
+  const WEATHER_PAL = {
+    rain: {
+      strength: 0.86, hideSun: 0.95, dimWarm: 0.70,
+      day: { top: WC(0x3a4a5e), mid: WC(0x6b7c8c), bot: WC(0xa3b1bc), fog: WC(0x8d9ca8), near: 30, far: 96,
+        sun: 0.40, hemi: 0.70, exposure: 0.93, env: 0.78, seaDeep: WC(0x1b3a4f), seaShallow: WC(0x40697d), seaSun: WC(0x9fb2c0) },
+      night: { top: WC(0x04070f), mid: WC(0x0c1524), bot: WC(0x172337), fog: WC(0x162030), near: 24, far: 74,
+        sun: 0.52, hemi: 0.80, exposure: 0.94, env: 0.46, seaDeep: WC(0x04101c), seaShallow: WC(0x132a3a), seaSun: WC(0x51677e) }
+    },
+    snow: {
+      strength: 0.72, hideSun: 0.78, dimWarm: 0.52,
+      day: { top: WC(0x54779f), mid: WC(0xa3c0d6), bot: WC(0xe9f0f4), fog: WC(0xd3dfe8), near: 28, far: 92,
+        sun: 0.66, hemi: 1.0, exposure: 1.0, env: 0.92, seaDeep: WC(0x1d4f76), seaShallow: WC(0x5a8ea6), seaSun: WC(0xd7e2ec) },
+      night: { top: WC(0x05091a), mid: WC(0x0f1a33), bot: WC(0x22334f), fog: WC(0x1b2840), near: 24, far: 80,
+        sun: 0.60, hemi: 0.88, exposure: 0.95, env: 0.55, seaDeep: WC(0x051528), seaShallow: WC(0x172f49), seaSun: WC(0x8ea6c8) }
+    },
+    fog: {
+      strength: 0.82, hideSun: 0.88, dimWarm: 0.60,
+      day: { top: WC(0x7b919e), mid: WC(0xaebfc8), bot: WC(0xd9e2e3), fog: WC(0xc4d1d5), near: 8, far: 52,
+        sun: 0.55, hemi: 0.98, exposure: 0.97, env: 0.82, seaDeep: WC(0x5f7e8f), seaShallow: WC(0x9db6bf), seaSun: WC(0xe2e9ea) },
+      night: { top: WC(0x070c16), mid: WC(0x121b29), bot: WC(0x212e3e), fog: WC(0x1e2a38), near: 7, far: 40,
+        sun: 0.56, hemi: 0.82, exposure: 0.93, env: 0.42, seaDeep: WC(0x0a1622), seaShallow: WC(0x1c3040), seaSun: WC(0x7f95a8) }
+    }
+  };
+  /* 시간대(applyTimeMood) 기본값 보관 — 기후 톤은 매번 여기서부터 계산한다(누적 곱 없음) */
+  const tmBase = {
+    top: WC(0x2366bd), mid: WC(0x8ac6ee), bot: WC(0xe8f1ee), horizon: WC(0xccdbdf),
+    warmCol: WC(0xffcc8a), glowCol: WC(0xffb861), coreCol: WC(0xffdb99),
+    warmAmt: 0.72, glowAmt: 0.42, coreAmt: 0.55, uNight: 0,
+    fog: WC(0xcfeaf2), fogNear: 46, fogFar: 135,
+    exposure: 0.96, envMul: 1, sunI: 1.75, hemiI: 1.0,
+    sunGlowCol: WC(0xffc987), sunCoreCol: WC(0xfff1cf), sunGlowOp: 0.72, sunCoreOp: 0.95,
+    seaDeep: WC(0x135a8a), seaShallow: WC(0x3cb6d2), seaSun: WC(0xffd592), seaFoam: WC(0xfffaf0), hazeWarm: WC(0xffdcae), hazeCool: WC(0xcfe4ee)
+  };
+  const _wCol = new THREE.Color();
+  function _wMix(a, b, n) { return _wCol.copy(a).lerp(b, n); }
+
+  /* ── 비 — 단일 LineSegments (480줄 · 정점 960개) ── */
+  const RAIN_N = 480, SNOW_N = 440;
+  const weatherRig = new THREE.Group();
+  weatherRig.name = 'weatherRig';
+  root.add(weatherRig);
+  const rainGeo = new THREE.BufferGeometry();
+  const rainPos = new Float32Array(RAIN_N * 6);
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({ color: 0xc9dcee, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  rainLines.frustumCulled = false; rainLines.visible = false; rainLines.renderOrder = 5; rainLines.name = 'weatherRain';
+  weatherRig.add(rainLines);
+  const rainDrop = new Float32Array(RAIN_N * 5);      // x, y, z, 낙하 속도, 빗줄기 길이
+  const RAIN_WIND_X = 2.0, RAIN_WIND_Z = 0.5, WEATHER_HALF = 14, WEATHER_SPAN = 28, WEATHER_BAND = 19;
+  function seedRain(cx, cy, cz) {
+    for (let i = 0; i < RAIN_N; i++) {
+      const j = i * 5;
+      rainDrop[j] = cx + (Math.random() - 0.5) * WEATHER_SPAN;
+      rainDrop[j + 1] = cy - 8 + Math.random() * WEATHER_BAND;
+      rainDrop[j + 2] = cz + (Math.random() - 0.5) * WEATHER_SPAN;
+      rainDrop[j + 3] = 15 + Math.random() * 8;
+      rainDrop[j + 4] = 0.42 + Math.random() * 0.52;
+    }
+  }
+  let rainSeeded = false;
+  function updateRain(dt, opacity, cx, cy, cz) {
+    rainMat.opacity = opacity;
+    if (opacity <= 0.004) { if (rainLines.visible) rainLines.visible = false; return; }
+    if (!rainSeeded) { seedRain(cx, cy, cz); rainSeeded = true; }
+    if (!rainLines.visible) rainLines.visible = true;
+    const loY = cy - 8;
+    for (let i = 0; i < RAIN_N; i++) {
+      const j = i * 5, k = i * 6;
+      let x = rainDrop[j] + RAIN_WIND_X * dt, y = rainDrop[j + 1] - rainDrop[j + 3] * dt, z = rainDrop[j + 2] + RAIN_WIND_Z * dt;
+      if (y < loY) y += WEATHER_BAND;
+      if (x < cx - WEATHER_HALF) x += WEATHER_SPAN; else if (x > cx + WEATHER_HALF) x -= WEATHER_SPAN;
+      if (z < cz - WEATHER_HALF) z += WEATHER_SPAN; else if (z > cz + WEATHER_HALF) z -= WEATHER_SPAN;
+      rainDrop[j] = x; rainDrop[j + 1] = y; rainDrop[j + 2] = z;
+      const len = rainDrop[j + 4];
+      rainPos[k] = x; rainPos[k + 1] = y; rainPos[k + 2] = z;
+      rainPos[k + 3] = x - 0.16 * len; rainPos[k + 4] = y + len; rainPos[k + 5] = z - 0.04 * len;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  /* ── 눈 — 부드러운 원형 그라데이션 CanvasTexture + 단일 Points (440개) ── */
+  const snowTex = canvasTex(64, 64, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.92)');
+    gr.addColorStop(0.7, 'rgba(240,247,255,0.38)');
+    gr.addColorStop(1, 'rgba(240,247,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const snowGeo = new THREE.BufferGeometry();
+  const snowPos = new Float32Array(SNOW_N * 3);
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowMat = new THREE.PointsMaterial({ map: snowTex, color: 0xf6faff, size: 0.15, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false });
+  const snowPts = new THREE.Points(snowGeo, snowMat);
+  snowPts.frustumCulled = false; snowPts.visible = false; snowPts.renderOrder = 5; snowPts.name = 'weatherSnow';
+  weatherRig.add(snowPts);
+  const snowDrop = new Float32Array(SNOW_N * 7);     // x, y, z, 낙하 속도, 좌우 흔들림 폭, 흔들림 주기, 위상
+  function seedSnow(cx, cy, cz) {
+    for (let i = 0; i < SNOW_N; i++) {
+      const j = i * 7;
+      snowDrop[j] = cx + (Math.random() - 0.5) * WEATHER_SPAN;
+      snowDrop[j + 1] = cy - 8 + Math.random() * WEATHER_BAND;
+      snowDrop[j + 2] = cz + (Math.random() - 0.5) * WEATHER_SPAN;
+      snowDrop[j + 3] = 0.9 + Math.random() * 1.2;
+      snowDrop[j + 4] = 0.28 + Math.random() * 0.62;
+      snowDrop[j + 5] = 0.35 + Math.random() * 0.65;
+      snowDrop[j + 6] = Math.random() * Math.PI * 2;
+    }
+  }
+  let snowSeeded = false;
+  function updateSnow(time, dt, opacity, cx, cy, cz) {
+    snowMat.opacity = opacity;
+    if (opacity <= 0.004) { if (snowPts.visible) snowPts.visible = false; return; }
+    if (!snowSeeded) { seedSnow(cx, cy, cz); snowSeeded = true; }
+    if (!snowPts.visible) snowPts.visible = true;
+    const loY = cy - 8;
+    for (let i = 0; i < SNOW_N; i++) {
+      const j = i * 7, k = i * 3;
+      const sw = snowDrop[j + 4], fr = snowDrop[j + 5], ph = snowDrop[j + 6];
+      let x = snowDrop[j] + (Math.sin(time * fr + ph) * sw + 0.22) * dt;
+      let y = snowDrop[j + 1] - snowDrop[j + 3] * dt;
+      let z = snowDrop[j + 2] + Math.cos(time * fr * 0.8 + ph) * sw * 0.6 * dt;
+      if (y < loY) y += WEATHER_BAND;
+      if (x < cx - WEATHER_HALF) x += WEATHER_SPAN; else if (x > cx + WEATHER_HALF) x -= WEATHER_SPAN;
+      if (z < cz - WEATHER_HALF) z += WEATHER_SPAN; else if (z > cz + WEATHER_HALF) z -= WEATHER_SPAN;
+      snowDrop[j] = x; snowDrop[j + 1] = y; snowDrop[j + 2] = z;
+      snowPos[k] = x; snowPos[k + 1] = y; snowPos[k + 2] = z;
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+  }
+
+  /* 시간대 기본값(tmBase) + 기후 가중치 → 하늘·안개·빛·바다 톤 최종값 */
+  function applyWeatherMood() {
+    const U = skyMat.uniforms;
+    U.top.value.copy(tmBase.top); U.mid.value.copy(tmBase.mid); U.bot.value.copy(tmBase.bot);
+    U.uHorizon.value.copy(tmBase.horizon);
+    U.uWarmCol.value.copy(tmBase.warmCol); U.uGlowCol.value.copy(tmBase.glowCol); U.uCoreCol.value.copy(tmBase.coreCol);
+    U.uWarmAmt.value = tmBase.warmAmt; U.uGlowAmt.value = tmBase.glowAmt; U.uCoreAmt.value = tmBase.coreAmt;
+    U.uNight.value = tmBase.uNight;
+    sunGlow.material.color.copy(tmBase.sunGlowCol); sunCore.material.color.copy(tmBase.sunCoreCol);
+    sunGlow.material.opacity = tmBase.sunGlowOp; sunCore.material.opacity = tmBase.sunCoreOp;
+    sun.intensity = tmBase.sunI; hemi.intensity = tmBase.hemiI;
+    timeMood.fogColor.copy(tmBase.fog); timeMood.fogNear = tmBase.fogNear; timeMood.fogFar = tmBase.fogFar;
+    timeMood.exposure = tmBase.exposure; timeMood.envMul = tmBase.envMul;
+    seaMat.uniforms.uDeep.value.copy(tmBase.seaDeep); seaMat.uniforms.uShallow.value.copy(tmBase.seaShallow);
+    seaMat.uniforms.uSunCol.value.copy(tmBase.seaSun); seaMat.uniforms.uFoamCol.value.copy(tmBase.seaFoam);
+    seaMat.uniforms.uHazeWarm.value.copy(tmBase.hazeWarm); seaMat.uniforms.uHazeCool.value.copy(tmBase.hazeCool);
+    const wR = weather.w.rain, wS = weather.w.snow, wF = weather.w.fog;
+    if (wR + wS + wF < 0.001) { renderer.toneMappingExposure = timeMood.exposure; return; }
+    const n = tmBase.uNight;   // 0 낮 ~ 1 밤
+    let hide = 0, dim = 0;
+    for (const k of WEATHER_KINDS) {
+      const wk = weather.w[k]; if (wk < 0.001) continue;
+      const P = WEATHER_PAL[k], s = wk * P.strength;
+      U.top.value.lerp(_wMix(P.day.top, P.night.top, n), s);
+      U.mid.value.lerp(_wMix(P.day.mid, P.night.mid, n), s);
+      U.bot.value.lerp(_wMix(P.day.bot, P.night.bot, n), s);
+      U.uHorizon.value.lerp(_wMix(P.day.fog, P.night.fog, n), wk * 0.9);
+      timeMood.fogColor.lerp(_wMix(P.day.fog, P.night.fog, n), wk);
+      timeMood.fogNear += ((P.day.near + (P.night.near - P.day.near) * n) - timeMood.fogNear) * wk;
+      timeMood.fogFar += ((P.day.far + (P.night.far - P.day.far) * n) - timeMood.fogFar) * wk;
+      sun.intensity *= 1 - wk * (1 - (P.day.sun + (P.night.sun - P.day.sun) * n));
+      hemi.intensity *= 1 - wk * (1 - (P.day.hemi + (P.night.hemi - P.day.hemi) * n));
+      timeMood.exposure *= 1 - wk * (1 - (P.day.exposure + (P.night.exposure - P.day.exposure) * n));
+      timeMood.envMul *= 1 - wk * (1 - (P.day.env + (P.night.env - P.day.env) * n));
+      seaMat.uniforms.uDeep.value.lerp(_wMix(P.day.seaDeep, P.night.seaDeep, n), wk);
+      seaMat.uniforms.uShallow.value.lerp(_wMix(P.day.seaShallow, P.night.seaShallow, n), wk);
+      seaMat.uniforms.uSunCol.value.lerp(_wMix(P.day.seaSun, P.night.seaSun, n), wk);
+      seaMat.uniforms.uHazeWarm.value.lerp(_wMix(P.day.fog, P.night.fog, n), wk * 0.5);
+      seaMat.uniforms.uHazeCool.value.lerp(_wMix(P.day.fog, P.night.fog, n), wk * 0.5);
+      hide += wk * P.hideSun; dim += wk * P.dimWarm;
+    }
+    hide = Math.min(1, hide); dim = Math.min(1, dim);
+    // 해·달 광휘와 별은 흐린 날씨에 가리고, 노을 기운은 누그러뜨린다
+    sunGlow.material.opacity = tmBase.sunGlowOp * (1 - 0.92 * hide);
+    sunCore.material.opacity = tmBase.sunCoreOp * (1 - 0.95 * hide);
+    U.uNight.value = tmBase.uNight * (1 - 0.88 * hide);
+    U.uWarmAmt.value = tmBase.warmAmt * (1 - 0.70 * dim);
+    U.uGlowAmt.value = tmBase.glowAmt * (1 - 0.78 * dim);
+    U.uCoreAmt.value = tmBase.coreAmt * (1 - 0.80 * dim);
+    renderer.toneMappingExposure = timeMood.exposure;
+  }
+
+  /* 계절 가중치 — 겨울(12~2월)은 맑음·안개·눈 비중이 높고 간헐적 비도 가능 */
+  function weatherSeason(month) {
+    if (month === 11 || month === 0 || month === 1) return 'winter';
+    if (month >= 2 && month <= 4) return 'spring';
+    if (month >= 5 && month <= 7) return 'summer';
+    return 'autumn';
+  }
+  const WEATHER_AUTO_W = {
+    winter: { clear: 3.0, fog: 2.2, snow: 4.0, rain: 0.9 },
+    spring: { clear: 4.0, fog: 1.5, rain: 2.8, snow: 0.3 },
+    summer: { clear: 3.2, fog: 1.1, rain: 3.6, snow: 0 },
+    autumn: { clear: 3.8, fog: 1.8, rain: 1.7, snow: 0.3 }
+  };
+  function pickAutoWeather(initial) {
+    weather.season = weatherSeason(new Date().getMonth());
+    const table = WEATHER_AUTO_W[weather.season];
+    const prev = weather.target;
+    let total = 0;
+    for (const k of ['clear', ...WEATHER_KINDS]) total += table[k] * (k === prev ? 0.1 : 1);
+    let r = Math.random() * total, pick = 'clear';
+    for (const k of ['clear', ...WEATHER_KINDS]) { r -= table[k] * (k === prev ? 0.1 : 1); if (r <= 0) { pick = k; break; } }
+    weather.target = pick;
+    const hold = WEATHER_HOLD_MIN + Math.random() * (WEATHER_HOLD_MAX - WEATHER_HOLD_MIN);
+    weather.nextAt = weather.clock + (initial ? hold * 0.75 : hold);
+  }
+  function setWeatherMode(mode, opts = {}) {
+    const m = WEATHER_MODES.includes(mode) ? mode : 'auto';
+    weather.mode = m;
+    if (m === 'auto') {
+      weather.nextAt = 0;             // 다음 update 에서 계절 가중치로 새 기후를 고른다
+      if (opts.instant) {
+        pickAutoWeather(true);
+        for (const k of WEATHER_KINDS) weather.w[k] = weather.target === k ? 1 : 0;
+        weather.cur = weather.target;
+        applyWeatherMood();
+      }
+    } else {
+      weather.target = m; weather.nextAt = 0;
+      if (opts.instant) {
+        for (const k of WEATHER_KINDS) weather.w[k] = m === k ? 1 : 0;
+        weather.cur = m;
+        applyWeatherMood();
+      }
+    }
+    return m;
+  }
+  function updateWeather(time, dt, cam) {
+    weather.clock += dt;
+    if (weather.mode === 'auto' && weather.clock >= weather.nextAt) pickAutoWeather(weather.nextAt === 0);
+    let changed = false;
+    for (const k of WEATHER_KINDS) {
+      const tgt = weather.target === k ? 1 : 0, curW = weather.w[k];
+      if (curW === tgt) continue;
+      const step = dt / WEATHER_FADE;
+      weather.w[k] = curW + Math.max(-step, Math.min(step, tgt - curW));
+      changed = true;
+    }
+    let dom = 'clear', best = 0.5;
+    for (const k of WEATHER_KINDS) if (weather.w[k] > best) { best = weather.w[k]; dom = k; }
+    weather.cur = dom;
+    if (changed) applyWeatherMood();
+    const cx = cam ? cam.position.x : 0, cy = cam ? cam.position.y : 5, cz = cam ? cam.position.z : 0;
+    const nb = tmBase.uNight;
+    updateRain(dt, weather.w.rain * (0.34 + 0.10 * nb), cx, cy, cz);
+    updateSnow(time, dt, weather.w.snow * (0.86 + 0.10 * nb), cx, cy, cz);
+  }
+  function weatherSnap() {
+    return {
+      mode: weather.mode, target: weather.target, cur: weather.cur, season: weather.season,
+      weights: { rain: +weather.w.rain.toFixed(3), snow: +weather.w.snow.toFixed(3), fog: +weather.w.fog.toFixed(3) },
+      nextIn: weather.mode === 'auto' ? +Math.max(0, weather.nextAt - weather.clock).toFixed(1) : null,
+      rainLines: RAIN_N, snowFlakes: SNOW_N, rainVisible: rainLines.visible, snowVisible: snowPts.visible,
+      rainOpacity: +rainMat.opacity.toFixed(3), snowOpacity: +snowMat.opacity.toFixed(3),
+      fog: { color: '#' + timeMood.fogColor.getHexString(), near: Math.round(timeMood.fogNear), far: Math.round(timeMood.fogFar) },
+      skyTop: '#' + skyMat.uniforms.top.value.getHexString(), skyMid: '#' + skyMat.uniforms.mid.value.getHexString(), skyBot: '#' + skyMat.uniforms.bot.value.getHexString(),
+      sunI: +sun.intensity.toFixed(2), hemiI: +hemi.intensity.toFixed(2), exposure: +timeMood.exposure.toFixed(3),
+      star: +skyMat.uniforms.uNight.value.toFixed(3), env: +timeMood.envMul.toFixed(2)
+    };
+  }
+
   function ringBell() {
     bellSwingT = 0;
     bellSwingAmp = 0.34;
@@ -12838,9 +13138,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     return { tolls: bigBellState.tolls, at: bigBellState.lastAt };
   }
 
-  function update(time, dt) {
+  function update(time, dt, cam) {
     // v3.12.0: 낮·노을·밤 시간대 갱신 (하늘·바다·조명·별빛·야경)
     updateTimeMood(dt);
+    // v3.16.0: 기후(날씨) 가중치·파티클 갱신
+    updateWeather(time, dt, cam);
     fxLightCtl.I = 0;   // v3.14.11 — 이번 프레임의 공용 연출 조명 요청 초기화 (아래 연출들이 wantFxLight 로 채운다)
     skyMat.uniforms.uTime.value = time;
     const nightK = timeMood.night, litMul = timeMood.litMul, spotMul = timeMood.spotMul;
@@ -13931,6 +14233,14 @@ export function createWorld(THREE, renderer, opts = {}) {
           sunSprite: { x: Number(sunCore.position.x.toFixed(1)), y: Number(sunCore.position.y.toFixed(1)), z: Number(sunCore.position.z.toFixed(1)) }
         };
       }
+    },
+    /* v3.16.0 — 기후(날씨): 자동 / 맑음 / 비 / 눈 / 안개 (검증·디버그용) */
+    weather: {
+      get mode() { return weather.mode; },
+      get state() { return weatherSnap(); },
+      setMode: setWeatherMode,
+      next: () => { if (weather.mode === 'auto') weather.nextAt = weather.clock; return weatherSnap(); },
+      get rig() { return weatherRig; }
     },
     fx: {
       bellWave, wishLantern, vowBurst, setAltarOffering, lotusRipple, shelterPetals, healPulse, ablution: ablutionRitual,

@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.15.3';
+} from './data.js?v=3.16.0';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.15.3';
-import { Sfx } from './audio.js?v=3.15.3';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.15.3';
+} from './store.js?v=3.16.0';
+import { Sfx } from './audio.js?v=3.16.0';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.16.0';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.15.3';
-import { createDevotees } from './devotees.js?v=3.15.3';
+} from './deco.js?v=3.16.0';
+import { createDevotees } from './devotees.js?v=3.16.0';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -31,18 +31,18 @@ import {
   ALTAR, REST, REST_AREA, VOW_SPOT, ALTAR_SHOW_SPOTS, DONATION_BOXES,
   nearestSitBench, SIT_BENCHES,
   DABO, DABO_TRAIL, daboTrailNearest, daboPlazaSDF
-} from './world.js?v=3.15.3';
+} from './world.js?v=3.16.0';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.15.3';
-import { createLive } from './live.js?v=3.15.3';
+} from './strings.js?v=3.16.0';
+import { createLive } from './live.js?v=3.16.0';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.15.3';
+} from './mala.js?v=3.16.0';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.15.3';
+} from './auth.js?v=3.16.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -318,6 +318,16 @@ const __temple = {
       const w = world && world.time ? world.time.state : null;
       return w ? { uiMode: timeMode, ...w } : { uiMode: timeMode };
     }
+  },
+  /* v3.16.0 — 기후(날씨): 자동 / 맑음 / 비 / 눈 / 안개 (검증 · 디버그용) */
+  weather: {
+    get mode() { return weatherMode; },
+    set: (m, instant) => setWeatherMode(m, { instant: !!instant }),
+    state: () => {
+      const w = world && world.weather ? world.weather.state : null;
+      return w ? { uiMode: weatherMode, ...w } : { uiMode: weatherMode };
+    },
+    next: () => (world && world.weather ? world.weather.next() : null)
   },
   frame: 0,
   /* v3.14.10 — 성능 · 적응형 화질 (검증·디버그용) */
@@ -3964,6 +3974,78 @@ function bindTimeToggles() {
   }));
 }
 
+/* ───────────── v3.16.0 — 기후(날씨): 자동 / 맑음 / 비 / 눈 / 안개 ───────────── */
+const WEATHER_MODE_KEY = 'onlineTemple.weatherMode';
+const WEATHER_MODES = ['auto', 'clear', 'rain', 'snow', 'fog'];
+let weatherMode = 'auto';
+let lastWeatherCur = '';
+let lastRainSound = 0;
+const WEATHER_META = {
+  auto: { ko: '자동', en: 'Auto' },
+  clear: { ko: '☀ 맑음', en: '☀ Clear', ico: '☀', nameKo: '맑음', nameEn: 'Clear' },
+  rain: { ko: '🌧 비', en: '🌧 Rain', ico: '🌧', nameKo: '비', nameEn: 'Rain' },
+  snow: { ko: '❄ 눈', en: '❄ Snow', ico: '❄', nameKo: '눈', nameEn: 'Snow' },
+  fog: { ko: '🌫 안개', en: '🌫 Fog', ico: '🌫', nameKo: '안개', nameEn: 'Fog' }
+};
+function loadWeatherMode() {
+  try {
+    const v = localStorage.getItem(WEATHER_MODE_KEY);
+    if (WEATHER_MODES.includes(v)) weatherMode = v;
+  } catch (e) { /* 무시 */ }
+  return weatherMode;
+}
+function paintWeatherBadge() {
+  const en = isEn();
+  const cur = (world && world.weather) ? world.weather.state.cur : 'clear';
+  lastWeatherCur = cur;
+  const m = WEATHER_META[cur] || WEATHER_META.clear;
+  const ico = $('#weatherBadgeIco'), txt = $('#weatherBadgeTxt'), badge = $('#weatherBadge');
+  if (ico) ico.textContent = m.ico;
+  if (txt) txt.textContent = en ? m.nameEn : m.nameKo;
+  if (badge) {
+    const label = (en ? 'Current weather: ' : '지금 기후: ') + (en ? m.nameEn : m.nameKo);
+    badge.setAttribute('data-weather', cur);
+    badge.setAttribute('aria-label', label);
+    badge.title = label;
+  }
+  return cur;
+}
+function paintWeatherButtons() {
+  const en = isEn();
+  $$('.weather-opt').forEach((b) => {
+    const m = b.getAttribute('data-weather-mode');
+    const on = m === weatherMode;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = en ? WEATHER_META[m].en : WEATHER_META[m].ko;
+  });
+  const box = $('#weatherToggle');
+  if (box) box.setAttribute('aria-label', en ? 'Weather: Auto · Clear · Rain · Snow · Fog' : '기후: 자동 · 맑음 · 비 · 눈 · 안개');
+  paintWeatherBadge();
+}
+function setWeatherMode(mode, opts = {}) {
+  const m = WEATHER_MODES.includes(mode) ? mode : 'auto';
+  weatherMode = m;
+  try { localStorage.setItem(WEATHER_MODE_KEY, m); } catch (e) { /* 무시 */ }
+  if (world && world.weather) world.weather.setMode(m, { instant: !!opts.instant });
+  paintWeatherButtons();
+  if (opts.toast) {
+    const en = isEn();
+    const cur = (world && world.weather) ? world.weather.state.target : (m === 'auto' ? 'clear' : m);
+    const mt = WEATHER_META[cur] || WEATHER_META.clear;
+    toast(m === 'auto'
+      ? (en ? `Auto weather — ${mt.ico} ${mt.nameEn}` : `자동 기후 — ${mt.ico} ${mt.nameKo}`)
+      : (en ? `Weather — ${mt.ico} ${mt.nameEn}` : `기후 — ${mt.ico} ${mt.nameKo}`), 1600);
+  }
+  return m;
+}
+function bindWeatherToggles() {
+  $$('.weather-opt').forEach((b) => b.addEventListener('click', () => {
+    try { Sfx.wake(); Sfx.uiClick(); } catch (e) { /* 무시 */ }
+    setWeatherMode(b.getAttribute('data-weather-mode'), { toast: true });
+  }));
+}
+
 function paintLangButtons() {
   const en = isEn();
   $$('[data-lang-toggle]').forEach((b) => {
@@ -3999,7 +4081,7 @@ function applyLocale(next, opts = {}) {
 }
 function refreshLocaleUI() {
   try {
-    updateHud(); paintSoundBtn(); paintProfile(); paintChant(); paintTimeButtons();
+    updateHud(); paintSoundBtn(); paintProfile(); paintChant(); paintTimeButtons(); paintWeatherButtons();
     setSitButton(sit.active);
     if (!world && !devotees) return;
     renderTypePicker(); paintLanternHall(); paintCandleHall(); updateLanternPreview(); updateCandlePreview();
@@ -4140,6 +4222,9 @@ async function boot() {
   bindTimeToggles();
   loadTimeMode();
   paintTimeButtons();
+  bindWeatherToggles();
+  loadWeatherMode();
+  paintWeatherButtons();
   startDomLocalizer();
   setIntro(12, t('산사의 아침 공기를 준비하는 중'));
   introStarted = performance.now();
@@ -4191,6 +4276,8 @@ async function boot() {
   scene.environmentIntensity = 0.42;
   // v3.12.0: 저장된 시간대(자동/낮/밤) 적용
   if (world && world.time) { world.time.setMode(timeMode, { instant: true }); paintTimeButtons(); }
+  // v3.16.0: 저장된 기후(자동/맑음/비/눈/안개) 적용
+  if (world && world.weather) { world.weather.setMode(weatherMode, { instant: true }); paintWeatherButtons(); }
 
   setIntro(64, t('법당의 연등과 금동불상을 모시는 중'));
   await nextFrame();
@@ -5177,12 +5264,21 @@ function frame(nowMs) {
     if (bb && bb.classList.contains('is-stop')) { setBowButton(false); releaseBowSeat(); }
   }
   if (world) {
-    world.update(elapsed, dt);
-    // v3.12.0: 하늘·안개·노출을 시간대(낮·노을·밤)에 맞춰
+    world.update(elapsed, dt, camera);
+    // v3.12.0: 하늘·안개·노출을 시간대(낮·노을·밤)에 맞춰 (v3.16.0 — 기후 보정값 포함)
     if (scene.fog && world.time) {
       const ts = world.time.state;
       scene.fog.color.set(ts.fog.color); scene.fog.near = ts.fog.near; scene.fog.far = ts.fog.far;
       scene.environmentIntensity = 0.42 * (ts.env != null ? ts.env : 1);
+    }
+    // v3.16.0: 기후 배지·빗소리 동기화 (자동 순환으로 기후가 바뀌면 배지도 따라 바뀐다)
+    if (world.weather) {
+      const ws = world.weather.state;
+      if (ws.cur !== lastWeatherCur) paintWeatherBadge();
+      if (Math.abs(ws.weights.rain - lastRainSound) > 0.02) {
+        lastRainSound = ws.weights.rain;
+        try { Sfx.setRain(lastRainSound); } catch (e) { /* 무시 */ }
+      }
     }
     // 스포트라이트 부스트 (새 연등/촛불·불전 강조)
     if (boost > 0) {

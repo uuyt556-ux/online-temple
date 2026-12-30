@@ -23,6 +23,10 @@ export const Sfx = (() => {
   let birdCount = 0;
   let ambFade = null;
   let noiseCache = {};
+  /* v3.16.0 — 기후 빗소리: 비 기후 가중치(0~1)에 따라 은은하게 깔리는 Web Audio 노이즈 합성 */
+  let rain = null;             // { g, srcs }
+  let rainLevel = 0;           // 목표 세기(0~1) — 사용자 제스처 전에는 여기에만 기억해 둔다
+  const RAIN_VOL = 0.20;       // 빗소리 출력 배율 (배경음 bus 안 → BGM_SCALE 0.45 가 함께 걸린다)
 
   /* ── v3.4.2: 배경음(BGM) 출력 배율 ──
      배경 앰비언스 MP3 · 합성 바람/물소리/화음 패드 · 산새 · 풍경 소리가 염불소리를 덮지 않고
@@ -623,7 +627,8 @@ export const Sfx = (() => {
       fxPeakAgeMs: fxPeakAt ? Date.now() - fxPeakAt : -1,
       bigBellCount,
       bigBellAgeMs: bigBellLastAt ? Date.now() - bigBellLastAt : -1,
-      bigBellPeak: +bigBellPeak.toFixed(4)
+      bigBellPeak: +bigBellPeak.toFixed(4),
+      rain: { level: +rainLevel.toFixed(3), active: !!rain, gain: rain ? +rain.g.gain.value.toFixed(4) : 0 }
     };
   }
 
@@ -783,10 +788,16 @@ export const Sfx = (() => {
     scheduleChime();
     scheduleBell();
     scheduleBirds();
+    // v3.16.0 — 기후가 비면 빗소리를 배경 bus 에 이어 붙인다
+    if (rainLevel > 0.001) {
+      rain = null;
+      const r = ensureRain();
+      if (r) r.g.gain.value = Math.max(0.0001, rainLevel * RAIN_VOL);
+    }
   }
 
   function stopAmbient() {
-    if (!amb) { stopAmbienceTrack(); return; }
+    if (!amb) { rain = null; stopAmbienceTrack(); return; }
     try {
       amb.bus.gain.cancelScheduledValues(ctx.currentTime);
       amb.bus.gain.setValueAtTime(amb.bus.gain.value, ctx.currentTime);
@@ -795,10 +806,56 @@ export const Sfx = (() => {
       setTimeout(() => { a.srcs.forEach((s) => { try { s.stop(); } catch (e) { /* 무시 */ } }); }, 700);
     } catch (e) { /* 무시 */ }
     amb = null;
+    rain = null;
     clearTimeout(chimeTimer);
     clearTimeout(bellTimer);
     clearTimeout(birdTimer);
     stopAmbienceTrack();
+  }
+
+  /* ── v3.16.0 — 가벼운 빗소리 (Web Audio 노이즈 필터링) ──
+     배경음 bus 에 붙어 있어 음소거(enabled)·setEnabled 와 함께 꺼지고, 사용자 제스처 전(ctx 없음)에는
+     목표 세기만 기억해 두었다가 wake() → startAmbient() 때 조용히 시작한다. */
+  function ensureRain() {
+    if (rain) return rain;
+    if (!ctx || !amb || !enabled) return null;
+    try {
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      g.connect(amb.bus);
+      // 가는 빗줄기 — 흰 노이즈를 하이패스·로우패스로 거른 '스륵—' 소리
+      const s1 = ctx.createBufferSource(); s1.buffer = whiteNoise(5); s1.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1100; hp.Q.value = 0.45;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4600; lp.Q.value = 0.5;
+      const g1 = ctx.createGain(); g1.gain.value = 0.5;
+      s1.connect(hp); hp.connect(lp); lp.connect(g1); g1.connect(g);
+      // 굵은 빗방울 후두둑 — 갈색 노이즈 저역
+      const s2 = ctx.createBufferSource(); s2.buffer = brownNoise(5); s2.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.6;
+      const g2 = ctx.createGain(); g2.gain.value = 0.75;
+      s2.connect(bp); bp.connect(g2); g2.connect(g);
+      // 아주 느린 숨결 — 기계적인 '쉬—' 소리가 아니게 진폭을 흔든다
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09;
+      const lg = ctx.createGain(); lg.gain.value = 0.10;
+      lfo.connect(lg); lg.connect(g1.gain);
+      s1.start(); s2.start(); lfo.start();
+      rain = { g, srcs: [s1, s2, lfo] };
+      amb.srcs.push(s1, s2, lfo);
+      return rain;
+    } catch (e) { rain = null; return null; }
+  }
+  function setRain(level) {
+    rainLevel = Math.max(0, Math.min(1, Number(level) || 0));
+    if (!ctx || !amb || !enabled) return rainLevel;
+    if (!ensureRain() || !rain) return rainLevel;
+    try {
+      const t = ctx.currentTime;
+      const target = Math.max(0.0001, rainLevel * RAIN_VOL);
+      // 전환 중 프레임마다 목표만 갱신하므로, 짧은 선형 램프 대신 지수 추적으로 부드럽게 따라간다
+      rain.g.gain.cancelScheduledValues(t);
+      rain.g.gain.setTargetAtTime(target, t, 0.8);
+    } catch (e) { /* 무시 */ }
+    return rainLevel;
   }
 
   /* ── 산사 앰비언스 음원 (산새 · 산바람 · 계곡물 · 풍경) ── */
@@ -1030,7 +1087,7 @@ export const Sfx = (() => {
   return {
     woodblock, chime, bowl, bell, bigBell, coinPlop, stoneClack, sparkle, bowStep, malaTick, malaRoll, malaChime, flame,
     hapjang, lanternPlaced, candlePlaced, malaComplete, uiClick,
-    setEnabled, wake, unlock, setMalaSound, audioStatus,
+    setEnabled, wake, unlock, setMalaSound, audioStatus, setRain,
     setChantTrack, setChantVolume, startChant, stopChant, chantStatus, ambienceStatus,
     chant,
     get ready() { return !!ctx; }

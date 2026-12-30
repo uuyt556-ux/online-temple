@@ -16,8 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="용궁사">
 <meta name="mobile-web-app-capable" content="yes">
 
-<link rel="stylesheet" href="./styles.css?v=3.15.3">
-<link rel="stylesheet" href="./styles-live.css?v=3.15.3">
+<link rel="stylesheet" href="./styles.css?v=3.16.0">
+<link rel="stylesheet" href="./styles-live.css?v=3.16.0">
 </head>
 <body>
 <div id="app" class="app">
@@ -167,6 +167,19 @@
           <button type="button" class="time-opt is-on" data-time-mode="auto" aria-pressed="true">자동</button>
           <button type="button" class="time-opt" data-time-mode="day" aria-pressed="false">☀ 낮</button>
           <button type="button" class="time-opt" data-time-mode="night" aria-pressed="false">🌙 밤</button>
+        </div>
+      </div>
+      <!-- v3.16.0 — 기후(날씨) 배지와 전환 컨트롤 -->
+      <div class="topbar-row topbar-row--weather">
+        <span class="weather-badge" id="weatherBadge" data-weather="clear" role="status" aria-live="polite" aria-label="지금 기후: 맑음" title="지금 기후: 맑음">
+          <span class="weather-badge-ico" id="weatherBadgeIco" aria-hidden="true">☀</span><span class="weather-badge-txt" id="weatherBadgeTxt">맑음</span>
+        </span>
+        <div class="weather-toggle" id="weatherToggle" role="group" aria-label="기후: 자동 · 맑음 · 비 · 눈 · 안개">
+          <button type="button" class="weather-opt is-on" data-weather-mode="auto" aria-pressed="true">자동</button>
+          <button type="button" class="weather-opt" data-weather-mode="clear" aria-pressed="false">☀ 맑음</button>
+          <button type="button" class="weather-opt" data-weather-mode="rain" aria-pressed="false">🌧 비</button>
+          <button type="button" class="weather-opt" data-weather-mode="snow" aria-pressed="false">❄ 눈</button>
+          <button type="button" class="weather-opt" data-weather-mode="fog" aria-pressed="false">🌫 안개</button>
         </div>
       </div>
     </header>
@@ -865,6 +878,6 @@
   </div>
 
 </div>
-<script type="module" src="./js/game.js?v=3.15.3"></script>
+<script type="module" src="./js/game.js?v=3.16.0"></script>
 </body>
 </html>
