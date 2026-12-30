@@ -4304,12 +4304,13 @@ function applyQuality(tier, reason) {
    · 반복 손실 시 화질 단계를 한 단계 내려 해상도(픽셀 수)를 줄인다. */
 const glGuard = { lost: false, lostCount: 0, reloads: 0, lastRecoverOk: null, verifyArmed: false, verifyLeft: 0, verifyFails: 0, checkTimer: 0, t1: 0, t2: 0, t3: 0, veilMode: '', sanitized: 0 };
 function paintGlVeil(mode) {
+  const g = (tr() && tr().gl) || {};
   const title = $('#glVeilTitle'), desc = $('#glVeilDesc'), retry = $('#glVeilRetry'), reload = $('#glVeilReload');
   const stuck = mode === 'stuck';
-  if (title) title.textContent = t(stuck ? '화면을 바로 연결하지 못했어요' : '화면을 다시 연결하고 있어요');
-  if (desc) desc.textContent = t(stuck ? '아래 버튼을 눌러 화면을 다시 불러와 주세요. 저장된 공덕과 기록은 그대로 남아 있어요.' : '잠시만 기다리면 자동으로 돌아옵니다.');
-  if (retry) retry.textContent = t('지금 다시 연결');
-  if (reload) reload.textContent = t('화면 새로고침');
+  if (title) title.textContent = stuck ? g.stuckTitle : g.reconnectTitle;
+  if (desc) desc.textContent = stuck ? g.stuckDesc : g.reconnectDesc;
+  if (retry) retry.textContent = g.retryBtn;
+  if (reload) reload.textContent = g.reloadBtn;
   glGuard.veilMode = mode;
 }
 function setGlVeil(mode) {
@@ -5571,7 +5572,7 @@ function frame(nowMs) {
         clearTimeout(glGuard.checkTimer); clearTimeout(glGuard.t1); clearTimeout(glGuard.t2); clearTimeout(glGuard.t3);
         glGuard.lost = false;
         setGlVeil(null);
-        try { toast(t('화면이 다시 연결되었습니다'), 2200); } catch (e) { /* 무시 */ }
+        try { toast((tr() && tr().gl && tr().gl.reconnected) || '화면이 다시 연결되었습니다', 2200); } catch (e) { /* 무시 */ }
       } else {
         glGuard.verifyFails += 1;
         if (glGuard.verifyFails <= 4) armGlVerify(3);
