@@ -15,7 +15,7 @@
    날짜 기준: 한국 표준시(Asia/Seoul) YYYY-MM-DD
    ============================================================ */
 
-import { T, fmt, isEn, getLocale } from './strings.js?v=3.18.0';
+import { T, fmt, isEn, getLocale } from './strings.js?v=3.18.1';
 
 export const RITUAL_MERIT = 30;       // 하루 1회 일일 수행 공덕
 export const WISH_DONE_MERIT = 100;   // 7일 소원등 완주 보너스 공덕
