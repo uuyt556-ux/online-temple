@@ -12,16 +12,16 @@ import {
   ZODIAC_SIGNS, ZODIAC_SIGNS_EN, HEAL_PRAY_LINES, HEAL_PRAY_LINES_EN, WISH_LOTUS_LINES, WISH_LOTUS_LINES_EN,
   ABLUTION_LINES, ABLUTION_LINES_EN,
   HEALING_WORDS, HEALING_WORDS_EN, lanternLabel, lanternShort, lanternHint
-} from './data.js?v=3.18.2';
+} from './data.js?v=3.18.3';
 import {
   store, save, ensureToday, award, addMerit, dailyQuoteIndex, fmtDate, fmtDateKo, dayKey, KEY as STORE_KEY
-} from './store.js?v=3.18.2';
-import { Sfx } from './audio.js?v=3.18.2';
-import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.18.2';
+} from './store.js?v=3.18.3';
+import { Sfx } from './audio.js?v=3.18.3';
+import { createMonk, REST_ACTION_DUR, OFFER_ACTION_DUR, VOW_ACTION_DUR, DONATE_ACTION_DUR, SEEK_ACTION_DUR } from './avatar.js?v=3.18.3';
 import {
   DECO_SLOTS, DECO_ITEMS, findDecoItem, normalizeAvatar, isDecoOwned, avatarSig
-} from './deco.js?v=3.18.2';
-import { createDevotees } from './devotees.js?v=3.18.2';
+} from './deco.js?v=3.18.3';
+import { createDevotees } from './devotees.js?v=3.18.3';
 import {
   createWorld, MAP, canStand, groundHeightAt, hallAt,
   hall3Local, HALL3, HILL, BELL3, COIN_POND, STONE_TOWER, PHOTO_SPOT,
@@ -32,19 +32,19 @@ import {
   nearestSitBench, SIT_BENCHES,
   DABO, DABO_TRAIL, daboTrailNearest, daboPlazaSDF,
   SEA, SEA_OBSTACLES
-} from './world.js?v=3.18.2';
+} from './world.js?v=3.18.3';
 import {
   T as tr, fmt as tfmt, t, getLocale, setLocale, toggleLocale, isEn, loc,
   startDomLocalizer, LOCALE_EVENT
-} from './strings.js?v=3.18.2';
-import { createLive } from './live.js?v=3.18.2';
-import { initRitual } from './ritual.js?v=3.18.2';
+} from './strings.js?v=3.18.3';
+import { createLive } from './live.js?v=3.18.3';
+import { initRitual } from './ritual.js?v=3.18.3';
 import {
   createMalaView, MALA_STYLES, MALA_BEADS, DEFAULT_STYLE, styleByKey
-} from './mala.js?v=3.18.2';
+} from './mala.js?v=3.18.3';
 import {
   loadSession, saveSession, clearSession, authRegister, authLogin, authMe, authLogout, authDelete, authSetAvatar, authErrorText
-} from './auth.js?v=3.18.2';
+} from './auth.js?v=3.18.3';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -374,7 +374,7 @@ const __temple = {
   sea: {
     state: () => ({ ...(store.state.sea || {}) }),
     prayBuddha: () => praySeaBuddha(),
-    prayTurtle: () => praySeaTurtle(),
+    prayDharma: () => praySeaDharma(),
     lighthouse: () => praySeaLighthouse(),
     plaque: () => openSeaPlaqueModal(),
     plaqueGift: () => seaPlaqueGift(),
@@ -1405,8 +1405,8 @@ function seaPromptInfo() {
   if (near({ x: SEA.buddha.x, z: SEA.buddha.z - 5.6 }, 3.0)) {
     return { text: t('🙏 해수관음대불께 합장 기원 (공덕 +{n})', { n: 15 }), action: praySeaBuddha };
   }
-  if (near(SEA.turtle, 3.6)) {
-    return { text: t('🐢 황금 거북이 용두귀 · 장수와 재물 덕담 (공덕 +{n})', { n: 12 }), action: praySeaTurtle };
+  if (near(SEA.dharma, 3.6)) {
+    return { text: t('🧘 달마대사 · 마음 다스리는 벽관 덕담 (공덕 +{n})', { n: 12 }), action: praySeaDharma };
   }
   if (near(SEA.lighthouse, 5.2)) {
     return { text: t('🗼 하얀 돌등대 · 등대 이야기 (공덕 +{n})', { n: 8 }), action: praySeaLighthouse };
@@ -1584,12 +1584,15 @@ function onMaaeBow(k) {
   if (sceneShow.active) { sceneShow.events.push('maae-bow' + k); }
 }
 
-/* ───────────── v3.18.0 — 해상 광장 상호작용 (해수관음대불 · 황금 거북이 · 하얀 돌등대 · 소원 목패) ───────────── */
+/* ───────────── v3.18.0 — 해상 광장 상호작용 (해수관음대불 · 달마대사 · 하얀 돌등대 · 소원 목패) ───────────── */
 function seaToday() {
   const st = store.state;
-  if (!st.sea) st.sea = { day: '', plaque: false, plaqueDay: '', buddha: 0, turtle: 0, lighthouse: 0 };
+  if (!st.sea) st.sea = { day: '', plaque: false, plaqueDay: '', buddha: 0, dharma: 0, lighthouse: 0 };
   const d = st.sea;
   if ('dragon' in d) delete d.dragon;      // v3.18.2: 용 상호작용 제거 — 이전 저장값 정리
+  // v3.18.3: 황금 거북이 덕담 횟수(turtle) → 달마대사 덕담(dharma)으로 이어받고 예전 키는 정리
+  if (d.dharma == null) d.dharma = d.turtle || 0;
+  if ('turtle' in d) delete d.turtle;
   const today = dayKey();
   if (d.day !== today) { d.day = today; d.plaque = false; save(); }
   return d;
@@ -1618,26 +1621,26 @@ function praySeaBuddha() {
   if (ok) resetInput();
   return ok;
 }
-/** 황금 거북이 용두귀 — 장수·재물 덕담 */
-function praySeaTurtle() {
+/** 달마대사 — 벽관(마음 다스리기) 덕담 */
+function praySeaDharma() {
   if (bellCd > 0 || !monk || sceneShow.active || cine.active) return false;
   if (monk.busy) return false;
   if (sit.active) standUpSit({ quiet: true });
   bellCd = 0.9;
   Sfx.wake(); vibrate(12);
-  player.rot = Math.atan2(SEA.turtle.x - player.x, SEA.turtle.z - player.z);
+  player.rot = Math.atan2(SEA.dharma.x - player.x, SEA.dharma.z - player.z);
   if (monk) monk.group.rotation.y = player.rot;
   const d = seaToday();
-  const first = !(d.turtle > 0);
+  const first = !(d.dharma > 0);
   const ok = monk.playHapjang(() => {
-    if (world && world.sea) world.sea.pulseTurtle();
+    if (world && world.sea && world.sea.pulseDharma) world.sea.pulseDharma();
     Sfx.chime(0.14); Sfx.bell(0.16); vibrate([12, 24, 12]);
     const gain = first ? 25 : 12;
-    d.turtle = (d.turtle || 0) + 1;
+    d.dharma = (d.dharma || 0) + 1;
     addMerit(gain); save(); updateHud();
-    showFloater(t('🐢 황금 거북이 덕담 +{n} 공덕', { n: gain }), { small: true, dy: 1.9 });
-    toast(first ? t('🐢 황금 거북이(용두귀)께 덕담을 받았습니다 — 장수와 재복이 함께하길 (오늘의 첫 덕담 공덕 +{n})', { n: gain })
-      : t('🐢 황금 거북이(용두귀)께 덕담을 받았습니다 — 장수와 재복이 함께하길 (공덕 +{n})', { n: gain }), 3600);
+    showFloater(t('🧘 달마대사 덕담 +{n} 공덕', { n: gain }), { small: true, dy: 1.9 });
+    toast(first ? t('🧘 달마대사께 덕담을 받았습니다 — 흔들리는 마음이 고요해집니다 (오늘의 첫 덕담 공덕 +{n})', { n: gain })
+      : t('🧘 달마대사께 덕담을 받았습니다 — 흔들리는 마음이 고요해집니다 (공덕 +{n})', { n: gain }), 3600);
   });
   if (ok) resetInput();
   return ok;
@@ -5024,7 +5027,7 @@ function updatePrompt() {
     const pondD = ((player.x - MAP.pond.x) / (MAP.pond.rx + 1.15)) ** 2 + ((player.z - MAP.pond.z) / (MAP.pond.rz + 1.15)) ** 2;
     const nearPondWish = hNow === 0 && player.z < MAP.court.maxZ && pondD <= 1;
     // v3.15.0 — 뒷산 다보탑 광장 · 마애여래불 · 소원 리본 소나무 프롬프트
-    // v3.18.0 — 해상 광장 (해수관음대불 · 황금 거북이 · 등대 · 목패 난간 · 복전함 · 데크)
+    // v3.18.0 — 해상 광장 (해수관음대불 · 달마대사 · 등대 · 목패 난간 · 복전함 · 데크)
     if (hNow === 0 && player.z > 25.3) {
       const seaPrompt = seaPromptInfo();
       if (seaPrompt) {
@@ -5276,7 +5279,7 @@ function onTap(clientX, clientY) {
   else if (ud.kind === 'ribbonpine') openRibbonModal(Number(String(ud.id || 'ribbon0').replace('ribbon', '')) || 0);
   // v3.18.0 — 해상 광장 상징물 · 소원 목패 난간 · 복채 점사각
   else if (ud.kind === 'seabuddha') praySeaBuddha();
-  else if (ud.kind === 'seaturtle') praySeaTurtle();
+  else if (ud.kind === 'seadharma') praySeaDharma();
   else if (ud.kind === 'sealighthouse') praySeaLighthouse();
   else if (ud.kind === 'wishplaque') openSeaPlaqueModal();
   else if (ud.kind === 'bokchae') toast(t('🔮 복채 점사각 · 아직 준비 중입니다') + ' — ' + t('복채로또 정식 출시 후 열립니다 — 조금만 기다려 주세요 🙏'), 3400);

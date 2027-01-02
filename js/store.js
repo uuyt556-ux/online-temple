@@ -48,7 +48,7 @@ export function defaultState() {
     // v3.15.0 — 뒷산 다보탑 · 마애여래불 · 소원 리본 소나무
     dabotap: { day: '', tapdolBonus: false, pagodaPray: false, maae: 0, maaeDay: '', wish: '', wishAt: 0, ribbonDay: '', ribbonMask: 0, tapdolDay: '' },
     // v3.18.0 — 해상 광장 (소원 목패 · 덕담 기록)
-    sea: { day: '', plaque: false, plaqueDay: '', buddha: 0, turtle: 0, dragon: 0, lighthouse: 0 },
+    sea: { day: '', plaque: false, plaqueDay: '', buddha: 0, dharma: 0, lighthouse: 0 },
     // v3.17.0 — 매일 1분 '범종 3타 & 오늘의 법구' 연속 접속(스트릭) 보상 (Asia/Seoul 날짜 기준)
     ritual: {
       lastDay: '', streak: 0, best: 0, total: 0,
@@ -87,6 +87,9 @@ function loadState() {
     merged.joint = Object.assign(base.joint, saved.joint || {});
     merged.dabotap = Object.assign(base.dabotap, saved.dabotap || {});
     merged.sea = Object.assign(base.sea, saved.sea || {});
+    // v3.18.3: 예전 거북이 덕담 횟수(turtle) → 달마대사(dharma)로 이어받기
+    if (saved.sea && saved.sea.dharma == null && saved.sea.turtle != null) merged.sea.dharma = saved.sea.turtle;
+    delete merged.sea.turtle; delete merged.sea.dragon;
     merged.ritual = Object.assign(base.ritual, saved.ritual || {});
     merged.wishLamp = Object.assign(base.wishLamp, saved.wishLamp || {});
     if (!Array.isArray(merged.wishLamp.history)) merged.wishLamp.history = [];

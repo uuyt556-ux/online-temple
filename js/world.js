@@ -360,7 +360,7 @@ export const SEA = {
   bridge: { half: 3.4, outerHalf: 3.95, z0: 29.9, z1: 74.0 },                // 해상 돌다리 (걸을 수 있는 반폭 3.4m · 난간 포함 3.95m)
   plaza: { cx: 0, cz: 92.0, r: 18.5, walkR: 17.72, rimR: 18.12 },            // 바다 광장 (원형)
   buddha: { x: 0, z: 104.2, r: 4.6, yaw: Math.PI },                          // 해수관음대불 (광장 안쪽 · 바다를 등지고 다리 쪽을 바라본다)
-  turtle: { x: -9.4, z: 81.6, r: 2.5, yaw: 0.97 },                           // 황금 거북이(용두귀) 포토존 (v3.18.2: 고정형 3면 입체 릴리프)
+  dharma: { x: -9.4, z: 81.6, r: 2.5, yaw: 1.9 },                            // 달마대사 동상 (v3.18.3: 청동 달마대사 단일 3D 셸 고정 조각상 — 다리에서 올라오는 길을 향해 서 있다)
   lighthouse: { x: 20.6, z: 95.6, padR: 4.15, r: 2.15, yaw: -1.744 },        // 하얀 돌등대 곶 (광장 동쪽 바깥)
   bokchae: { x: -12.9, z: 98.0, r: 3.0, yaw: 2.006 },                        // 복채 점사각 (광장 왼쪽)
   plaqueArc: { r: 16.9, a0: -1.02, a1: -0.32, n: 8 },                        // 소원 목패 난간 (광장 오른쪽 호)
@@ -373,6 +373,12 @@ SEA.lanternSpots = [
   [14.41, 97.97, 0], [7.32, 105.77, 0], [-14.66, 86.66, 0], [14.36, 85.9, 0], [-5.2, 76.6, 0], [5.2, 76.6, 0],
   [-12.0, 104.1, SEA.deck.y], [-5.4, 104.1, SEA.deck.y]
 ];
+// v3.18.3 — 해수관음대불 은은한 상향 투광등 자리 (대좌 앞 둘레 4기) · a=정면(+z) 기준 좌우 각도 · r=대불 중심에서의 거리
+//   lx·lz = 대불 그룹 로컬 좌표 / x·z = 세계 좌표 (대불 그룹 rotation.y = π → x = bx − lx · z = bz − lz)
+SEA.buddhaLamps = [0.22, -0.22, 1.05, -1.05].map((a) => {
+  const r = 6.35, lx = Math.sin(a) * r, lz = Math.cos(a) * r;
+  return { a, r, lx, lz, x: SEA.buddha.x - lx, z: SEA.buddha.z - lz };
+});
 // 소원 목패 난간 기둥 자리 [x, z, 각도]
 SEA.rackPosts = (() => {
   const A = SEA.plaqueArc, out = [];
@@ -382,11 +388,12 @@ SEA.rackPosts = (() => {
   }
   return out;
 })();
-/* 해상 광장 장애물 — 일주문 기둥 · 대불 기단 · 거북이 좌대 · 점사각 · 복전함 · 석등 · 목패 난간 기둥 · 안내판 */
+/* 해상 광장 장애물 — 일주문 기둥 · 대불 기단 · 달마대사 좌대 · 상향 투광등 · 점사각 · 복전함 · 석등 · 목패 난간 기둥 · 안내판 */
 export const SEA_OBSTACLES = [
   { x: -2.5, z: 28.6, r: 0.68 }, { x: 2.5, z: 28.6, r: 0.68 },
   { x: SEA.buddha.x, z: SEA.buddha.z, r: 4.62 },
-  { x: SEA.turtle.x, z: SEA.turtle.z, r: 2.48 },
+  { x: SEA.dharma.x, z: SEA.dharma.z, r: 2.48 },
+  ...SEA.buddhaLamps.map((l) => ({ x: l.x, z: l.z, r: 0.42 })),
   { x: SEA.bokchae.x, z: SEA.bokchae.z, r: 3.02 },
   { x: SEA.donation.x, z: SEA.donation.z, r: 0.92 },
   ...SEA.lanternSpots.map(([x, z]) => ({ x, z, r: 0.52 })),
@@ -6155,11 +6162,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
     });
     const babyLoader = new THREE.TextureLoader();
-    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.18.2'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha.webp?v=3.18.3'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       babyPhotoMat.map = tex; babyPhotoMat.emissiveMap = tex; babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
-    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.18.2'), (tex) => {
+    babyLoader.load(babyAsset('assets/baby-buddha-normal.webp?v=3.18.3'), (tex) => {
       tex.anisotropy = maxAniso;
       babyPhotoMat.normalMap = tex; babyPhotoMat.normalScale.set(0.85, 0.85); babyPhotoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6886,11 +6893,11 @@ export function createWorld(THREE, renderer, opts = {}) {
       alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
     });
     const hLoader = new THREE.TextureLoader();
-    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.18.2'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101.webp?v=3.18.3'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
     }, undefined, () => {});
-    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.18.2'), (tex) => {
+    hLoader.load(hAsset('assets/hotei-v3101-normal.webp?v=3.18.3'), (tex) => {
       tex.anisotropy = maxAniso;
       photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
     }, undefined, () => {});
@@ -6953,7 +6960,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 평면 사진 유지 */ }
     };
     hHmImg.onerror = () => {};
-    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.18.2');
+    hHmImg.src = hAsset('assets/hotei-v3101-height.png?v=3.18.3');
 
     // 3) 머리 뒤 3D 금빛 두광 — 원광 테 2겹 + 은은한 빛무리
     const texHalo = canvasTex(256, 256, (g, w, h) => {
@@ -8405,7 +8412,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall2Taenghwa'; tgMesh.position.set(cx, tgY, H2.backZ + 0.215); hall2.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.18.2'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall2-taenghwa.webp?v=3.18.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tgMat.map = tex; tgMat.emissiveMap = tex; tgMat.needsUpdate = true;
         reclineInfo.taenghwaTex = tex;
@@ -8443,11 +8450,11 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.36,
         alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
       });
-      recLoader.load(recAsset('assets/recline-v382.webp?v=3.18.2'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382.webp?v=3.18.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         recPhotoMat.map = tex; recPhotoMat.emissiveMap = tex; recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
-      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.18.2'), (tex) => {
+      recLoader.load(recAsset('assets/recline-v382-normal.webp?v=3.18.3'), (tex) => {
         tex.anisotropy = maxAniso;
         recPhotoMat.normalMap = tex; recPhotoMat.normalScale.set(1.0, 1.0); recPhotoMat.needsUpdate = true;
       }, undefined, () => {});
@@ -8571,7 +8578,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       recHmImg.onerror = () => {};
-      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.18.2');
+      recHmImg.src = recAsset('assets/recline-v382-height.png?v=3.18.3');
 
       // (3) 3D 금빛 두광 — 머리 뒤 원광(광선·연꽃잎·동심 테) 캔버스 + 입체 금테 2겹
       const texRecHalo = canvasTex(512, 512, (g, w, h) => {
@@ -9088,7 +9095,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       tgMesh.name = 'hall3Taenghwa'; tgMesh.position.set(0, tgY, H3.hBack + 0.205); hall3.add(tgMesh);
       const tgAsset = (p) => { try { return new URL(p, document.baseURI).href; } catch (e) { return './' + p; } };
       const tgLoader = new THREE.TextureLoader();
-      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.18.2'), (tex) => {
+      tgLoader.load(tgAsset('assets/hall3-taenghwa.webp?v=3.18.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: 야간 경관조명 등록 때 unshareGroupMats(hall3) 가 재질을 복제하므로
         // 텍스처는 비동기 로드 후 실제 메시에 붙어 있는 재질(복제본 포함)에 넣는다 (v3.14.2 에서 하얀 벽으로 날아가던 원인)
@@ -9182,7 +9189,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         emissive: 0xffffff, emissiveIntensity: 0.34,
         alphaTest: 0.46, alphaToCoverage: false, side: THREE.FrontSide
       });
-      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.18.2'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110.webp?v=3.18.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         // v3.14.3: unshareGroupMats(hall3) 로 복제된 평면 사진 재질(medicineFlatPhoto)에도 함께 적용
         const applyMedTex = (m) => { if (!m) return; m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; };
@@ -9190,7 +9197,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         const fp = hall3.getObjectByName('medicineFlatPhoto');
         if (fp && fp.material && fp.material !== medPhotoMat) applyMedTex(fp.material);
       }, undefined, () => {});
-      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.18.2'), (tex) => {
+      medLoader.load(medAsset('assets/medicine-v3110-normal.webp?v=3.18.3'), (tex) => {
         tex.anisotropy = maxAniso;
         const applyMedN = (m) => { if (!m) return; m.normalMap = tex; m.normalScale.set(1.0, 1.0); m.needsUpdate = true; };
         applyMedN(medPhotoMat);
@@ -9307,7 +9314,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       medHmImg.onerror = () => {};
-      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.18.2');
+      medHmImg.src = medAsset('assets/medicine-v3110-height.png?v=3.18.3');
       // 금빛 광휘 (사진 광배 뒤 은은한 후광)
       const medHaloMat = haloGlowMat.clone(); medHaloMat.opacity = 0.42; medHaloMat.color = new THREE.Color(0xffd98a);
       const hx = (MED.headU - 0.5) * MED.w, hy = MED.headV * MED.h;
@@ -9782,11 +9789,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     };
 
     // 컬러(알파 매트) · 노멀맵 텍스처
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.18.2'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152.webp?v=3.18.3'), (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       stoneMat.map = tex; stoneMat.emissiveMap = tex; stoneMat.needsUpdate = true; statueInfo.photo = true;
     }, undefined, () => {});
-    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.18.2'), (tex) => {
+    statueLoader.load(statueAsset('assets/bronze-buddha-v3152-normal.webp?v=3.18.3'), (tex) => {
       tex.anisotropy = maxAniso;
       stoneMat.normalMap = tex; stoneMat.normalScale.set(1.1, 1.1); stoneMat.needsUpdate = true; statueInfo.normal = true;
     }, undefined, () => {});
@@ -9851,7 +9858,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       } catch (e) { /* 실패 시 기존 조형 유지 */ }
     };
     stHm.onerror = () => {};
-    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.18.2');
+    stHm.src = statueAsset('assets/bronze-buddha-v3152-height.png?v=3.18.3');
 
     // ── 하단 업라이팅 조명 4기 (3D 지중등 기구) + 밤 금빛 빛 콘 (AdditiveBlending · PointLight 0개) ──
     const statueUplight = { count: 0, cones: [], coneMat: null, lensMat: null, poolMat: null, pool: null, fixtures: [] };
@@ -12173,7 +12180,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       // 사진 부조 면 재질 — 팔각 8면에 repeat.x = 8 로 한 면당 한 장씩 반복
       const pgFaceMat = (name, nightI = 0.30) => {
         const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0 });
-        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.18.2`), (tex) => {
+        pgLoader.load(pgAsset(`assets/pagoda-v3152-${name}.webp?v=3.18.3`), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(8, 1);
           mat.map = tex; mat.emissiveMap = tex; mat.needsUpdate = true;
@@ -12184,7 +12191,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       };
       // 옥개석 지붕 돌 타일 · 처마 아랫면 재질
       const pgRoofTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0.02, emissive: 0x000000, emissiveIntensity: 0.0, side: THREE.DoubleSide });
-      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.18.2'), (tex) => {
+      pgLoader.load(pgAsset('assets/pagoda-v3152-roof.webp?v=3.18.3'), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(8, 1);
         pgRoofTopMat.map = tex; pgRoofTopMat.emissiveMap = tex; pgRoofTopMat.needsUpdate = true;
@@ -12588,11 +12595,11 @@ export function createWorld(THREE, renderer, opts = {}) {
         });
         // 뒷면(화강암 바위 볼륨) 재질 — texDaboBoulder 타일 (uv 를 월드 미터로)
         const mGrottoBack = new THREE.MeshStandardMaterial({ map: texDaboBoulder, color: 0xb4ac9b, roughness: 0.96, metalness: 0.01, side: THREE.FrontSide });
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.18.2'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152.webp?v=3.18.3'), (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
           photoMat.map = tex; photoMat.needsUpdate = true; grottoInfo.photo = true;
         }, undefined, () => {});
-        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.18.2'), (tex) => {
+        grottoLoader.load(grottoAsset('assets/maae-grotto-v3152-normal.webp?v=3.18.3'), (tex) => {
           tex.anisotropy = maxAniso; photoMat.normalMap = tex; photoMat.normalScale.set(1.05, 1.05); photoMat.needsUpdate = true; grottoInfo.normal = true;
         }, undefined, () => {});
 
@@ -12718,7 +12725,7 @@ export function createWorld(THREE, renderer, opts = {}) {
           } catch (e) { /* 실패 시 평면 사진 유지 */ }
         };
         gHm.onerror = () => {};
-        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.18.2');
+        gHm.src = grottoAsset('assets/maae-grotto-v3152-height.png?v=3.18.3');
 
         // 터치 판정용 — 석굴 부처님을 터치하면 기원 시트
         {
@@ -13146,7 +13153,7 @@ export function createWorld(THREE, renderer, opts = {}) {
      v3.18.0 — 해상 돌다리 · 바다 광장 (일주문 너머 바다 방향)
      · 일주문 앞 돌마당(25.3~29.9) → 넓고 긴 화강암 해상 돌다리(29.9~74.0 · 폭 7.9m)
        → 바다 위 원형 석조 광장(중심 0,92 · 반지름 18.5m)
-     · 중앙 해수관음대불 · 황금 거북이(용두귀) · 하얀 돌등대 (v3.18.2: 용 동상 제거)
+     · 중앙 해수관음대불 · 달마대사 동상 · 하얀 돌등대 (v3.18.3: 거북이 → 달마대사 · 대불 은은한 상향 조명)
      · 복채 점사각(왼쪽) · 소원 목패 난간 & 바다 복전함(오른쪽) · 파도 명상 데크(바다 끝)
      · 새 PointLight 0개 — emissive 재질 + 가산(additive) 빛 웅덩이/후광/빛줄기만 쓴다.
      ══════════════════════════════════════════════════════════════════════ */
@@ -13155,9 +13162,11 @@ export function createWorld(THREE, renderer, opts = {}) {
     glows: [],            // { mat, night, day } — applyNightLand 에서 밤에만 켜는 가산 광
     spin: null,           // 등대 회전 빛줄기 그룹
     spinSpeed: 0.32,
-    pulse: 0,             // 황금 거북이 덕담 펄스
+    pulse: 0,             // 달마대사 덕담 펄스
     buddhaPulse: 0,       // 해수관음대불 합장 기원 펄스 (금빛 후광 번짐)
-    turtleHalo: null, turtleRingMat: null, buddhaHalo: null, lampGlow: null,
+    dharmaHalo: null, dharmaRingMat: null, buddhaHalo: null, lampGlow: null,
+    upBeamMats: [],       // v3.18.3 — 대불 상향 투광 빔 재질(가산) · 밤/날씨 보정에 쓴다
+    wetK: 0,              // v3.18.3 — 현재 기후(비·눈·안개) 정도 (updateWeather 에서 갱신)
     nightK: 0,            // v3.18.1 — 현재 밤 정도(0~1) · 후광 발광을 밤에만 켜기 위해 보관
     lampCore: null, lampDay: null, lampNight: null,
     info: {}
@@ -13586,11 +13595,11 @@ export function createWorld(THREE, renderer, opts = {}) {
         alphaTest: 0.44, alphaToCoverage: false, side: THREE.FrontSide
       });
       const loader = new THREE.TextureLoader();
-      loader.load(assetUrl(`assets/${opt.key}.${opt.ext || 'webp'}?v=3.18.2`), (tex) => {
+      loader.load(assetUrl(`assets/${opt.key}.${opt.ext || 'webp'}?v=3.18.3`), (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
         photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
       }, undefined, () => {});
-      loader.load(assetUrl(`assets/${opt.key}-normal.webp?v=3.18.2`), (tex) => {
+      loader.load(assetUrl(`assets/${opt.key}-normal.webp?v=3.18.3`), (tex) => {
         tex.anisotropy = maxAniso; photoMat.normalMap = tex; photoMat.normalScale.set(1.0, 1.0); photoMat.needsUpdate = true;
       }, undefined, () => {});
       const g = new THREE.Group(); g.name = opt.name; g.position.set(opt.tx || 0, opt.ty || 0, opt.tz || 0);
@@ -13613,26 +13622,101 @@ export function createWorld(THREE, renderer, opts = {}) {
         } catch (e) { /* 실패 시 평면 사진 유지 */ }
       };
       img.onerror = () => {};
-      img.src = assetUrl(`assets/${opt.key}-height.png?v=3.18.2`);
+      img.src = assetUrl(`assets/${opt.key}-height.png?v=3.18.3`);
       return info;
     };
     const goldBackMat = pushMat('gold', new THREE.MeshStandardMaterial({ color: 0xb98a3c, roughness: 0.46, metalness: 0.62, emissive: 0x3a2808, emissiveIntensity: 0.40, side: THREE.DoubleSide, envMapIntensity: 0.8 }));
-    /* v3.18.2 — 고정형 3면 황금 거북이 입상: 카메라·플레이어 이동에 따라 절대 회전하지 않는다(빌보드·각도 전환 없음).
-       · 월드에 고정된 3개의 높이맵 3D 입체 릴리프(정면 +z · 좌측면 +x · 우측면 −x)를 교차 배치
-       · 각 면 = buildSeaPhotoRelief(투명 PNG + 높이맵/노멀맵 → 앞면 실사 + 금동 배면 볼륨) — 어느 방향에서도 입체감 있는 황금 거북이 */
-    const buildFixedGoldRelief = (opt) => {
-      const g = new THREE.Group(); g.name = opt.name; (opt.parent || seaGroup).add(g);
-      const panels = [];
-      for (const p of opt.panels) {
-        const w = p.w * opt.pxScale, h = p.h * opt.pxScale;
-        const info = buildSeaPhotoRelief({
-          key: p.key, ext: 'png', name: opt.name + '-' + p.key, w, h, df: p.df, db: p.db,
-          tx: p.tx || 0, ty: opt.y, tz: p.tz || 0, ry: p.ry || 0, backMat: goldBackMat, parent: g, emissiveI: 0.15
-        });
-        regNightMat(info.photoMat, { kind: 'seaGoldPhoto', nightI: opt.nightI != null ? opt.nightI : 0.28, nightCol: new THREE.Color(0xffc87e) });
-        panels.push({ key: p.key, group: info.group, mat: info.photoMat, info, w, h });
+    /* v3.18.3 — 달마대사 단일 고정 조각상(물체 3D 셸) — 빌보드·카메라 회전·각도 전환 없음.
+       · 하나의 높이맵(assets/sea-dharma-height.png)에서 앞면 릴리프(+z) · 청동 뒷면(−z) · 실루엣 옆면 띠(rim)를 만들어
+         정면·사선·측면·후면 어디서 봐도 한 덩어리 입체로 이어진다(패널 교차·겹침 없음 · watertight)
+       · R=f 앞면 높이 · G=g 뒷면 높이 · B=dome · A=alpha → 앞면 z = rim + f·df · 뒷면 z = −rim − g·db */
+    const buildDharmaShellGeo = (st, hm) => {
+      const gw = hm.width, gh = hm.height, px = hm.data;
+      const posF = new Float32Array(gw * gh * 3), posB = new Float32Array(gw * gh * 3), uvs = new Float32Array(gw * gh * 2), al = new Float32Array(gw * gh);
+      for (let j = 0; j < gh; j++) {
+        const v = 1 - j / (gh - 1), y = v * st.h;
+        for (let i = 0; i < gw; i++) {
+          const k = j * gw + i, o = k * 4, u = i / (gw - 1), x = (u - 0.5) * st.w;
+          posF[k * 3] = x; posF[k * 3 + 1] = y; posF[k * 3 + 2] = st.rim + (px[o] / 255) * st.df;
+          posB[k * 3] = x; posB[k * 3 + 1] = y; posB[k * 3 + 2] = -st.rim - (px[o + 1] / 255) * st.db;
+          uvs[k * 2] = u; uvs[k * 2 + 1] = v; al[k] = px[o + 3] / 255;
+        }
       }
-      return { group: g, name: opt.name, panels, views: panels, relief: true };
+      const cw = gw - 1, ch = gh - 1;
+      const inside = new Uint8Array(cw * ch);
+      for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+        const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1;
+        if (Math.max(al[a], al[b], al[c], al[d]) >= 0.16) inside[j * cw + i] = 1;
+      }
+      const inCell = (j, i) => (i >= 0 && i < cw && j >= 0 && j < ch) ? inside[j * cw + i] : 0;
+      const idxF = [], idxB = [], rimPos = [];
+      const addRim = (k0, k1) => {
+        const k0f = k0 * 3, k1f = k1 * 3;
+        rimPos.push(
+          posF[k0f], posF[k0f + 1], posF[k0f + 2], posF[k1f], posF[k1f + 1], posF[k1f + 2], posB[k1f], posB[k1f + 1], posB[k1f + 2],
+          posF[k0f], posF[k0f + 1], posF[k0f + 2], posB[k1f], posB[k1f + 1], posB[k1f + 2], posB[k0f], posB[k0f + 1], posB[k0f + 2]
+        );
+      };
+      for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+        if (!inside[j * cw + i]) continue;
+        const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1;
+        idxF.push(a, c, b, b, c, d);
+        idxB.push(a, b, c, b, d, c);
+        if (!inCell(j - 1, i)) addRim(a, b);   // 위 변
+        if (!inCell(j, i + 1)) addRim(b, d);   // 오른 변
+        if (!inCell(j + 1, i)) addRim(d, c);   // 아래 변
+        if (!inCell(j, i - 1)) addRim(c, a);   // 왼 변
+      }
+      const mkIdx = (pos, idx) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+        return g;
+      };
+      const rimGeo = new THREE.BufferGeometry();
+      rimGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rimPos), 3));
+      rimGeo.computeVertexNormals(); rimGeo.computeBoundingSphere();
+      return { front: mkIdx(posF, idxF), back: mkIdx(posB, idxB), rim: rimGeo, frontTris: idxF.length / 3, backTris: idxB.length / 3, rimTris: rimPos.length / 9 };
+    };
+    const buildSeaDharmaShell = (opt) => {
+      // opt: { key, name, w, h, df, db, rim, parent, tx, ty, tz, backMat, rimMat, emissiveI }
+      const photoMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff, roughness: 0.48, metalness: 0.34, envMapIntensity: 0.72,
+        emissive: 0xffffff, emissiveIntensity: opt.emissiveI != null ? opt.emissiveI : 0.14,
+        alphaTest: 0.42, alphaToCoverage: false, side: THREE.FrontSide
+      });
+      const loader = new THREE.TextureLoader();
+      loader.load(assetUrl(`assets/${opt.key}.png?v=3.18.3`), (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+        photoMat.map = tex; photoMat.emissiveMap = tex; photoMat.needsUpdate = true;
+      }, undefined, () => {});
+      loader.load(assetUrl(`assets/${opt.key}-normal.webp?v=3.18.3`), (tex) => {
+        tex.anisotropy = maxAniso; photoMat.normalMap = tex; photoMat.normalScale.set(1.05, 1.05); photoMat.needsUpdate = true;
+      }, undefined, () => {});
+      const g = new THREE.Group(); g.name = opt.name; g.position.set(opt.tx || 0, opt.ty || 0, opt.tz || 0);
+      (opt.parent || seaGroup).add(g);
+      const flat = new THREE.Mesh(new THREE.PlaneGeometry(opt.w, opt.h), photoMat);
+      flat.position.set(0, opt.h / 2, 0.002); g.add(flat);
+      const info = { group: g, photoMat, relief: false, shell: false, frontTris: 0, backTris: 0, rimTris: 0, w: opt.w, h: opt.h };
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const cv = document.createElement('canvas'); cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
+          const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(img, 0, 0);
+          const geo = buildDharmaShellGeo({ w: opt.w, h: opt.h, df: opt.df, db: opt.db, rim: opt.rim }, c2.getImageData(0, 0, cv.width, cv.height));
+          g.remove(flat);
+          const back = new THREE.Mesh(geo.back, opt.backMat); back.name = opt.name + 'Back'; back.castShadow = true;
+          const rim = new THREE.Mesh(geo.rim, opt.rimMat); rim.name = opt.name + 'Rim'; rim.castShadow = true;
+          const front = new THREE.Mesh(geo.front, photoMat); front.name = opt.name + 'Front';
+          g.add(back, rim, front);
+          info.relief = true; info.shell = true;
+          info.frontTris = geo.frontTris; info.backTris = geo.backTris; info.rimTris = geo.rimTris;
+        } catch (e) { /* 실패 시 평면 사진 유지 */ }
+      };
+      img.onerror = () => {};
+      img.src = assetUrl(`assets/${opt.key}-height.png?v=3.18.3`);
+      return info;
     };
 
     /* ══════════ 4) 중앙 랜드마크 — 해수관음대불 (v3.18.1 대표님 첨부 황금 입상 불상 · 높이맵 3D 입체 릴리프 · 금동 연화대좌 · 절제된 후광) ══════════ */
@@ -13691,7 +13775,7 @@ export function createWorld(THREE, renderer, opts = {}) {
         key: 'sea-buddha-gold', ext: 'png', name: 'seaBuddhaGold', w: BW, h: BH, df: 0.78, db: 0.95,
         tx: 0, ty: 0.02, tz: 0, ry: 0, backMat: goldBackMat, parent: B, emissiveI: 0.15
       });
-      regNightMat(buddhaInfo.photoMat, { kind: 'seaGoldPhoto', nightI: 0.30, nightCol: new THREE.Color(0xffc87e) });
+      regNightMat(buddhaInfo.photoMat, { kind: 'seaGoldPhoto', nightI: 0.34, nightCol: new THREE.Color(0xffbe68) });
       seaRig.info.buddha = buddhaInfo;
       // 3D 금동 두광 테두리 — 투조 광배를 감싸는 입체 링 + 화염 광선 + 뒤판 (측면·사선에서도 두께가 살아난다)
       const halo3RingMat = pushMat('gold', new THREE.MeshStandardMaterial({ color: 0xd9a54a, metalness: 0.80, roughness: 0.34, emissive: 0x3c2408, emissiveIntensity: 0.26, envMapIntensity: 0.9 }));
@@ -13731,6 +13815,91 @@ export function createWorld(THREE, renderer, opts = {}) {
       baseRing.rotation.x = -Math.PI / 2; baseRing.position.set(0, 0.035, 0); G.add(baseRing);
       const frontPool = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), poolMat);
       frontPool.rotation.x = -Math.PI / 2; frontPool.position.set(0, 0.032, 6.0); G.add(frontPool);
+
+      /* ── v3.18.3 — 은은한 금빛 상향 투광(업라이트) — 새 PointLight 0개(23 유지 · shadowMap.autoUpdate=false 그대로) ──
+         · 대좌 앞 둘레 소형 청동 투광등 4기(석조 받침 + 청동 몸체 + 금빛 렌즈)
+         · 렌즈에서 대불 몸통·얼굴 쪽으로 부드럽게 퍼지는 가산 빛 원뿔(AdditiveBlending · depthWrite:false)
+           — 낮엔 거의 꺼지고, applyNightLand(k) 로 밤·안개·비·눈에서 은은하게 켜진다 */
+      {
+        const UP_TILT = 0.72;                 // 렌즈 기울기(수직에서 대불 안쪽으로)
+        const UP_HG_Y = 0.20, UP_LEN = 0.36;  // 기구 몸체 높이 · 렌즈까지 길이
+        const housingMat = pushMat('gold', new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.72, roughness: 0.42, emissive: 0x2c1c08, emissiveIntensity: 0.26, envMapIntensity: 0.8 }));
+        regNightMat(housingMat, { kind: 'seaUplight', nightI: 0.42, nightCol: new THREE.Color(0xffc878) });
+        const upLensMat = addGlow(new THREE.MeshBasicMaterial({ color: 0xffdf9e, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 0.95, 0.30);
+        const upLensGlowMat = addGlow(new THREE.SpriteMaterial({ map: texGlow, color: 0xffc878, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), 0.50, 0.0);
+        const upPoolMat = addGlow(new THREE.MeshBasicMaterial({ map: texSeaPool, color: 0xffc070, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), 0.34, 0.0);
+        // 가산 빛 원뿔 — 부드러운 셰이더: 원뿔 실루엣 가장자리는 0 으로 사그라들고(edge), 꼭짓점(렌즈)에서 위로 갈수록 은은해진다(along)
+        const upBeamUniforms = { uColor: { value: new THREE.Color(0xffc978) }, uOpacity: { value: 0 } };
+        const upBeamMat = new THREE.ShaderMaterial({
+          uniforms: upBeamUniforms,
+          vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vT; void main(){ vT = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+          fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec3 vN; varying vec3 vV; varying float vT; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float edge = smoothstep(0.02, 0.78, f); float along = mix(1.0, 0.24, pow(vT, 1.15)); float a = edge * edge * along * uOpacity; gl_FragColor = vec4(uColor * a, a); }',
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false
+        });
+        // applyNightLand(k) 가 opacity 를 호출하면 셰이더 uniform 으로 전달되게 프록시를 등록
+        seaRig.glows.push({ mat: { set opacity(v) { upBeamUniforms.uOpacity.value = v; } }, night: 0.22, day: 0.0 });
+        seaRig.upBeamMats.push({ get opacity() { return upBeamUniforms.uOpacity.value; }, set opacity(v) { upBeamUniforms.uOpacity.value = v; }, userData: { baseOp: 0.22 } });
+        // 대불 몸통 아래쪽을 감싸 올리는 은은한 금빛 워시 (가산 스프라이트 · 낮 0.02 → 밤 0.13)
+        const upWashMat = addGlow(new THREE.SpriteMaterial({ map: texGlow, color: 0xffb45c, transparent: true, opacity: 0.02, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), 0.13, 0.02);
+        const upWash = new THREE.Sprite(upWashMat); upWash.position.set(0, SEAT + 2.6, 0.85); upWash.scale.set(5.6, 6.8, 1); upWash.name = 'buddhaUplightWash'; G.add(upWash);
+        const lampGeoBase = new THREE.CylinderGeometry(0.30, 0.36, 0.14, 10);
+        const lampGeoCollar = new THREE.CylinderGeometry(0.22, 0.26, 0.08, 12);
+        const lampGeoBody = new THREE.CylinderGeometry(0.15, 0.19, 0.34, 12);
+        const lampGeoLens = new THREE.CircleGeometry(0.125, 14);
+        const upBeamGeo = (len, rTop) => {
+          const radial = 20, hSeg = 10, pos = [], uvs = [], idx = [];
+          for (let j = 0; j <= hSeg; j++) {
+            const t = j / hSeg, rr = 0.10 + (rTop - 0.10) * Math.pow(t, 1.12), y = len * t;
+            for (let i = 0; i <= radial; i++) {
+              const a = (i / radial) * Math.PI * 2;
+              pos.push(Math.cos(a) * rr, y, Math.sin(a) * rr);
+              uvs.push(i / radial, t);
+            }
+          }
+          const row = radial + 1;
+          for (let j = 0; j < hSeg; j++) for (let i = 0; i < radial; i++) {
+            const a = j * row + i, b2 = a + 1, c = a + row, d = b2 + row;
+            idx.push(a, c, b2, b2, c, d);
+          }
+          const g2 = new THREE.BufferGeometry();
+          g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          g2.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          g2.setIndex(idx); g2.computeVertexNormals(); g2.computeBoundingSphere();
+          return g2;
+        };
+        const mkUpBeam = (from, tgt, rTop) => {
+          const dir = new THREE.Vector3().subVectors(tgt, from);
+          const len = dir.length(); dir.normalize();
+          const m = new THREE.Mesh(upBeamGeo(len, rTop), upBeamMat);
+          m.position.copy(from);
+          m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          m.frustumCulled = false; m.name = 'buddhaUplightBeam';
+          G.add(m);
+        };
+        S.buddhaLamps.forEach((lp) => {
+          const lg = new THREE.Group();
+          lg.position.set(lp.lx, 0, lp.lz);
+          lg.rotation.y = Math.atan2(-lp.lx, -lp.lz);      // 로컬 +z → 대불 중심(안쪽)
+          lg.name = 'buddhaUplightFixture';
+          G.add(lg);
+          put(lg, lampGeoBase, stoneDark, 0, 0.07, 0);
+          put(lg, lampGeoCollar, goldDark, 0, 0.17, 0);
+          const hg = new THREE.Group(); hg.position.set(0, UP_HG_Y, 0); hg.rotation.x = UP_TILT; lg.add(hg);
+          put(hg, lampGeoBody, housingMat, 0, 0.17, 0);
+          const ring = put(hg, new THREE.TorusGeometry(0.155, 0.025, 8, 16), goldLight, 0, 0.335, 0); ring.rotation.x = Math.PI / 2;
+          const lens = new THREE.Mesh(lampGeoLens, upLensMat); lens.rotation.x = -Math.PI / 2; lens.position.set(0, 0.346, 0); hg.add(lens);
+          const sp = new THREE.Sprite(upLensGlowMat); sp.position.set(0, 0.38, 0); sp.scale.set(1.5, 1.5, 1); hg.add(sp);
+          const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), upPoolMat);
+          pool.rotation.x = -Math.PI / 2; pool.position.set(lp.lx, 0.026, lp.lz); G.add(pool);
+          // 렌즈 위치(대불 그룹 로컬) → 빔 시작점
+          const st = Math.sin(UP_TILT), ct = Math.cos(UP_TILT);
+          const ly = UP_HG_Y + UP_LEN * ct, lz2 = UP_LEN * st;
+          const ry = Math.atan2(-lp.lx, -lp.lz);
+          const from = new THREE.Vector3(lp.lx + lz2 * Math.sin(ry), ly, lp.lz + lz2 * Math.cos(ry));
+          const tgt = new THREE.Vector3(lp.lx * 0.22, 8.1, 0.12);
+          mkUpBeam(from, tgt, 1.75);
+        });
+      }
       // 이름 석비 (대불 앞 오른쪽) — 그대로 유지
       {
         const st = new THREE.Group(); st.position.set(3.0, 0, 5.6); G.add(st);
@@ -13758,14 +13927,18 @@ export function createWorld(THREE, renderer, opts = {}) {
       hit.position.set(0, 8.5, 0); hit.userData = { kind: 'seabuddha' }; G.add(hit); hitMeshes.push(hit);
     }
 
-    /* ══════════ 5) 대표님 첨부 상징물 ① 황금 거북이(용두귀) — v3.18.2 고정형 3면 입체 릴리프(회전 없음) + 3D 팔각 금동 좌대 ══════════ */
-    const turtleGroup = new THREE.Group();
-    turtleGroup.name = 'seaGoldenTurtle';
-    turtleGroup.position.set(S.turtle.x, 0, S.turtle.z);
-    turtleGroup.rotation.y = S.turtle.yaw;
-    seaGroup.add(turtleGroup);
+    /* ══════════ 5) 달마대사 동상 — v3.18.3 청동 좌상 단일 3D 셸(앞면 실사 릴리프 + 청동 뒷면 + 옆면 두께) · 월드 고정 조각상 + 3D 팔각 금동 좌대 ══════════ */
+    const dharmaBackMat = pushMat('gold', new THREE.MeshStandardMaterial({ color: 0x7c6544, roughness: 0.50, metalness: 0.55, emissive: 0x2a1c0a, emissiveIntensity: 0.30, side: THREE.DoubleSide, envMapIntensity: 0.7 }));
+    regNightMat(dharmaBackMat, { kind: 'seaDharmaBack', nightI: 0.28, nightCol: new THREE.Color(0xffc27a) });
+    const dharmaRimMat = pushMat('gold', new THREE.MeshStandardMaterial({ color: 0x6a5636, roughness: 0.46, metalness: 0.60, emissive: 0x261a0c, emissiveIntensity: 0.28, side: THREE.DoubleSide, envMapIntensity: 0.7 }));
+    regNightMat(dharmaRimMat, { kind: 'seaDharmaRim', nightI: 0.26, nightCol: new THREE.Color(0xffbe74) });
+    const dharmaGroup = new THREE.Group();
+    dharmaGroup.name = 'seaDharmaStatue';
+    dharmaGroup.position.set(S.dharma.x, 0, S.dharma.z);
+    dharmaGroup.rotation.y = S.dharma.yaw;
+    seaGroup.add(dharmaGroup);
     {
-      const G = turtleGroup;
+      const G = dharmaGroup;
       // 2단 팔각 돌 좌대
       const p1 = put(G, new THREE.CylinderGeometry(2.95, 3.2, 0.36, 8), stonePlain, 0, 0.18, 0); p1.rotation.y = Math.PI / 8;
       const p2 = put(G, new THREE.CylinderGeometry(2.45, 2.7, 0.34, 8), stoneCap, 0, 0.52, 0); p2.rotation.y = Math.PI / 8;
@@ -13780,40 +13953,39 @@ export function createWorld(THREE, renderer, opts = {}) {
         }
         makeInst(new THREE.ConeGeometry(0.5, 1, 6), goldDark, sp, G);
       }
-      // v3.18.1 — 3D 팔각 황금 받침대 (돌 좌대 위 금동 단차)
+      // 3D 팔각 황금 받침대 (돌 좌대 위 금동 단차)
       const g1 = put(G, new THREE.CylinderGeometry(2.42, 2.62, 0.24, 8), goldDark, 0, 0.82, 0); g1.rotation.y = Math.PI / 8;
       const g2 = put(G, new THREE.CylinderGeometry(2.14, 2.30, 0.16, 8), goldMat, 0, 0.99, 0); g2.rotation.y = Math.PI / 8;
       const gBand = put(G, new THREE.TorusGeometry(2.36, 0.055, 8, 8), goldLight, 0, 0.94, 0); gBand.rotation.x = Math.PI / 2; gBand.rotation.z = Math.PI / 8;
       const TOP = 1.07;        // 3D 황금 받침대 윗면
-      // ── v3.18.2 황금 거북이 고정형 3면 입체 릴리프 — 카메라·플레이어가 움직여도 절대 회전하지 않는다 ──
-      //    정면(+z, 앞면 실사 + 금동 배면 볼륨) · 좌측면(+x) · 우측면(−x) 패널을 월드에 고정 교차 배치
-      const TPX = 2.25 / 1246;       // 원본 픽셀 → 월드 배율 (정면 bbox 1526×1246 → 높이 2.25m)
-      const turtleInfo = buildFixedGoldRelief({
-        parent: G, name: 'seaTurtleGoldStatue', y: TOP, pxScale: TPX, nightI: 0.28,
-        panels: [
-          { key: 'sea-turtle-gold-front', w: 1526, h: 1246, ry: 0, tx: 0, tz: 0.26, df: 0.44, db: 0.34 },
-          { key: 'sea-turtle-gold-left', w: 1814, h: 1187, ry: Math.PI / 2, tx: 1.12, tz: -0.94, df: 0.14, db: 0.12 },
-          { key: 'sea-turtle-gold-right', w: 1812, h: 1187, ry: -Math.PI / 2, tx: -1.12, tz: -0.94, df: 0.14, db: 0.12 },
-        ]
+      // ── v3.18.3 달마대사 — 청동 좌상 단일 3D 셸 · 월드에 고정(빌보드·카메라 회전 없음) ──
+      //    앞면(+z) 실사 릴리프 + 청동 뒷면(−z) + 실루엣 옆면 띠가 한 덩어리로 이어져 어느 각도에도 납작하거나 찢어지지 않는다
+      const DH_H = 3.15;                    // 조각상 높이 (대좌 윗면 ~ 정수리)
+      const DH_W = DH_H * 0.686;            // 대표님 첨부 컷아웃 비율 W/H = 0.686
+      const dharmaInfo = buildSeaDharmaShell({
+        key: 'sea-dharma', name: 'seaDharmaShell', parent: G,
+        tx: 0, ty: TOP + 0.01, tz: 0.0, w: DH_W, h: DH_H, df: 0.42, db: 0.44, rim: 0.13,
+        backMat: dharmaBackMat, rimMat: dharmaRimMat, emissiveI: 0.14
       });
-      // 이름 표판 — 좌대 앞 전용 명판 받침 (v3.18.1: 앞쪽 파도 장식·구체를 걷어내 가리지 않고 또렷하게)
+      regNightMat(dharmaInfo.photoMat, { kind: 'seaGoldPhoto', nightI: 0.24, nightCol: new THREE.Color(0xffc87e) });
+      // 이름 표판 — 좌대 앞 전용 명판 받침 (앞 장식이 가리지 않게 비워 둔 자리)
       {
         const tex = canvasTex(512, 128, (g, w, h) => {
           const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe8a4'); gr.addColorStop(1, '#d29a3a');
           g.fillStyle = gr; g.fillRect(0, 0, w, h);
           g.strokeStyle = '#7a4a12'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
           g.fillStyle = '#241203'; g.textAlign = 'center'; g.textBaseline = 'middle';
-          // v3.18.1 — 글자가 판 밖으로 잘리지 않게 폭에 맞춰 글씨 크기를 줄인다
-          const label = '황금 거북이 · 용두귀';
-          let fs = 62; g.font = `900 ${fs}px "TempleSerif", "Noto Serif KR", serif`;
-          while (g.measureText(label).width > w - 56 && fs > 24) { fs -= 2; g.font = `900 ${fs}px "TempleSerif", "Noto Serif KR", serif`; }
+          // 글자가 판 밖으로 잘리지 않게 폭에 맞춰 글씨 크기를 줄인다
+          const label = '달마대사';
+          let fs = 88; g.font = `900 ${fs}px "TempleSerif", "Noto Serif KR", serif`;
+          while (g.measureText(label).width > w - 64 && fs > 24) { fs -= 2; g.font = `900 ${fs}px "TempleSerif", "Noto Serif KR", serif`; }
           g.fillText(label, w / 2, h / 2 + 4);
         });
         const pm = pushMat('misc', new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.3, emissive: 0x000000, emissiveMap: tex, emissiveIntensity: 0 }));
         put(G, new THREE.BoxGeometry(0.11, 0.58, 0.11), woodPostMat, -0.72, 0.29, 3.03);
         put(G, new THREE.BoxGeometry(0.11, 0.58, 0.11), woodPostMat, 0.72, 0.29, 3.03);
         const plq = put(G, new THREE.BoxGeometry(1.84, 0.48, 0.08), pm, 0, 0.65, 3.08); plq.rotation.x = -0.30;
-        plq.name = 'turtleNamePlaque';
+        plq.name = 'dharmaNamePlaque';
       }
       // 밤 금빛 하이라이트 — 좌대 둘레 빛 고리 + 은은한 후광 (덕담 때 펄스)
       const tRing = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 9.2), ringMat);
@@ -13821,16 +13993,16 @@ export function createWorld(THREE, renderer, opts = {}) {
       const tPool = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 6.4), poolMat);
       tPool.rotation.x = -Math.PI / 2; tPool.position.set(0, 0.028, 0.6); G.add(tPool);
       const tHaloMat = new THREE.MeshBasicMaterial({ map: texGlow, color: 0xffd27a, transparent: true, opacity: 0.02, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      const tHalo = new THREE.Sprite(tHaloMat); tHalo.position.set(0, TOP + 1.25, 0.1); tHalo.scale.set(5.8, 5.8, 1); G.add(tHalo);
-      tHalo.name = 'turtleHalo';
-      seaRig.turtleHalo = tHalo;
-      // 터치 판정 — 기존 그대로
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.4, 3.0), hitMat);
-      hit.position.set(0, 2.0, 0.1); hit.userData = { kind: 'seaturtle' }; G.add(hit); hitMeshes.push(hit);
-      seaRig.info.turtle = turtleInfo;
+      const tHalo = new THREE.Sprite(tHaloMat); tHalo.position.set(0, TOP + 1.65, 0.1); tHalo.scale.set(6.2, 6.2, 1); G.add(tHalo);
+      tHalo.name = 'dharmaHalo';
+      seaRig.dharmaHalo = tHalo;
+      // 터치 판정 — 대좌 + 조각상 전체
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.9, 3.4), hitMat);
+      hit.position.set(0, 2.05, 0.1); hit.userData = { kind: 'seadharma' }; G.add(hit); hitMeshes.push(hit);
+      seaRig.info.dharma = dharmaInfo;
     }
 
-    /* ══════════ 6) (v3.18.2) 여의주를 든 용 동상 제거 — 자리와 충돌·상호작용 모두 정리 ══════════ */
+    /* ══════════ 6) (v3.18.2) 여의주를 든 용 동상 제거 · (v3.18.3) 황금 거북이 → 달마대사 동상으로 교체 ══════════ */
 
     /* ══════════ 7) 대표님 첨부 상징물 ② 하얀 돌등대 — 진짜 3D 건축물 (테이퍼 석조 탑 · 오두막 · 난간 · 등실 · 프레넬 렌즈 · 회전 빛줄기 · 돌 곶) ══════════ */
     const LH = S.lighthouse;
@@ -13856,7 +14028,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       }
       // ── 등대 탑 (테이퍼 원통 · 흰 석조 벽 사진 텍스처) ──
       {
-        const wallTex = texLoader.load(assetUrl('assets/sea-lighthouse-wall.webp?v=3.18.2'), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.4, 3.1); });
+        const wallTex = texLoader.load(assetUrl('assets/sea-lighthouse-wall.webp?v=3.18.3'), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.4, 3.1); });
         const wallMat = pushMat('white', new THREE.MeshStandardMaterial({ map: wallTex, color: 0xfbfaf6, roughness: 0.88, emissive: 0x000000, emissiveMap: wallTex, emissiveIntensity: 0 }));
         seaRig.mats.lhWall = wallMat;
         const whiteP = pushMat('white', new THREE.MeshStandardMaterial({ color: 0xf1eee6, roughness: 0.9 }));
@@ -14246,7 +14418,7 @@ export function createWorld(THREE, renderer, opts = {}) {
       addGlow(glowMat, 0.82);
     }
     // 안내 표지판 — v3.18.2: 석등·바위·복전함에 가리던 자리를 트인 자리로 옮김
-    makeSeaSign(seaGroup, 6.4, 79.8, -2.307, ['🌊 해상 광장', '해수관음대불 · 황금 거북이 ↑'], 0, 1.5);
+    makeSeaSign(seaGroup, 6.4, 79.8, -2.307, ['🌊 해상 광장', '해수관음대불 · 달마대사 ↑'], 0, 1.5);
     makeSeaSign(seaGroup, 15.6, 90.3, -1.462, ['🗼 하얀 돌등대 →', '등대 곶 산책로'], 0, 1.5);
     makeSeaSign(seaGroup, -4.4, 100.2, 2.648, ['🪵 소원 목패 난간 →', '바다 복전함'], 0, 1.3);
 
@@ -14324,18 +14496,21 @@ export function createWorld(THREE, renderer, opts = {}) {
     };
     nightLand.sea.apply = seaGlowApply;
 
-    /* ── 업데이트 — 등대 빛줄기 회전 · 후광 맥동 (v3.18.2: 황금 거북이 고정 — 각도 전환·회전 없음) ── */
+    /* ── 업데이트 — 등대 빛줄기 회전 · 후광 맥동 (v3.18.3: 달마대사 고정 — 각도 전환·회전 없음 · 대불 상향 투광 밤/날씨 보정) ── */
     updateSea = function (time, dt, cam) {
       if (seaRig.spin) seaRig.spin.rotation.y += dt * seaRig.spinSpeed;
       const nk = seaRig.nightK || 0;
-      // 황금 거북이 후광 — 밤에만 은은하게, 덕담 펄스 때만 잠시 밝아진다
-      if (seaRig.turtleHalo) {
-        const th = seaRig.turtleHalo;
-        let op = 0.02 + 0.24 * nk, sc = 5.8;
+      // v3.18.3 — 대불 상향 투광 빔: applyNightLand(k) 기본 위에 안개·비·눈이면 조금 더 또렷하게 (은은함 유지)
+      const uk = Math.min(1.25, nk * (1 + 0.22 * (seaRig.wetK || 0)));
+      for (const m of seaRig.upBeamMats) m.opacity = (m.userData.baseOp || 0.1) * uk;
+      // 달마대사 후광 — 밤에만 은은하게, 덕담 펄스 때만 잠시 밝아진다
+      if (seaRig.dharmaHalo) {
+        const th = seaRig.dharmaHalo;
+        let op = 0.02 + 0.24 * nk, sc = 6.2;
         if (seaRig.pulse > 0) {
           seaRig.pulse = Math.max(0, seaRig.pulse - dt * 0.55);
           const pk = Math.sin(Math.min(1, seaRig.pulse) * Math.PI);
-          op = 0.22 + pk * 0.42; sc = 5.8 + pk * 1.9;
+          op = 0.22 + pk * 0.42; sc = 6.2 + pk * 1.9;
         }
         th.material.opacity = op; th.scale.setScalar(sc);
       }
@@ -14354,28 +14529,29 @@ export function createWorld(THREE, renderer, opts = {}) {
     /* ══════════ 프롬프트 · 상호작용 좌표 ══════════ */
     seaApi = {
       group: seaGroup, SEA, SEA_OBSTACLES,
-      turtle: turtleGroup, buddha: buddhaGroup, lighthouse: lhGroup, bokchae: bokGroup,
+      dharma: dharmaGroup, buddha: buddhaGroup, lighthouse: lhGroup, bokchae: bokGroup,
       get info() { return seaRig.info; },
-      pulseTurtle: () => { seaRig.pulse = 1; },
+      pulseDharma: () => { seaRig.pulse = 1; },
       pulseBuddha: () => { seaRig.buddhaPulse = 1; },
       get spinAngle() { return seaRig.spin ? Number(seaRig.spin.rotation.y.toFixed(2)) : null; },
       get beamOn() { const s = nightLand.sea; return s && s.beamMat ? Number(s.beamMat.opacity.toFixed(3)) : null; },
+      get uplightOn() { return Number((seaRig.upBeamMats[0] ? seaRig.upBeamMats[0].opacity : 0).toFixed(4)); },
       counts: () => ({
-        reliefs: { buddha: !!(seaRig.info.buddha && seaRig.info.buddha.relief), turtle: !!(seaRig.info.turtle && seaRig.info.turtle.panels && seaRig.info.turtle.panels.every((p) => p.info.relief)) },
+        reliefs: { buddha: !!(seaRig.info.buddha && seaRig.info.buddha.relief), dharma: !!(seaRig.info.dharma && seaRig.info.dharma.relief), dharmaShell: !!(seaRig.info.dharma && seaRig.info.dharma.shell) },
+        dharmaTris: seaRig.info.dharma ? [seaRig.info.dharma.frontTris, seaRig.info.dharma.backTris, seaRig.info.dharma.rimTris] : null,
         plaques: (seaRig.plaqueTextMeshes || []).length
       }),
-      // v3.18.2 — 황금 거북이 고정 검증용: 그룹 월드 회전·패널 월드 쿼터니언 스냅샷
-      turtlePose: () => {
-        turtleGroup.updateWorldMatrix(true, true);
-        const q = new THREE.Quaternion(); turtleGroup.getWorldQuaternion(q);
-        const panels = (seaRig.info.turtle && seaRig.info.turtle.panels) || [];
+      // v3.18.3 — 달마대사 고정 검증용: 그룹 월드 회전·셸 메시 월드 쿼터니언 스냅샷
+      dharmaPose: () => {
+        dharmaGroup.updateWorldMatrix(true, true);
+        const q = new THREE.Quaternion(); dharmaGroup.getWorldQuaternion(q);
+        const sh = seaRig.info.dharma && seaRig.info.dharma.group;
+        const sq = new THREE.Quaternion();
+        if (sh) sh.getWorldQuaternion(sq);
         return {
-          y: Number(turtleGroup.rotation.y.toFixed(6)),
+          y: Number(dharmaGroup.rotation.y.toFixed(6)),
           q: [q.x, q.y, q.z, q.w].map((v) => Number(v.toFixed(6))),
-          panels: panels.map((p) => {
-            const pq = new THREE.Quaternion(); p.group.getWorldQuaternion(pq);
-            return { key: p.key, q: [pq.x, pq.y, pq.z, pq.w].map((v) => Number(v.toFixed(6))) };
-          })
+          shellQ: [sq.x, sq.y, sq.z, sq.w].map((v) => Number(v.toFixed(6)))
         };
       }
     };
@@ -14828,6 +15004,8 @@ export function createWorld(THREE, renderer, opts = {}) {
     let dom = 'clear', best = 0.5;
     for (const k of WEATHER_KINDS) if (weather.w[k] > best) { best = weather.w[k]; dom = k; }
     weather.cur = dom;
+    // v3.18.3 — 해상 광장 대불 상향 투광 빔의 날씨 보정값 (비·눈·안개일 때 조금 더 또렷하게)
+    seaRig.wetK = Math.min(1, weather.w.rain + weather.w.snow + weather.w.fog);
     if (changed) applyWeatherMood();
     const cx = cam ? cam.position.x : 0, cy = cam ? cam.position.y : 5, cz = cam ? cam.position.z : 0;
     const nb = tmBase.uNight;
@@ -14888,7 +15066,7 @@ export function createWorld(THREE, renderer, opts = {}) {
   function update(time, dt, cam) {
     // v3.12.0: 낮·노을·밤 시간대 갱신 (하늘·바다·조명·별빛·야경)
     updateTimeMood(dt);
-    // v3.18.0: 해상 광장 — 등대 회전 빛줄기 · 황금 거북이 후광 맥동 (v3.18.2: 거북이 고정 — 각도 전환 없음)
+    // v3.18.0: 해상 광장 — 등대 회전 빛줄기 · 달마대사 후광 맥동 (v3.18.3: 달마대사 고정 · 대불 상향 투광 포함)
     updateSea(time, dt, cam);
     // v3.16.0: 기후(날씨) 가중치·파티클 갱신
     updateWeather(time, dt, cam);
