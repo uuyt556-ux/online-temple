@@ -47,6 +47,8 @@ export function defaultState() {
     joint: { day: '', bell: 0, wish: 0, vow: 0, wishDay: '', wishLotus: 0 },
     // v3.15.0 — 뒷산 다보탑 · 마애여래불 · 소원 리본 소나무
     dabotap: { day: '', tapdolBonus: false, pagodaPray: false, maae: 0, maaeDay: '', wish: '', wishAt: 0, ribbonDay: '', ribbonMask: 0, tapdolDay: '' },
+    // v3.18.0 — 해상 광장 (소원 목패 · 덕담 기록)
+    sea: { day: '', plaque: false, plaqueDay: '', buddha: 0, turtle: 0, dragon: 0, lighthouse: 0 },
     // v3.17.0 — 매일 1분 '범종 3타 & 오늘의 법구' 연속 접속(스트릭) 보상 (Asia/Seoul 날짜 기준)
     ritual: {
       lastDay: '', streak: 0, best: 0, total: 0,
@@ -84,6 +86,7 @@ function loadState() {
     merged.vow = Object.assign(base.vow, saved.vow || {});
     merged.joint = Object.assign(base.joint, saved.joint || {});
     merged.dabotap = Object.assign(base.dabotap, saved.dabotap || {});
+    merged.sea = Object.assign(base.sea, saved.sea || {});
     merged.ritual = Object.assign(base.ritual, saved.ritual || {});
     merged.wishLamp = Object.assign(base.wishLamp, saved.wishLamp || {});
     if (!Array.isArray(merged.wishLamp.history)) merged.wishLamp.history = [];
